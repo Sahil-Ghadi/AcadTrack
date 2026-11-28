@@ -36,6 +36,7 @@ export default function DeptAdminDashboard() {
     subject_assignment_id: "",
     day_of_week: "1",
     period_no: "1",
+    duration_periods: "1" as "1" | "2",
     start_time: "09:00",
     end_time: "10:00",
     room: "R204",
@@ -124,7 +125,15 @@ export default function DeptAdminDashboard() {
       }
 
       if (aRes.length > 0) {
-        setSlotForm((prev) => ({ ...prev, subject_assignment_id: String(aRes[0].id) }));
+        const firstAssign = aRes[0];
+        const isLab = firstAssign.subject_type === "lab" || Boolean(firstAssign.lab_group_id);
+        setSlotForm((prev) => ({
+          ...prev,
+          subject_assignment_id: String(firstAssign.id),
+          duration_periods: isLab ? "2" : "1",
+          start_time: "09:00",
+          end_time: isLab ? "11:00" : "10:00",
+        }));
       }
       if (subRes.length > 0 && fRes.length > 0 && secRes.length > 0) {
         setAssignForm({
@@ -301,8 +310,45 @@ export default function DeptAdminDashboard() {
     7: { start: "16:00", end: "17:00", label: "16:00 - 17:00" },
   };
 
-  const maxSlotPeriod = slots.reduce((max, s) => Math.max(max, Number(s.period_no || 0)), 7);
-  const periods = Array.from({ length: Math.max(7, maxSlotPeriod) }, (_, i) => i + 1);
+  // Filter slots by selected section
+  const filteredSlots = selectedSectionFilter === "all"
+    ? slots
+    : slots.filter((s) => String(s.section_id) === selectedSectionFilter);
+
+  const basePeriods = [1, 2, 3, 4, 5, 6, 7];
+  const extraPeriods = Array.from(
+    new Set(
+      filteredSlots
+        .map((s) => Number(s.period_no))
+        .filter((p) => p > 7),
+    ),
+  ).sort((a, b) => a - b);
+  const periods = [...basePeriods, ...extraPeriods];
+
+  function computeSlotTimes(periodNo: number, duration: "1" | "2") {
+    const start = periodSchedule[periodNo]?.start || "09:00";
+    const endPeriod = duration === "2" ? periodNo + 1 : periodNo;
+    const end = periodSchedule[endPeriod]?.end || periodSchedule[periodNo]?.end || "10:00";
+    return { start, end };
+  }
+
+  function openAddSlotModal(dayNum?: number, periodNum?: number) {
+    const p = periodNum ?? Number(slotForm.period_no || 1);
+    const assign = assignments.find((a) => String(a.id) === slotForm.subject_assignment_id) || assignments[0];
+    const isLab = assign ? assign.subject_type === "lab" || Boolean(assign.lab_group_id) : false;
+    const dur: "1" | "2" = isLab ? "2" : "1";
+    const { start, end } = computeSlotTimes(p, dur);
+    setSlotForm((prev) => ({
+      ...prev,
+      subject_assignment_id: assign ? String(assign.id) : prev.subject_assignment_id,
+      day_of_week: dayNum ? String(dayNum) : prev.day_of_week,
+      period_no: String(p),
+      duration_periods: dur,
+      start_time: start,
+      end_time: end,
+    }));
+    setShowAddSlot(true);
+  }
 
   function getSlotPeriodSpan(slot: any): number {
     if (!slot.start_time || !slot.end_time) return 1;
@@ -348,11 +394,6 @@ export default function DeptAdminDashboard() {
   const termDisplay = currentTerm
     ? `AY ${currentTerm.academic_year} • ${currentTerm.term_type === "even" ? "Even" : "Odd"} Semester (Active)`
     : "AY 2026-27 • Active Term";
-
-  // Filter slots by selected section
-  const filteredSlots = selectedSectionFilter === "all"
-    ? slots
-    : slots.filter((s) => String(s.section_id) === selectedSectionFilter);
 
   return (
     <div className="min-h-screen bg-[#FFF9F7] flex flex-col font-sans selection:bg-[#F0E5F7] selection:text-[#55368F]">
@@ -480,7 +521,7 @@ export default function DeptAdminDashboard() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setShowAddSlot(true)}
+                  onClick={() => openAddSlotModal()}
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#7150B5] hover:bg-[#55368F] text-white text-xs font-bold shadow-xs transition"
                 >
                   <Plus className="w-4 h-4" />
@@ -545,153 +586,232 @@ export default function DeptAdminDashboard() {
               </div>
             </div>
 
-            {/* Weekly Timetable Matrix Canvas (Lab-Aware with colSpan for 2-hr labs) */}
-            <div className="w-full overflow-x-auto rounded-2xl bg-white border border-[#EAE2EA] shadow-xs">
-              <table className="w-full min-w-[1160px] border-collapse table-fixed">
-                <thead>
-                  <tr className="bg-[#FFF9F7] border-b border-[#EAE2EA] text-xs font-bold text-[#777080]">
-                    <th className="w-28 p-3.5 border-r border-[#EAE2EA] text-left uppercase tracking-wider text-[#29232F]">
-                      Day \ Period
-                    </th>
-                    {periods.map((p) => (
-                      <th key={p} className="p-3 text-center border-r last:border-r-0 border-[#EAE2EA]">
-                        <span className="block font-bold text-[#29232F]">Period {p}</span>
-                        <span className="text-[10px] font-medium text-[#777080]">
-                          {periodSchedule[p]?.label || `Period ${p}`}
+            {/* Weekly Timetable Matrix Canvas (Grouped per Section so 2-hr Labs & Parallel Batches align cleanly) */}
+            {(() => {
+              const sectionGroups: Array<{ key: string; title: string; subtitle: string; sectionSlots: any[] }> = [];
+              if (selectedSectionFilter !== "all") {
+                const sec = sections.find((s) => String(s.id) === selectedSectionFilter);
+                sectionGroups.push({
+                  key: selectedSectionFilter,
+                  title: sec ? `Section ${sec.name}` : "Selected Section",
+                  subtitle: sec
+                    ? `${sec.program_level || ""} ${sec.program_name || ""} (${sec.start_year}–${sec.end_year})`
+                    : "",
+                  sectionSlots: filteredSlots,
+                });
+              } else {
+                const secIdsWithSlots = Array.from(new Set(slots.map((s) => String(s.section_id))));
+                if (secIdsWithSlots.length === 0) {
+                  sectionGroups.push({
+                    key: "empty",
+                    title: "Department Timetable",
+                    subtitle: "No timetable slots scheduled yet",
+                    sectionSlots: [],
+                  });
+                } else {
+                  for (const secId of secIdsWithSlots) {
+                    const secSlots = slots.filter((s) => String(s.section_id) === secId);
+                    const sample = secSlots[0];
+                    const secMeta = sections.find((s) => String(s.id) === secId);
+                    sectionGroups.push({
+                      key: secId,
+                      title: `Section ${sample?.section_name || secMeta?.name || secId}`,
+                      subtitle: sample?.start_year
+                        ? `${sample.program_level || ""} ${sample.program_name || ""} (${sample.start_year}–${sample.end_year})`
+                        : secMeta
+                        ? `${secMeta.program_level || ""} ${secMeta.program_name || ""} (${secMeta.start_year}–${secMeta.end_year})`
+                        : "",
+                      sectionSlots: secSlots,
+                    });
+                  }
+                }
+              }
+
+              return (
+                <div className="space-y-6">
+                  {sectionGroups.map((group) => (
+                    <div key={group.key} className="w-full overflow-x-auto rounded-2xl bg-white border border-[#EAE2EA] shadow-xs">
+                      <div className="px-5 py-3.5 bg-[#FFF9F7] border-b border-[#EAE2EA] flex items-center justify-between">
+                        <div className="flex items-center gap-2.5">
+                          <span className="px-2.5 py-1 rounded-lg bg-[#7150B5] text-white text-xs font-bold">
+                            {group.title}
+                          </span>
+                          {group.subtitle && (
+                            <span className="text-xs font-semibold text-[#777080]">{group.subtitle}</span>
+                          )}
+                        </div>
+                        <span className="text-[11px] font-semibold text-[#777080]">
+                          {group.sectionSlots.length} Slot{group.sectionSlots.length === 1 ? "" : "s"} Scheduled
                         </span>
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {days.map((d) => {
-                    const cells: React.ReactNode[] = [];
-                    let pIdx = 0;
+                      </div>
 
-                    while (pIdx < periods.length) {
-                      const p = periods[pIdx];
-                      const periodSlots = filteredSlots.filter(
-                        (s) => Number(s.day_of_week) === d.num && Number(s.period_no) === p,
-                      );
+                      <table className="w-full min-w-[1180px] border-collapse">
+                        <thead>
+                          <tr className="bg-[#FFFDFB] border-b border-[#EAE2EA] text-xs font-bold text-[#777080]">
+                            <th className="w-28 min-w-[112px] p-3.5 border-r border-[#EAE2EA] text-left uppercase tracking-wider text-[#29232F]">
+                              Day \ Period
+                            </th>
+                            {periods.map((p) => (
+                              <th key={p} className="min-w-[148px] p-3 text-center border-r last:border-r-0 border-[#EAE2EA]">
+                                <span className="block font-bold text-[#29232F]">Period {p}</span>
+                                <span className="text-[10px] font-medium text-[#777080] whitespace-nowrap">
+                                  {periodSchedule[p]?.label || `Period ${p}`}
+                                </span>
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {days.map((d) => {
+                            const cells: React.ReactNode[] = [];
+                            let pIdx = 0;
 
-                      // Check if any slot in this cell is a multi-period (e.g. 2-hour) lab block
-                      const maxSpan = periodSlots.reduce((mx, s) => Math.max(mx, getSlotPeriodSpan(s)), 1);
-                      const span = Math.min(maxSpan, periods.length - pIdx);
+                            while (pIdx < periods.length) {
+                              const p = periods[pIdx];
+                              const periodSlots = group.sectionSlots.filter(
+                                (s) => Number(s.day_of_week) === d.num && Number(s.period_no) === p,
+                              );
 
-                      // Also collect any slots that start on the spanned period(s) so nothing is ever hidden
-                      const spannedSlots =
-                        span > 1
-                          ? filteredSlots.filter(
-                              (s) =>
-                                Number(s.day_of_week) === d.num &&
-                                Number(s.period_no) > p &&
-                                Number(s.period_no) < p + span,
-                            )
-                          : [];
+                              const desiredSpan = periodSlots.reduce(
+                                (mx, s) => Math.max(mx, getSlotPeriodSpan(s)),
+                                1,
+                              );
+                              const canSpanNext =
+                                desiredSpan > 1 &&
+                                pIdx + 1 < periods.length &&
+                                periods[pIdx + 1] === p + 1;
+                              const nextPeriodSlots = canSpanNext
+                                ? group.sectionSlots.filter(
+                                    (s) => Number(s.day_of_week) === d.num && Number(s.period_no) === p + 1,
+                                  )
+                                : [];
 
-                      const allCellSlots = [...periodSlots, ...spannedSlots];
+                              const span = canSpanNext && nextPeriodSlots.length === 0 ? 2 : 1;
 
-                      cells.push(
-                        <td
-                          key={p}
-                          colSpan={span}
-                          className={`p-2 border-r last:border-r-0 border-[#EAE2EA] align-middle ${
-                            span > 1 ? "bg-amber-50/20" : ""
-                          }`}
-                        >
-                          {allCellSlots.length === 0 ? (
-                            <div className="text-[11px] text-[#777080]/40 text-center select-none py-4">—</div>
-                          ) : (
-                            <div
-                              className={`grid gap-1.5 ${
-                                allCellSlots.length > 1 && span > 1 ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1"
-                              }`}
-                            >
-                              {allCellSlots.map((s) => {
-                                const isLab = s.subject_type === "lab" || Boolean(s.lab_group_name) || getSlotPeriodSpan(s) > 1;
-                                const timeRange = `${String(s.start_time).slice(0, 5)}–${String(s.end_time).slice(0, 5)}`;
-
-                                return (
-                                  <div
-                                    key={s.id}
-                                    className={`group/card p-2.5 rounded-xl text-left border shadow-2xs relative transition hover:shadow-xs ${
-                                      isLab
-                                        ? "bg-[#FFFDFB] border-amber-300"
-                                        : "bg-white border-[#EAE2EA]"
-                                    }`}
-                                  >
-                                    <div className="flex items-center justify-between gap-1 pr-4">
-                                      <div className="flex items-center gap-1 flex-wrap">
-                                        <span className="font-mono font-bold text-xs text-[#7150B5]">
-                                          {s.subject_code}
-                                        </span>
-                                        {isLab && (
-                                          <span className="text-[9px] font-bold uppercase px-1.5 py-0.2 rounded bg-amber-100 text-amber-900 border border-amber-200">
-                                            LAB
-                                          </span>
-                                        )}
-                                      </div>
-                                      {s.lab_group_name ? (
-                                        <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-amber-200/80 text-amber-950 border border-amber-300 shrink-0">
-                                          Batch {s.lab_group_name}
-                                        </span>
-                                      ) : (
-                                        <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-[#F0E5F7] text-[#55368F] shrink-0">
-                                          Sec {s.section_name}
-                                        </span>
-                                      )}
-                                    </div>
-
-                                    <p className="text-[11px] text-[#29232F] font-semibold truncate mt-0.5" title={s.subject_name}>
-                                      {s.subject_name}
-                                    </p>
-
-                                    <div className="flex items-center justify-between text-[10px] text-[#777080] mt-1 pt-1 border-t border-[#EAE2EA]/50 gap-1">
-                                      <span className="truncate">{s.faculty_name}</span>
-                                      <span className="font-mono font-bold text-[#29232F] shrink-0">{s.room}</span>
-                                    </div>
-
-                                    <div className="flex items-center justify-between text-[9px] text-[#777080] mt-0.5">
-                                      <span className="font-mono">{timeRange}</span>
-                                      {s.start_year && (
-                                        <span>
-                                          {s.program_level || ""} {String(s.start_year).slice(-2)}-{String(s.end_year).slice(-2)}
-                                        </span>
-                                      )}
-                                    </div>
-
+                              cells.push(
+                                <td
+                                  key={p}
+                                  colSpan={span}
+                                  className={`p-2 border-r last:border-r-0 border-[#EAE2EA] align-middle ${
+                                    span > 1 ? "bg-amber-50/25" : ""
+                                  }`}
+                                >
+                                  {periodSlots.length === 0 ? (
                                     <button
                                       type="button"
-                                      onClick={() => handleDeleteSlot(s.id)}
-                                      className="absolute top-1.5 right-1.5 opacity-0 group-hover/card:opacity-100 p-1 text-red-500 hover:text-red-700 bg-white/90 rounded transition"
-                                      title="Delete slot"
+                                      onClick={() => openAddSlotModal(d.num, p)}
+                                      className="w-full py-4 text-[11px] text-[#777080]/40 hover:text-[#7150B5] hover:bg-[#F0E5F7]/30 rounded-lg text-center transition group/empty"
+                                      title={`Schedule slot on ${d.name} Period ${p}`}
                                     >
-                                      <Trash2 className="w-3 h-3" />
+                                      <span className="group-hover/empty:hidden">—</span>
+                                      <span className="hidden group-hover/empty:inline font-bold">+ Add</span>
                                     </button>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          )}
-                        </td>
-                      );
+                                  ) : (
+                                    <div
+                                      className={`grid gap-1.5 ${
+                                        periodSlots.length > 1 && span > 1 ? "grid-cols-2" : "grid-cols-1"
+                                      }`}
+                                    >
+                                      {periodSlots.map((s) => {
+                                        const isLab =
+                                          s.subject_type === "lab" ||
+                                          Boolean(s.lab_group_name) ||
+                                          getSlotPeriodSpan(s) > 1;
+                                        const timeRange = `${String(s.start_time).slice(0, 5)}–${String(s.end_time).slice(0, 5)}`;
 
-                      pIdx += span;
-                    }
+                                        return (
+                                          <div
+                                            key={s.id}
+                                            className={`group/card p-2.5 rounded-xl text-left border shadow-2xs relative transition hover:shadow-xs ${
+                                              isLab
+                                                ? "bg-[#FFFDFB] border-amber-300"
+                                                : "bg-white border-[#EAE2EA]"
+                                            }`}
+                                          >
+                                            <div className="flex items-center justify-between gap-1 pr-4">
+                                              <div className="flex items-center gap-1 flex-wrap">
+                                                <span className="font-mono font-bold text-xs text-[#7150B5]">
+                                                  {s.subject_code}
+                                                </span>
+                                                {isLab && (
+                                                  <span className="text-[9px] font-bold uppercase px-1.5 py-0.2 rounded bg-amber-100 text-amber-900 border border-amber-200">
+                                                    LAB
+                                                  </span>
+                                                )}
+                                              </div>
+                                              {s.lab_group_name ? (
+                                                <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-amber-200/80 text-amber-950 border border-amber-300 whitespace-nowrap shrink-0">
+                                                  Batch {s.lab_group_name}
+                                                </span>
+                                              ) : (
+                                                <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-[#F0E5F7] text-[#55368F] whitespace-nowrap shrink-0">
+                                                  Sec {s.section_name}
+                                                </span>
+                                              )}
+                                            </div>
 
-                    return (
-                      <tr key={d.num} className="border-b last:border-b-0 border-[#EAE2EA] hover:bg-[#FFF9F7]/30 transition-colors">
-                        <td className="p-3.5 border-r border-[#EAE2EA] bg-[#FFF9F7]/60 align-middle">
-                          <span className="font-bold text-xs text-[#29232F] block">{d.name}</span>
-                          <span className="text-[10px] text-[#777080]">Day {d.num}</span>
-                        </td>
-                        {cells}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                                            <p
+                                              className="text-[11px] text-[#29232F] font-semibold truncate mt-0.5"
+                                              title={s.subject_name}
+                                            >
+                                              {s.subject_name}
+                                            </p>
+
+                                            <div className="flex items-center justify-between text-[10px] text-[#777080] mt-1 pt-1 border-t border-[#EAE2EA]/50 gap-1">
+                                              <span className="truncate">{s.faculty_name}</span>
+                                              <span className="font-mono font-bold text-[#29232F] whitespace-nowrap shrink-0">
+                                                {s.room}
+                                              </span>
+                                            </div>
+
+                                            <div className="flex items-center justify-between text-[9px] text-[#777080] mt-0.5 gap-1">
+                                              <span className="font-mono whitespace-nowrap">{timeRange}</span>
+                                              {s.start_year && (
+                                                <span className="whitespace-nowrap">
+                                                  {s.program_level || ""} {String(s.start_year).slice(-2)}–{String(s.end_year).slice(-2)}
+                                                </span>
+                                              )}
+                                            </div>
+
+                                            <button
+                                              type="button"
+                                              onClick={() => handleDeleteSlot(s.id)}
+                                              className="absolute top-1.5 right-1.5 opacity-0 group-hover/card:opacity-100 p-1 text-red-500 hover:text-red-700 bg-white/90 rounded transition"
+                                              title="Delete slot"
+                                            >
+                                              <Trash2 className="w-3 h-3" />
+                                            </button>
+                                          </div>
+                                        );
+                                      })}
+                                    </div>
+                                  )}
+                                </td>
+                              );
+
+                              pIdx += span;
+                            }
+
+                            return (
+                              <tr
+                                key={d.num}
+                                className="border-b last:border-b-0 border-[#EAE2EA] hover:bg-[#FFF9F7]/30 transition-colors"
+                              >
+                                <td className="p-3.5 border-r border-[#EAE2EA] bg-[#FFF9F7]/60 align-middle">
+                                  <span className="font-bold text-xs text-[#29232F] block">{d.name}</span>
+                                  <span className="text-[10px] text-[#777080]">Day {d.num}</span>
+                                </td>
+                                {cells}
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
           </div>
         )}
 
@@ -972,9 +1092,15 @@ export default function DeptAdminDashboard() {
                     const assign = assignments.find((a) => String(a.id) === e.target.value);
                     const p = Number(slotForm.period_no) || 1;
                     const isLab = assign?.subject_type === "lab" || Boolean(assign?.lab_group_id);
-                    const start = periodSchedule[p]?.start || slotForm.start_time;
-                    const end = isLab && periodSchedule[p + 1] ? periodSchedule[p + 1].end : periodSchedule[p]?.end || slotForm.end_time;
-                    setSlotForm({ ...slotForm, subject_assignment_id: e.target.value, start_time: start, end_time: end });
+                    const dur: "1" | "2" = isLab ? "2" : "1";
+                    const { start, end } = computeSlotTimes(p, dur);
+                    setSlotForm({
+                      ...slotForm,
+                      subject_assignment_id: e.target.value,
+                      duration_periods: dur,
+                      start_time: start,
+                      end_time: end,
+                    });
                   }}
                   className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5] bg-white"
                 >
@@ -982,19 +1108,19 @@ export default function DeptAdminDashboard() {
                   {assignments.map((a) => (
                     <option key={a.id} value={a.id}>
                       {a.subject_code} - {a.subject_name} ({a.faculty_name}) [{a.program_level || ""} {a.start_year ? `${String(a.start_year).slice(-2)}-${String(a.end_year).slice(-2)} ` : ""}Sec {a.section_name}
-                      {a.lab_group_name ? ` - ${a.lab_group_name}` : ""}]
+                      {a.lab_group_name ? ` - Batch ${a.lab_group_name}` : ""}]
                     </option>
                   ))}
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-3 gap-2">
                 <div>
                   <label className="block text-xs font-bold text-[#777080] uppercase mb-1">Day</label>
                   <select
                     value={slotForm.day_of_week}
                     onChange={(e) => setSlotForm({ ...slotForm, day_of_week: e.target.value })}
-                    className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5] bg-white"
+                    className="w-full px-2.5 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5] bg-white"
                   >
                     {days.map((d) => (
                       <option key={d.num} value={d.num}>
@@ -1005,24 +1131,37 @@ export default function DeptAdminDashboard() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#777080] uppercase mb-1">Period</label>
+                  <label className="block text-xs font-bold text-[#777080] uppercase mb-1">Start Period</label>
                   <select
                     value={slotForm.period_no}
                     onChange={(e) => {
                       const p = Number(e.target.value);
-                      const assign = assignments.find((a) => String(a.id) === slotForm.subject_assignment_id);
-                      const isLab = assign?.subject_type === "lab" || Boolean(assign?.lab_group_id);
-                      const start = periodSchedule[p]?.start || slotForm.start_time;
-                      const end = isLab && periodSchedule[p + 1] ? periodSchedule[p + 1].end : periodSchedule[p]?.end || slotForm.end_time;
+                      const { start, end } = computeSlotTimes(p, slotForm.duration_periods);
                       setSlotForm({ ...slotForm, period_no: e.target.value, start_time: start, end_time: end });
                     }}
-                    className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5] bg-white"
+                    className="w-full px-2.5 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5] bg-white"
                   >
-                    {periods.map((p) => (
+                    {basePeriods.map((p) => (
                       <option key={p} value={p}>
-                        Period {p} ({periodSchedule[p]?.label || ""})
+                        Period {p}
                       </option>
                     ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-[#777080] uppercase mb-1">Duration</label>
+                  <select
+                    value={slotForm.duration_periods}
+                    onChange={(e) => {
+                      const dur = e.target.value as "1" | "2";
+                      const { start, end } = computeSlotTimes(Number(slotForm.period_no) || 1, dur);
+                      setSlotForm({ ...slotForm, duration_periods: dur, start_time: start, end_time: end });
+                    }}
+                    className="w-full px-2.5 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5] bg-white"
+                  >
+                    <option value="1">1 Hr (Theory)</option>
+                    <option value="2">2 Hrs (Lab)</option>
                   </select>
                 </div>
               </div>

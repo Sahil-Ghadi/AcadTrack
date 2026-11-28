@@ -568,6 +568,8 @@ export async function listLectureSessions(
        JOIN subject su            ON su.id = sa.subject_id
        JOIN faculty f             ON f.id = ts.faculty_id
        JOIN section sec           ON sec.id = sa.section_id
+       JOIN batch b               ON b.id = sec.batch_id
+       JOIN program p             ON p.id = b.program_id
        LEFT JOIN lab_group lg     ON lg.id = sa.lab_group_id
        JOIN department d          ON d.id = su.department_id
       WHERE d.college_id = $1

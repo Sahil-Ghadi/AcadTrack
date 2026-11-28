@@ -167,8 +167,8 @@ async function run() {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` },
       body: JSON.stringify({
-        start_date: "2026-11-01",
-        end_date: "2026-11-28",
+        start_date: "2026-12-01",
+        end_date: "2026-12-31",
         slot_id: createdSlotId,
       }),
     });
@@ -219,6 +219,13 @@ async function run() {
   });
 
   // Summary
+  // Clean up test slot created during this test run
+  const pool = (await import("../src/config/db")).default;
+  await pool.query(
+    `DELETE FROM lecture_session WHERE timetable_slot_id IN (SELECT id FROM timetable_slot WHERE room = 'R999')`
+  );
+  await pool.query(`DELETE FROM timetable_slot WHERE room = 'R999'`);
+
   const passed = results.filter((r) => r.passed).length;
   const failed = results.filter((r) => !r.passed).length;
   console.log(`\n${passed}/${results.length} passed, ${failed} failed\n`);

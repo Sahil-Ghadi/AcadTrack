@@ -1147,17 +1147,36 @@ export function validateTimetableRow(
   }
 
   if (!periodNo && startTime) {
+    const startHHMM = startTime.slice(0, 5);
+    // 1. Exact start time match
     for (const [pStr, times] of Object.entries(PERIOD_TIMES)) {
-      if (times.start === startTime.slice(0, 5)) {
+      if (times.start === startHHMM) {
         periodNo = Number(pStr);
         if (!endTime) endTime = times.end;
         break;
       }
     }
+    // 2. Fallback: find period whose interval contains startTime (e.g. custom lab start like 11:00 or 13:30)
+    if (!periodNo) {
+      for (const [pStr, times] of Object.entries(PERIOD_TIMES)) {
+        if (startHHMM >= times.start && startHHMM < times.end) {
+          periodNo = Number(pStr);
+          if (!endTime) endTime = times.end;
+          break;
+        }
+      }
+    }
+    // 3. Fallback: derive approximate period from hour (08:00-18:00 -> periods 1-10)
+    if (!periodNo && /^\d{2}:\d{2}$/.test(startHHMM)) {
+      const hour = parseInt(startHHMM.slice(0, 2), 10);
+      if (hour >= 8 && hour <= 19) {
+        periodNo = Math.min(12, Math.max(1, hour - 8));
+      }
+    }
   }
 
   if (!periodNo) {
-    errors.push("Period number (1-6) could not be determined. Please specify Period or valid Start Time");
+    errors.push("Period number (1-7) could not be determined. Please specify Period or valid Start Time");
   }
 
   if (!startTime || !endTime) {
