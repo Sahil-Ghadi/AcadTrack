@@ -281,7 +281,7 @@ export async function updateSubject(
 
 export async function listSubjectAssignments(
   collegeId: number,
-  options?: { departmentId?: number; termId?: number; facultyId?: number; sectionId?: number },
+  options?: { departmentId?: number; termId?: number; facultyId?: number; userId?: number; sectionId?: number },
 ) {
   const { rows } = await pool.query(
     `SELECT sa.id, sa.subject_id, sa.faculty_id, sa.section_id, sa.lab_group_id, sa.term_id,
@@ -289,6 +289,7 @@ export async function listSubjectAssignments(
             su.max_it_marks, su.max_assignment_marks,
             f.full_name AS faculty_name, f.employee_code,
             sec.name AS section_name,
+            b.start_year, b.end_year, p.level AS program_level,
             lg.name AS lab_group_name,
             t.academic_year, t.term_type,
             d.id AS department_id, d.name AS department_name
@@ -296,6 +297,8 @@ export async function listSubjectAssignments(
        JOIN subject su        ON su.id = sa.subject_id
        JOIN faculty f         ON f.id = sa.faculty_id
        JOIN section sec       ON sec.id = sa.section_id
+       JOIN batch b           ON b.id = sec.batch_id
+       JOIN program p         ON p.id = b.program_id
        LEFT JOIN lab_group lg ON lg.id = sa.lab_group_id
        JOIN academic_term t   ON t.id = sa.term_id
        JOIN department d      ON d.id = su.department_id
@@ -304,13 +307,15 @@ export async function listSubjectAssignments(
         AND ($3::bigint IS NULL OR sa.term_id = $3)
         AND ($4::bigint IS NULL OR sa.faculty_id = $4)
         AND ($5::bigint IS NULL OR sa.section_id = $5)
-      ORDER BY su.code, sec.name`,
+        AND ($6::bigint IS NULL OR f.user_id = $6)
+      ORDER BY su.code, b.start_year DESC, sec.name`,
     [
       collegeId,
       options?.departmentId ?? null,
       options?.termId ?? null,
       options?.facultyId ?? null,
       options?.sectionId ?? null,
+      options?.userId ?? null,
     ],
   );
   return rows;

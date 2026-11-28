@@ -57,12 +57,13 @@ export async function updateDepartment(
 
 export async function listPrograms(collegeId: number, departmentId?: number) {
   const { rows } = await pool.query(
-    `SELECT p.id, p.department_id, p.name, p.level, p.duration_years, p.is_active
+    `SELECT p.id, p.department_id, p.name, p.level, p.duration_years, p.is_active,
+            d.name AS department_name, d.code AS department_code
        FROM program p
        JOIN department d ON d.id = p.department_id
       WHERE d.college_id = $1
         AND ($2::bigint IS NULL OR p.department_id = $2)
-      ORDER BY p.name`,
+      ORDER BY d.name, p.level, p.name`,
     [collegeId, departmentId ?? null],
   );
   return rows;
@@ -120,13 +121,14 @@ export async function updateProgram(
 export async function listBatches(collegeId: number, departmentId?: number) {
   const { rows } = await pool.query(
     `SELECT b.id, b.program_id, b.start_year, b.end_year, b.is_active,
-            p.name AS program_name
+            p.name AS program_name, p.level AS program_level, p.duration_years, p.department_id,
+            d.name AS department_name, d.code AS department_code
        FROM batch b
        JOIN program p    ON p.id = b.program_id
        JOIN department d ON d.id = p.department_id
       WHERE d.college_id = $1
         AND ($2::bigint IS NULL OR p.department_id = $2)
-      ORDER BY b.start_year DESC`,
+      ORDER BY d.name, p.level, b.start_year DESC`,
     [collegeId, departmentId ?? null],
   );
   return rows;
@@ -168,18 +170,21 @@ export async function updateBatch(
 
 // ======================== SECTIONS ========================
 
-export async function listSections(collegeId: number, batchId?: number) {
+export async function listSections(collegeId: number, batchId?: number, departmentId?: number) {
   const { rows } = await pool.query(
     `SELECT s.id, s.batch_id, s.name,
-            b.start_year, b.end_year, p.name AS program_name
+            b.start_year, b.end_year, b.program_id,
+            p.name AS program_name, p.level AS program_level, p.department_id,
+            d.name AS department_name, d.code AS department_code
        FROM section s
        JOIN batch b      ON b.id = s.batch_id
        JOIN program p    ON p.id = b.program_id
        JOIN department d ON d.id = p.department_id
       WHERE d.college_id = $1
         AND ($2::bigint IS NULL OR s.batch_id = $2)
-      ORDER BY s.name`,
-    [collegeId, batchId ?? null],
+        AND ($3::bigint IS NULL OR p.department_id = $3)
+      ORDER BY d.code, p.level, b.start_year DESC, s.name`,
+    [collegeId, batchId ?? null, departmentId ?? null],
   );
   return rows;
 }

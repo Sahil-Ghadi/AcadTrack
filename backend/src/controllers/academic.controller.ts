@@ -125,11 +125,13 @@ export async function listSubjectAssignments(req: Request, res: Response) {
   const termId = req.query.term_id ? Number(req.query.term_id) : undefined;
   const facultyId = req.query.faculty_id ? Number(req.query.faculty_id) : undefined;
   const sectionId = req.query.section_id ? Number(req.query.section_id) : undefined;
+  const userId = req.user!.role === "faculty" && !facultyId ? req.user!.id : undefined;
 
   const rows = await academicService.listSubjectAssignments(collegeId(req), {
     departmentId: deptId,
     termId,
     facultyId,
+    userId,
     sectionId,
   });
   res.json(rows);

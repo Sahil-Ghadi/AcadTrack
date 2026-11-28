@@ -23,6 +23,7 @@ export async function listSlots(
             ts.day_of_week, ts.period_no, ts.start_time, ts.end_time, ts.room,
             sa.subject_id, su.code AS subject_code, su.name AS subject_name, su.subject_type,
             sa.section_id, sec.name AS section_name,
+            b.id AS batch_id, b.start_year, b.end_year, p.level AS program_level, p.name AS program_name,
             sa.lab_group_id, lg.name AS lab_group_name,
             f.full_name AS faculty_name, f.employee_code,
             d.id AS department_id, d.name AS department_name,
@@ -32,6 +33,8 @@ export async function listSlots(
        JOIN subject su            ON su.id = sa.subject_id
        JOIN faculty f             ON f.id = ts.faculty_id
        JOIN section sec           ON sec.id = sa.section_id
+       JOIN batch b               ON b.id = sec.batch_id
+       JOIN program p             ON p.id = b.program_id
        LEFT JOIN lab_group lg     ON lg.id = sa.lab_group_id
        JOIN department d          ON d.id = su.department_id
        JOIN academic_term t       ON t.id = ts.term_id
@@ -451,6 +454,8 @@ export async function exportSlotsCsv(
        JOIN subject su            ON su.id = sa.subject_id
        JOIN faculty f             ON f.id = ts.faculty_id
        JOIN section sec           ON sec.id = sa.section_id
+       JOIN batch b               ON b.id = sec.batch_id
+       JOIN program p             ON p.id = b.program_id
        LEFT JOIN lab_group lg     ON lg.id = sa.lab_group_id
        JOIN department d          ON d.id = su.department_id
        JOIN academic_term t       ON t.id = ts.term_id
@@ -554,6 +559,7 @@ export async function listLectureSessions(
             ts.subject_assignment_id,
             sa.subject_id, su.code AS subject_code, su.name AS subject_name, su.subject_type, su.is_elective,
             sa.section_id, sec.name AS section_name,
+            b.id AS batch_id, b.start_year, b.end_year, p.level AS program_level, p.name AS program_name,
             sa.lab_group_id, lg.name AS lab_group_name,
             f.id AS faculty_id, f.full_name AS faculty_name, f.employee_code
        FROM lecture_session ls

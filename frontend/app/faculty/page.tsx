@@ -367,6 +367,12 @@ export default function FacultyDashboard() {
       }
     }
 
+    if (payload.length === 0) {
+      setActionError("Please enter at least one mark before saving.");
+      setSavingMarks(false);
+      return;
+    }
+
     try {
       const res = await apiFetch<any>("/api/marks/submit", {
         method: "POST",
@@ -385,11 +391,17 @@ export default function FacultyDashboard() {
   }
 
   // --- Statistics functions ---
+  const [belowThresholdList, setBelowThresholdList] = useState<any[]>([]);
+
   async function loadStatsForAssignment(assignId: number) {
     setLoadingStats(true);
     try {
-      const res = await apiFetch<any>(`/api/reports/assignments/${assignId}/stats`);
+      const [res, shortageRes] = await Promise.all([
+        apiFetch<any>(`/api/reports/assignments/${assignId}/stats`),
+        apiFetch<any>(`/api/reports/assignments/${assignId}?below_threshold_only=true`).catch(() => ({ students: [] })),
+      ]);
       setStatsData(res);
+      setBelowThresholdList(shortageRes.students || []);
     } catch {} finally {
       setLoadingStats(false);
     }
@@ -424,7 +436,11 @@ export default function FacultyDashboard() {
       {/* ================= SHARED APPLICATION HEADER & HORIZONTAL NAV (NO SIDEBAR) ================= */}
       <AppHeader
         activeTab={activeTab}
-        onTabChange={(tab) => setActiveTab(tab as any)}
+        onTabChange={(tab) => {
+          setActiveTab(tab as any);
+          setActionSuccess(null);
+          setActionError(null);
+        }}
         termText={termDisplay}
         statusBadge="Faculty Portal Active"
         navItems={[
@@ -1108,15 +1124,14 @@ export default function FacultyDashboard() {
                       <ResponsiveContainer width="100%" height="100%">
                         <BarChart
                           data={[
-                            { range: "< 50%", count: statsData.distribution.under50, color: "#D96F79" },
-                            { range: "50-65%", count: statsData.distribution.under65, color: "#D99A43" },
-                            { range: "65-75%", count: statsData.distribution.under75, color: "#E09F3E" },
-                            { range: "75-85%", count: statsData.distribution.under85, color: "#7150B5" },
-                            { range: "> 85%", count: statsData.distribution.above85, color: "#279B78" },
+                            { range: "< 50%", count: statsData.distribution.under50 ?? 0, color: "#D96F79" },
+                            { range: "50-74%", count: statsData.distribution.fiftyTo75 ?? 0, color: "#E09F3E" },
+                            { range: "75-85%", count: statsData.distribution.seventyFiveTo85 ?? 0, color: "#7150B5" },
+                            { range: "> 85%", count: statsData.distribution.above85 ?? 0, color: "#279B78" },
                           ]}
                         >
                           <XAxis dataKey="range" tick={{ fontSize: 11, fill: "#777080" }} />
-                          <YAxis tick={{ fontSize: 11, fill: "#777080" }} />
+                          <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#777080" }} />
                           <Tooltip
                             contentStyle={{
                               backgroundColor: "#FFFDFB",
@@ -1126,14 +1141,9 @@ export default function FacultyDashboard() {
                             }}
                           />
                           <Bar dataKey="count" radius={[4, 4, 0, 0]}>
-                            {statsData &&
-                              [
-                                "#D96F79",
-                                "#D99A43",
-                                "#E09F3E",
-                                "#7150B5",
-                                "#279B78",
-                              ].map((c, i) => <Cell key={i} fill={c} />)}
+                            {["#D96F79", "#E09F3E", "#7150B5", "#279B78"].map((c, i) => (
+                              <Cell key={i} fill={c} />
+                            ))}
                           </Bar>
                         </BarChart>
                       </ResponsiveContainer>
@@ -1146,29 +1156,76 @@ export default function FacultyDashboard() {
                       <div className="flex items-center justify-between p-3 rounded-xl bg-[#FFF9F7] border border-[#EAE2EA]">
                         <span className="text-xs font-semibold text-[#777080]">IT 1 Average</span>
                         <span className="text-sm font-bold text-[#29232F]">
-                          {statsData.marksAverages.it1 !== null ? `${statsData.marksAverages.it1} / 20` : "Pending"}
+                          {statsData.marksAverages.it1 !== null ? `${statsData.marksAverages.it1} / ${statsData.assignment?.max_it_marks ?? 20}` : "Pending"}
                         </span>
                       </div>
                       <div className="flex items-center justify-between p-3 rounded-xl bg-[#FFF9F7] border border-[#EAE2EA]">
                         <span className="text-xs font-semibold text-[#777080]">IT 2 Average</span>
                         <span className="text-sm font-bold text-[#29232F]">
-                          {statsData.marksAverages.it2 !== null ? `${statsData.marksAverages.it2} / 20` : "Pending"}
+                          {statsData.marksAverages.it2 !== null ? `${statsData.marksAverages.it2} / ${statsData.assignment?.max_it_marks ?? 20}` : "Pending"}
                         </span>
                       </div>
                       <div className="flex items-center justify-between p-3 rounded-xl bg-[#FFF9F7] border border-[#EAE2EA]">
                         <span className="text-xs font-semibold text-[#777080]">IT 3 Average</span>
                         <span className="text-sm font-bold text-[#29232F]">
-                          {statsData.marksAverages.it3 !== null ? `${statsData.marksAverages.it3} / 20` : "Pending"}
+                          {statsData.marksAverages.it3 !== null ? `${statsData.marksAverages.it3} / ${statsData.assignment?.max_it_marks ?? 20}` : "Pending"}
                         </span>
                       </div>
                       <div className="flex items-center justify-between p-3 rounded-xl bg-[#FFF9F7] border border-[#EAE2EA]">
                         <span className="text-xs font-semibold text-[#777080]">Assignment Average</span>
                         <span className="text-sm font-bold text-[#29232F]">
-                          {statsData.marksAverages.assignment !== null ? `${statsData.marksAverages.assignment} / 10` : "Pending"}
+                          {statsData.marksAverages.assignment !== null ? `${statsData.marksAverages.assignment} / ${statsData.assignment?.max_assignment_marks ?? 10}` : "Pending"}
                         </span>
                       </div>
                     </div>
                   </div>
+                </div>
+
+                {/* Below-Threshold Students Table */}
+                <div className="bg-white rounded-2xl border border-[#EAE2EA] shadow-xs overflow-hidden">
+                  <div className="p-5 border-b border-[#EAE2EA] flex items-center justify-between">
+                    <div>
+                      <h3 className="text-sm font-bold text-[#29232F]">Students Below Attendance Threshold</h3>
+                      <p className="text-xs text-[#777080] mt-0.5">
+                        Students currently ineligible for exams in this subject
+                      </p>
+                    </div>
+                    <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-red-50 text-[#D96F79] border border-red-200">
+                      {belowThresholdList.length} At Risk
+                    </span>
+                  </div>
+                  {belowThresholdList.length === 0 ? (
+                    <div className="p-8 text-center text-xs text-emerald-700 font-semibold">
+                      All enrolled students meet the attendance threshold!
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="min-w-full divide-y divide-[#EAE2EA] text-xs">
+                        <thead className="bg-[#FFF9F7]">
+                          <tr>
+                            <th className="px-5 py-3 text-left font-bold text-[#777080] uppercase">Roll No</th>
+                            <th className="px-5 py-3 text-left font-bold text-[#777080] uppercase">Student Name</th>
+                            <th className="px-4 py-3 text-center font-bold text-[#777080] uppercase">Lectures Attended</th>
+                            <th className="px-5 py-3 text-right font-bold text-[#777080] uppercase">Attendance %</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#EAE2EA]/70 bg-white">
+                          {belowThresholdList.map((st) => (
+                            <tr key={st.student_id} className="hover:bg-[#FFF9F7]/60">
+                              <td className="px-5 py-3 font-mono font-bold text-[#29232F]">{st.roll_no}</td>
+                              <td className="px-5 py-3 font-semibold text-[#29232F]">{st.full_name}</td>
+                              <td className="px-4 py-3 text-center text-[#777080]">
+                                {st.present_count} / {st.total_lectures}
+                              </td>
+                              <td className="px-5 py-3 text-right font-bold text-[#D96F79]">
+                                {st.attendance_pct}%
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                 </div>
               </>
             )}

@@ -49,6 +49,23 @@ export default function CollegeAdminDashboard() {
   const [labGroups, setLabGroups] = useState<any[]>([]);
   const [showAddDept, setShowAddDept] = useState(false);
   const [deptForm, setDeptForm] = useState({ name: "", code: "" });
+  const [showAddProgram, setShowAddProgram] = useState(false);
+  const [programForm, setProgramForm] = useState({
+    department_id: "",
+    name: "",
+    level: "B.E." as "B.E." | "M.E.",
+    duration_years: "4",
+  });
+  const [showAddBatch, setShowAddBatch] = useState(false);
+  const [batchForm, setBatchForm] = useState({
+    program_id: "",
+    start_year: String(new Date().getFullYear()),
+    end_year: String(new Date().getFullYear() + 4),
+  });
+  const [showAddSection, setShowAddSection] = useState(false);
+  const [sectionForm, setSectionForm] = useState({ batch_id: "", name: "A" });
+  const [showAddLabGroup, setShowAddLabGroup] = useState(false);
+  const [labGroupForm, setLabGroupForm] = useState({ section_id: "", name: "A1" });
 
   // Terms state
   const [terms, setTerms] = useState<any[]>([]);
@@ -94,6 +111,21 @@ export default function CollegeAdminDashboard() {
       setBatches(bRes);
       setSections(sRes);
       setLabGroups(lgRes);
+      if (dRes.length > 0 && !programForm.department_id) {
+        setProgramForm((prev) => ({ ...prev, department_id: String(dRes[0].id), name: dRes[0].name }));
+      }
+      if (pRes.length > 0 && !batchForm.program_id) {
+        const firstProg = pRes[0];
+        const dur = Number(firstProg.duration_years || 4);
+        const sy = new Date().getFullYear();
+        setBatchForm({ program_id: String(firstProg.id), start_year: String(sy), end_year: String(sy + dur) });
+      }
+      if (bRes.length > 0 && !sectionForm.batch_id) {
+        setSectionForm((prev) => ({ ...prev, batch_id: String(bRes[0].id) }));
+      }
+      if (sRes.length > 0 && !labGroupForm.section_id) {
+        setLabGroupForm((prev) => ({ ...prev, section_id: String(sRes[0].id) }));
+      }
       setTerms(tRes);
       if (setRes?.attendance_threshold) {
         setThreshold(String(setRes.attendance_threshold));
@@ -122,6 +154,121 @@ export default function CollegeAdminDashboard() {
       setDepartments(dRes);
     } catch (err: any) {
       setBannerError(err.message || "Failed to create department");
+    }
+  }
+
+  async function handleAddProgram(e: React.FormEvent) {
+    e.preventDefault();
+    setBannerSuccess(null);
+    setBannerError(null);
+    try {
+      await apiFetch("/api/institution/programs", {
+        method: "POST",
+        body: JSON.stringify({
+          department_id: Number(programForm.department_id),
+          name: programForm.name,
+          level: programForm.level,
+          duration_years: Number(programForm.duration_years),
+        }),
+      });
+      setBannerSuccess(`Program ${programForm.level} ${programForm.name} created!`);
+      setShowAddProgram(false);
+      await loadAll();
+    } catch (err: any) {
+      setBannerError(err.message || "Failed to create program");
+    }
+  }
+
+  async function handleAddBatch(e: React.FormEvent) {
+    e.preventDefault();
+    setBannerSuccess(null);
+    setBannerError(null);
+    try {
+      await apiFetch("/api/institution/batches", {
+        method: "POST",
+        body: JSON.stringify({
+          program_id: Number(batchForm.program_id),
+          start_year: Number(batchForm.start_year),
+          end_year: Number(batchForm.end_year),
+        }),
+      });
+      setBannerSuccess(`Batch ${batchForm.start_year}-${batchForm.end_year} created!`);
+      setShowAddBatch(false);
+      await loadAll();
+    } catch (err: any) {
+      setBannerError(err.message || "Failed to create batch");
+    }
+  }
+
+  async function handleGenerateAllBatchesForProgram(program: any) {
+    setBannerSuccess(null);
+    setBannerError(null);
+    const duration = Number(program.duration_years || (program.level === "M.E." ? 2 : 4));
+    const currentYear = new Date().getFullYear();
+    let created = 0;
+    for (let i = 0; i < duration; i++) {
+      const startYear = currentYear - i;
+      const endYear = startYear + duration;
+      const exists = batches.some((b) => Number(b.program_id) === Number(program.id) && Number(b.start_year) === startYear);
+      if (!exists) {
+        try {
+          await apiFetch("/api/institution/batches", {
+            method: "POST",
+            body: JSON.stringify({
+              program_id: Number(program.id),
+              start_year: startYear,
+              end_year: endYear,
+            }),
+          });
+          created++;
+        } catch {}
+      }
+    }
+    if (created > 0) {
+      setBannerSuccess(`Generated ${created} batch(es) for ${program.level} ${program.name} (${duration}-year course)!`);
+      await loadAll();
+    } else {
+      setBannerSuccess(`All ${duration} active batches already exist for ${program.level} ${program.name}.`);
+    }
+  }
+
+  async function handleAddSection(e: React.FormEvent) {
+    e.preventDefault();
+    setBannerSuccess(null);
+    setBannerError(null);
+    try {
+      await apiFetch("/api/institution/sections", {
+        method: "POST",
+        body: JSON.stringify({
+          batch_id: Number(sectionForm.batch_id),
+          name: sectionForm.name.trim(),
+        }),
+      });
+      setBannerSuccess(`Section ${sectionForm.name} created!`);
+      setShowAddSection(false);
+      await loadAll();
+    } catch (err: any) {
+      setBannerError(err.message || "Failed to create section");
+    }
+  }
+
+  async function handleAddLabGroup(e: React.FormEvent) {
+    e.preventDefault();
+    setBannerSuccess(null);
+    setBannerError(null);
+    try {
+      await apiFetch("/api/institution/lab-groups", {
+        method: "POST",
+        body: JSON.stringify({
+          section_id: Number(labGroupForm.section_id),
+          name: labGroupForm.name.trim(),
+        }),
+      });
+      setBannerSuccess(`Lab Group ${labGroupForm.name} created!`);
+      setShowAddLabGroup(false);
+      await loadAll();
+    } catch (err: any) {
+      setBannerError(err.message || "Failed to create lab group");
     }
   }
 
@@ -223,7 +370,7 @@ export default function CollegeAdminDashboard() {
           }
         }}
         termText={termDisplay}
-        statusBadge="8 Department Nodes Synced"
+        statusBadge={`${departments.length} Dept${departments.length === 1 ? "" : "s"} Synced`}
         navItems={[
           { key: "analytics", label: "College Analytics", icon: BarChart3 },
           { key: "institution", label: "Hierarchy & Structure", icon: Building2 },
@@ -621,69 +768,212 @@ export default function CollegeAdminDashboard() {
         {/* ================= TAB 2: HIERARCHY & STRUCTURE ================= */}
         {activeTab === "institution" && (
           <div className="space-y-6">
-            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#EAE2EA] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#EAE2EA] shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div>
                 <h2 className="text-xl font-bold text-[#29232F]">Academic Hierarchy &amp; Structure</h2>
                 <p className="text-xs text-[#777080] mt-1">
-                  Manage college academic departments, programs, student batches, sections, and lab divisions.
+                  Configure Departments &rarr; Programs (B.E. 4-yr / M.E. 2-yr) &rarr; Batches (FE/SE/TE/BE) &rarr; Sections &rarr; Lab Groups.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setShowAddDept(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#7150B5] hover:bg-[#55368F] text-white rounded-xl text-xs font-bold shadow-xs transition"
-              >
-                <Plus className="w-4 h-4" /> Add Department
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAddDept(true)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#7150B5] hover:bg-[#55368F] text-white rounded-xl text-xs font-bold shadow-xs transition"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Add Department
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowAddProgram(true)}
+                  disabled={departments.length === 0}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#F0E5F7] hover:bg-[#EAE2EA] text-[#55368F] rounded-xl text-xs font-bold transition disabled:opacity-50"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Add Program (B.E./M.E.)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowAddBatch(true)}
+                  disabled={programs.length === 0}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#FFF9F7] border border-[#EAE2EA] hover:bg-[#F0E5F7]/40 text-[#29232F] rounded-xl text-xs font-bold transition disabled:opacity-50"
+                >
+                  <Plus className="w-3.5 h-3.5 text-[#7150B5]" /> Add Batch
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowAddSection(true)}
+                  disabled={batches.length === 0}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#FFF9F7] border border-[#EAE2EA] hover:bg-[#F0E5F7]/40 text-[#29232F] rounded-xl text-xs font-bold transition disabled:opacity-50"
+                >
+                  <Plus className="w-3.5 h-3.5 text-[#7150B5]" /> Add Section
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowAddLabGroup(true)}
+                  disabled={sections.length === 0}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#FFF9F7] border border-[#EAE2EA] hover:bg-[#F0E5F7]/40 text-[#29232F] rounded-xl text-xs font-bold transition disabled:opacity-50"
+                >
+                  <Plus className="w-3.5 h-3.5 text-[#7150B5]" /> Add Lab Group
+                </button>
+              </div>
             </div>
 
             {/* Department Cards Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
               {departments.map((dept) => {
-                const deptPrograms = programs.filter((p) => p.department_id === dept.id);
+                const deptPrograms = programs.filter((p) => Number(p.department_id) === Number(dept.id));
+                const deptProgIds = new Set(deptPrograms.map((p) => Number(p.id)));
+                const deptBatches = batches.filter((b) => deptProgIds.has(Number(b.program_id)));
+                const deptBatchIds = new Set(deptBatches.map((b) => Number(b.id)));
+                const deptSections = sections.filter((s) => deptBatchIds.has(Number(s.batch_id)));
+
                 return (
                   <div
                     key={dept.id}
-                    className="bg-white rounded-2xl p-5 border border-[#EAE2EA] shadow-xs flex flex-col justify-between hover:border-[#7150B5]/40 transition"
+                    className="bg-white rounded-2xl p-6 border border-[#EAE2EA] shadow-xs flex flex-col justify-between hover:border-[#7150B5]/40 transition"
                   >
                     <div>
                       <div className="flex items-center justify-between mb-3">
-                        <span className="font-mono text-xs font-bold text-[#7150B5] bg-[#F0E5F7] px-2 py-0.5 rounded-md">
-                          {dept.code}
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-xs font-bold text-[#7150B5] bg-[#F0E5F7] px-2.5 py-0.5 rounded-md">
+                            {dept.code}
+                          </span>
+                          <h3 className="font-bold text-base text-[#29232F]">{dept.name}</h3>
+                        </div>
                         <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                           Active Node
                         </span>
                       </div>
-                      <h3 className="font-bold text-sm text-[#29232F]">{dept.name}</h3>
 
-                      <div className="mt-3 space-y-1.5">
+                      <div className="mt-4 space-y-3">
                         <span className="text-[11px] font-bold uppercase tracking-wider text-[#777080] block">
                           Degree Programs ({deptPrograms.length})
                         </span>
                         {deptPrograms.length === 0 ? (
-                          <p className="text-xs text-[#777080] italic">No programs configured</p>
+                          <div className="p-3 rounded-xl bg-[#FFF9F7] border border-dashed border-[#EAE2EA] flex items-center justify-between">
+                            <p className="text-xs text-[#777080] italic">No B.E. / M.E. programs configured yet</p>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setProgramForm({
+                                  department_id: String(dept.id),
+                                  name: dept.name,
+                                  level: "B.E.",
+                                  duration_years: "4",
+                                });
+                                setShowAddProgram(true);
+                              }}
+                              className="text-xs font-bold text-[#7150B5] hover:underline"
+                            >
+                              + Add Program
+                            </button>
+                          </div>
                         ) : (
-                          <div className="space-y-1">
-                            {deptPrograms.map((prog) => (
-                              <div
-                                key={prog.id}
-                                className="px-2.5 py-1.5 rounded-lg bg-[#FFF9F7] text-xs font-medium text-[#29232F] flex items-center justify-between"
-                              >
-                                <span>{prog.name}</span>
-                                <span className="text-[10px] uppercase font-bold text-[#777080] bg-[#F3DDD0] px-1.5 py-0.2 rounded">
-                                  {prog.level}
-                                </span>
-                              </div>
-                            ))}
+                          <div className="space-y-3">
+                            {deptPrograms.map((prog) => {
+                              const progBatches = deptBatches
+                                .filter((b) => Number(b.program_id) === Number(prog.id))
+                                .sort((a, b) => Number(b.start_year) - Number(a.start_year));
+                              const expectedBatches = Number(prog.duration_years || (prog.level === "M.E." ? 2 : 4));
+
+                              return (
+                                <div
+                                  key={prog.id}
+                                  className="p-3.5 rounded-xl bg-[#FFF9F7] border border-[#EAE2EA] space-y-2.5"
+                                >
+                                  <div className="flex items-center justify-between gap-2">
+                                    <div className="flex items-center gap-2">
+                                      <span className="text-[10px] uppercase font-bold text-[#55368F] bg-[#F0E5F7] px-2 py-0.5 rounded">
+                                        {prog.level} ({expectedBatches} Yrs)
+                                      </span>
+                                      <span className="text-xs font-bold text-[#29232F]">{prog.name}</span>
+                                    </div>
+                                    {progBatches.length < expectedBatches && (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleGenerateAllBatchesForProgram(prog)}
+                                        className="text-[11px] font-bold text-[#7150B5] hover:text-[#55368F] bg-white px-2 py-0.5 rounded-lg border border-[#EAE2EA] transition"
+                                        title={`Create all ${expectedBatches} active year batches`}
+                                      >
+                                        + Generate {expectedBatches} Yrs
+                                      </button>
+                                    )}
+                                  </div>
+
+                                  {progBatches.length === 0 ? (
+                                    <p className="text-[11px] text-[#777080] italic">No student batches created yet.</p>
+                                  ) : (
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                      {progBatches.map((batch) => {
+                                        const batchSections = deptSections.filter(
+                                          (s) => Number(s.batch_id) === Number(batch.id),
+                                        );
+                                        return (
+                                          <div
+                                            key={batch.id}
+                                            className="p-2.5 rounded-lg bg-white border border-[#EAE2EA] text-xs"
+                                          >
+                                            <div className="flex items-center justify-between mb-1">
+                                              <span className="font-bold text-[#29232F] font-mono">
+                                                {batch.start_year}–{batch.end_year}
+                                              </span>
+                                              <button
+                                                type="button"
+                                                onClick={() => {
+                                                  setSectionForm({ batch_id: String(batch.id), name: "A" });
+                                                  setShowAddSection(true);
+                                                }}
+                                                className="text-[10px] font-bold text-[#7150B5] hover:underline"
+                                              >
+                                                + Sec
+                                              </button>
+                                            </div>
+                                            {batchSections.length === 0 ? (
+                                              <span className="text-[10px] text-[#777080] italic">No sections</span>
+                                            ) : (
+                                              <div className="flex flex-wrap gap-1">
+                                                {batchSections.map((sec) => {
+                                                  const secLGs = labGroups.filter(
+                                                    (lg) => Number(lg.section_id) === Number(sec.id),
+                                                  );
+                                                  return (
+                                                    <span
+                                                      key={sec.id}
+                                                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#F0E5F7]/70 text-[#55368F] text-[10px] font-semibold"
+                                                      title={
+                                                        secLGs.length > 0
+                                                          ? `Lab Groups: ${secLGs.map((l) => l.name).join(", ")}`
+                                                          : "No lab groups"
+                                                      }
+                                                    >
+                                                      Sec {sec.name}
+                                                      {secLGs.length > 0 && (
+                                                        <span className="text-[9px] text-[#777080]">
+                                                          ({secLGs.map((l) => l.name).join(",")})
+                                                        </span>
+                                                      )}
+                                                    </span>
+                                                  );
+                                                })}
+                                              </div>
+                                            )}
+                                          </div>
+                                        );
+                                      })}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
                           </div>
                         )}
                       </div>
                     </div>
 
                     <div className="mt-4 pt-3 border-t border-[#EAE2EA] flex items-center justify-between text-[11px] text-[#777080]">
-                      <span>Batches Linked: {batches.length}</span>
-                      <span>Sections: {sections.length}</span>
+                      <span>Batches: <strong className="text-[#29232F]">{deptBatches.length}</strong></span>
+                      <span>Sections: <strong className="text-[#29232F]">{deptSections.length}</strong></span>
+                      <span>Faculty: <strong className="text-[#29232F]">{facultyList.filter((f) => Number(f.department_id) === Number(dept.id)).length}</strong></span>
                     </div>
                   </div>
                 );
@@ -1028,6 +1318,292 @@ export default function CollegeAdminDashboard() {
                   className="px-4 py-2 bg-[#7150B5] hover:bg-[#55368F] text-white rounded-xl text-xs font-bold shadow-xs"
                 >
                   Add Term
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ================= ADD PROGRAM MODAL ================= */}
+      {showAddProgram && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#EAE2EA]">
+            <h3 className="text-base font-bold text-[#29232F] mb-1">Add Degree Program</h3>
+            <p className="text-xs text-[#777080] mb-4">Add a B.E. (4-year) or M.E. (2-year) course to a department.</p>
+            <form onSubmit={handleAddProgram} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-[#777080] uppercase mb-1">Department</label>
+                <select
+                  required
+                  value={programForm.department_id}
+                  onChange={(e) => {
+                    const dept = departments.find((d) => String(d.id) === e.target.value);
+                    setProgramForm({
+                      ...programForm,
+                      department_id: e.target.value,
+                      name: dept ? dept.name : programForm.name,
+                    });
+                  }}
+                  className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] bg-white outline-none focus:border-[#7150B5]"
+                >
+                  {departments.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name} ({d.code})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-[#777080] uppercase mb-1">Level</label>
+                  <select
+                    value={programForm.level}
+                    onChange={(e) => {
+                      const lvl = e.target.value as "B.E." | "M.E.";
+                      setProgramForm({
+                        ...programForm,
+                        level: lvl,
+                        duration_years: lvl === "M.E." ? "2" : "4",
+                      });
+                    }}
+                    className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] bg-white outline-none focus:border-[#7150B5]"
+                  >
+                    <option value="B.E.">B.E. (4 Years)</option>
+                    <option value="M.E.">M.E. (2 Years)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-[#777080] uppercase mb-1">Duration (Years)</label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="6"
+                    required
+                    value={programForm.duration_years}
+                    onChange={(e) => setProgramForm({ ...programForm, duration_years: e.target.value })}
+                    className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5]"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-[#777080] uppercase mb-1">Program Name</label>
+                <input
+                  type="text"
+                  required
+                  value={programForm.name}
+                  onChange={(e) => setProgramForm({ ...programForm, name: e.target.value })}
+                  placeholder="e.g. Computer Engineering"
+                  className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5]"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAddProgram(false)}
+                  className="px-4 py-2 border border-[#EAE2EA] rounded-xl text-xs font-semibold text-[#777080] hover:bg-[#FFF9F7]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 bg-[#7150B5] hover:bg-[#55368F] text-white rounded-xl text-xs font-bold shadow-xs"
+                >
+                  Create Program
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ================= ADD BATCH MODAL ================= */}
+      {showAddBatch && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#EAE2EA]">
+            <h3 className="text-base font-bold text-[#29232F] mb-1">Add Student Batch</h3>
+            <p className="text-xs text-[#777080] mb-4">Create an admission cohort (e.g. 2024–2028 for B.E. or 2025–2027 for M.E.).</p>
+            <form onSubmit={handleAddBatch} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-[#777080] uppercase mb-1">Program</label>
+                <select
+                  required
+                  value={batchForm.program_id}
+                  onChange={(e) => {
+                    const prog = programs.find((p) => String(p.id) === e.target.value);
+                    const dur = Number(prog?.duration_years || 4);
+                    const sy = Number(batchForm.start_year) || new Date().getFullYear();
+                    setBatchForm({
+                      program_id: e.target.value,
+                      start_year: String(sy),
+                      end_year: String(sy + dur),
+                    });
+                  }}
+                  className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] bg-white outline-none focus:border-[#7150B5]"
+                >
+                  {programs.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.level} {p.name} ({p.department_code || ""})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-[#777080] uppercase mb-1">Start Year</label>
+                  <input
+                    type="number"
+                    min="2000"
+                    max="2100"
+                    required
+                    value={batchForm.start_year}
+                    onChange={(e) => {
+                      const sy = Number(e.target.value);
+                      const prog = programs.find((p) => String(p.id) === batchForm.program_id);
+                      const dur = Number(prog?.duration_years || 4);
+                      setBatchForm({
+                        ...batchForm,
+                        start_year: e.target.value,
+                        end_year: sy ? String(sy + dur) : batchForm.end_year,
+                      });
+                    }}
+                    className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-[#777080] uppercase mb-1">End Year</label>
+                  <input
+                    type="number"
+                    min="2001"
+                    max="2106"
+                    required
+                    value={batchForm.end_year}
+                    onChange={(e) => setBatchForm({ ...batchForm, end_year: e.target.value })}
+                    className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5]"
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAddBatch(false)}
+                  className="px-4 py-2 border border-[#EAE2EA] rounded-xl text-xs font-semibold text-[#777080] hover:bg-[#FFF9F7]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 bg-[#7150B5] hover:bg-[#55368F] text-white rounded-xl text-xs font-bold shadow-xs"
+                >
+                  Create Batch
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ================= ADD SECTION MODAL ================= */}
+      {showAddSection && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#EAE2EA]">
+            <h3 className="text-base font-bold text-[#29232F] mb-1">Add Class Section</h3>
+            <p className="text-xs text-[#777080] mb-4">Add a section (e.g. A, B) to a specific batch/year.</p>
+            <form onSubmit={handleAddSection} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-[#777080] uppercase mb-1">Batch</label>
+                <select
+                  required
+                  value={sectionForm.batch_id}
+                  onChange={(e) => setSectionForm({ ...sectionForm, batch_id: e.target.value })}
+                  className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] bg-white outline-none focus:border-[#7150B5]"
+                >
+                  {batches.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.program_level || ""} {b.program_name} ({b.start_year}–{b.end_year})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-[#777080] uppercase mb-1">Section Name</label>
+                <input
+                  type="text"
+                  required
+                  maxLength={10}
+                  value={sectionForm.name}
+                  onChange={(e) => setSectionForm({ ...sectionForm, name: e.target.value })}
+                  placeholder="e.g. A"
+                  className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5]"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAddSection(false)}
+                  className="px-4 py-2 border border-[#EAE2EA] rounded-xl text-xs font-semibold text-[#777080] hover:bg-[#FFF9F7]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 bg-[#7150B5] hover:bg-[#55368F] text-white rounded-xl text-xs font-bold shadow-xs"
+                >
+                  Create Section
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ================= ADD LAB GROUP MODAL ================= */}
+      {showAddLabGroup && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#EAE2EA]">
+            <h3 className="text-base font-bold text-[#29232F] mb-1">Add Lab Group</h3>
+            <p className="text-xs text-[#777080] mb-4">Create a practical batch/lab group (e.g. A1, A2, A, B) within a section.</p>
+            <form onSubmit={handleAddLabGroup} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-[#777080] uppercase mb-1">Section</label>
+                <select
+                  required
+                  value={labGroupForm.section_id}
+                  onChange={(e) => setLabGroupForm({ ...labGroupForm, section_id: e.target.value })}
+                  className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] bg-white outline-none focus:border-[#7150B5]"
+                >
+                  {sections.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.program_level || ""} {s.program_name} ({s.start_year}–{s.end_year}) • Sec {s.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-[#777080] uppercase mb-1">Lab Group Name</label>
+                <input
+                  type="text"
+                  required
+                  maxLength={10}
+                  value={labGroupForm.name}
+                  onChange={(e) => setLabGroupForm({ ...labGroupForm, name: e.target.value })}
+                  placeholder="e.g. A1"
+                  className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5]"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAddLabGroup(false)}
+                  className="px-4 py-2 border border-[#EAE2EA] rounded-xl text-xs font-semibold text-[#777080] hover:bg-[#FFF9F7]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 bg-[#7150B5] hover:bg-[#55368F] text-white rounded-xl text-xs font-bold shadow-xs"
+                >
+                  Create Lab Group
                 </button>
               </div>
             </form>

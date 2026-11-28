@@ -109,7 +109,8 @@ export async function updateBatch(req: Request, res: Response) {
 
 export async function listSections(req: Request, res: Response) {
   const batchId = req.query.batch_id ? Number(req.query.batch_id) : undefined;
-  const rows = await institutionService.listSections(collegeId(req), batchId);
+  const deptId = req.query.department_id ? Number(req.query.department_id) : scopedDeptId(req);
+  const rows = await institutionService.listSections(collegeId(req), batchId, deptId);
   res.json(rows);
 }
 
