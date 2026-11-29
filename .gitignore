@@ -1,0 +1,41 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.swp
+*.log
+.idea/
+.vscode/
+
+# Environment files
+.env
+.env.local
+!.env.sample
+!.env.example
+
+# Node / Web
+node_modules/
+dist/
+.next/
+out/
+*.tsbuildinfo
+
+# Flutter / Mobile
+mobile/build/
+mobile/.dart_tool/
+mobile/.pub/
+mobile/.pub-cache/
+mobile/.flutter-plugins
+mobile/.flutter-plugins-dependencies
+mobile/coverage/
+mobile/**/*.iml
+mobile/android/.gradle/
+mobile/android/local.properties
+mobile/android/app/debug/
+mobile/android/app/profile/
+mobile/android/app/release/
+mobile/**/ephemeral/
+mobile/**/generated_plugin_registrant.*
+mobile/**/generated_plugins.cmake
+mobile/macos/Flutter/GeneratedPluginRegistrant.swift
+mobile/ios/Pods/
+mobile/ios/Flutter/ephemeral/

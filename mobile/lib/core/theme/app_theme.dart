@@ -1,0 +1,128 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+/// Design tokens distilled from the AcadTrack mobile reference UI:
+/// Crisp alabaster light surfaces, electric lime highlights, and deep obsidian dark cards/analytics.
+class AcadColors {
+  AcadColors._();
+
+  // Light Mode Surfaces
+  static const Color canvasLight = Color(0xFFF5F6F1);
+  static const Color cardLight = Color(0xFFFFFFFF);
+  static const Color cardSoft = Color(0xFFF0F2EA);
+  static const Color borderLight = Color(0xFFE7EAE0);
+
+  // Obsidian / Dark Surfaces
+  static const Color obsidian = Color(0xFF111310);
+  static const Color navObsidian = Color(0xFF141712);
+  static const Color darkCanvas = Color(0xFF0D0F0B);
+  static const Color darkGlowTop = Color(0xFF283315);
+  static const Color darkCard = Color(0xFF181B15);
+  static const Color darkCardInner = Color(0xFF23281E);
+  static const Color darkBorder = Color(0xFF2A3023);
+
+  // Electric Lime Brand Accents
+  static const Color lime = Color(0xFFC9F238);
+  static const Color limeBright = Color(0xFFD6FB54);
+  static const Color limeSoft = Color(0xFFEDF9B8);
+  static const Color limeHeroStart = Color(0xFFF6FBE3);
+  static const Color limeHeroMid = Color(0xFFEBFAAD);
+  static const Color limeHeroEnd = Color(0xFFCEF342);
+  static const Color limeDeep = Color(0xFF88B814);
+
+  // Typography
+  static const Color inkPrimary = Color(0xFF111310);
+  static const Color inkMuted = Color(0xFF72796B);
+  static const Color inkSubtle = Color(0xFF9CA394);
+  static const Color darkTextPrimary = Color(0xFFF7F9F2);
+  static const Color darkTextMuted = Color(0xFF8D9484);
+
+  // Semantic Accents (matching reference macro dots & status pills)
+  static const Color dotLime = Color(0xFF9ED420);
+  static const Color dotTeal = Color(0xFF2FB78D);
+  static const Color dotBlue = Color(0xFF4F8EF7);
+  static const Color dotAmber = Color(0xFFF59E0B);
+  static const Color dotRed = Color(0xFFEF4444);
+
+  static const Color successBg = Color(0xFFEAF7CD);
+  static const Color successText = Color(0xFF3E6307);
+  static const Color dangerBg = Color(0xFFFEECEC);
+  static const Color dangerText = Color(0xFFB91C1C);
+  static const Color warnBg = Color(0xFFFEF3C7);
+  static const Color warnText = Color(0xFF92400E);
+}
+
+class AcadTheme {
+  AcadTheme._();
+
+  static TextStyle displayNum(
+    BuildContext context, {
+    double size = 44,
+    Color color = AcadColors.inkPrimary,
+    FontWeight weight = FontWeight.w700,
+  }) {
+    return GoogleFonts.plusJakartaSans(
+      fontSize: size,
+      fontWeight: weight,
+      height: 1.02,
+      letterSpacing: -1.5,
+      color: color,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+  }
+
+  static ThemeData lightTheme() {
+    final base = ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.light,
+      scaffoldBackgroundColor: AcadColors.canvasLight,
+      colorScheme: const ColorScheme.light(
+        primary: AcadColors.obsidian,
+        secondary: AcadColors.lime,
+        surface: AcadColors.cardLight,
+        error: AcadColors.dotRed,
+        onPrimary: Colors.white,
+        onSecondary: AcadColors.obsidian,
+        onSurface: AcadColors.inkPrimary,
+      ),
+    );
+
+    return base.copyWith(
+      textTheme: GoogleFonts.plusJakartaSansTextTheme(base.textTheme).apply(
+        bodyColor: AcadColors.inkPrimary,
+        displayColor: AcadColors.inkPrimary,
+      ),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        foregroundColor: AcadColors.inkPrimary,
+      ),
+      cardTheme: CardThemeData(
+        color: AcadColors.cardLight,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: const BorderSide(color: AcadColors.borderLight),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: AcadColors.cardLight,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: const BorderSide(color: AcadColors.borderLight),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: const BorderSide(color: AcadColors.borderLight),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: const BorderSide(color: AcadColors.obsidian, width: 1.5),
+        ),
+      ),
+    );
+  }
+}
