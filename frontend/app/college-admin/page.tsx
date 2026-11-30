@@ -721,7 +721,20 @@ export default function CollegeAdminDashboard() {
                             {dept.department_code}
                           </td>
                           <td className="px-4 py-3.5 text-center font-medium text-[#111310]">
-                            {studentCount}
+                            <div className="font-bold text-[#111310]">{studentCount}</div>
+                            {Array.isArray(dept.students_by_year) && dept.students_by_year.length > 0 && (
+                              <div className="mt-1 flex flex-wrap items-center justify-center gap-1">
+                                {dept.students_by_year.map((yr: any, idx: number) => (
+                                  <span
+                                    key={`${dept.department_id}-${yr.year_label}-${yr.start_year}-${idx}`}
+                                    className="px-1.5 py-0.5 rounded bg-[#F5F6F1] border border-[#E7EAE0] text-[10px] font-semibold text-[#72796B]"
+                                    title={`${yr.program_level} (${yr.start_year}–${yr.end_year})`}
+                                  >
+                                    {yr.year_label}: <span className="text-[#111310] font-bold">{yr.count}</span>
+                                  </span>
+                                ))}
+                              </div>
+                            )}
                           </td>
                           <td className="px-4 py-3.5 text-center font-medium text-[#111310]">
                             {facultyCount}

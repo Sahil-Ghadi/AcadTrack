@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import AppHeader from "@/components/AppHeader";
 import { apiFetch, getStoredUser } from "@/lib/api";
+import { computeYearLabel, formatSectionLabel } from "@/lib/yearLabel";
 import {
   BookOpen,
   Calendar,
@@ -19,11 +20,12 @@ import {
   Check,
   ShieldAlert,
   ChevronDown,
+  GraduationCap,
 } from "lucide-react";
 import CsvImportWizard from "@/components/CsvImportWizard";
 
 export default function DeptAdminDashboard() {
-  const [activeTab, setActiveTab] = useState<"timetable" | "subjects" | "assignments" | "import">("timetable");
+  const [activeTab, setActiveTab] = useState<"timetable" | "subjects" | "assignments" | "students" | "import">("timetable");
   const [importType, setImportType] = useState<"student" | "faculty" | "timetable">("student");
   const [showImportTimetableModal, setShowImportTimetableModal] = useState(false);
 
@@ -63,6 +65,11 @@ export default function DeptAdminDashboard() {
   const [assignments, setAssignments] = useState<any[]>([]);
   const [facultyList, setFacultyList] = useState<any[]>([]);
   const [sections, setSections] = useState<any[]>([]);
+  const [batches, setBatches] = useState<any[]>([]);
+  const [students, setStudents] = useState<any[]>([]);
+  const [loadingStudents, setLoadingStudents] = useState(false);
+  const [selectedBatchFilter, setSelectedBatchFilter] = useState<string>("all");
+  const [selectedStudentSectionFilter, setSelectedStudentSectionFilter] = useState<string>("all");
   const [currentTerm, setCurrentTerm] = useState<any | null>(null);
   const [showAddAssign, setShowAddAssign] = useState(false);
   const [sectionLabGroups, setSectionLabGroups] = useState<any[]>([]);
@@ -82,6 +89,26 @@ export default function DeptAdminDashboard() {
     loadAllData();
   }, []);
 
+  useEffect(() => {
+    loadStudents();
+  }, [selectedBatchFilter, selectedStudentSectionFilter]);
+
+  async function loadStudents() {
+    setLoadingStudents(true);
+    try {
+      const params = new URLSearchParams();
+      if (selectedBatchFilter !== "all") params.set("batch_id", selectedBatchFilter);
+      if (selectedStudentSectionFilter !== "all") params.set("section_id", selectedStudentSectionFilter);
+      const qs = params.toString();
+      const stRes = await apiFetch<any[]>(`/api/academic/students${qs ? `?${qs}` : ""}`);
+      setStudents(stRes);
+    } catch {
+      setStudents([]);
+    } finally {
+      setLoadingStudents(false);
+    }
+  }
+
   async function loadSectionLabGroups(sectionId: string | number) {
     if (!sectionId) {
       setSectionLabGroups([]);
@@ -99,12 +126,13 @@ export default function DeptAdminDashboard() {
     setLoadingSlots(true);
     setLoadingSubjects(true);
     try {
-      const [sRes, subRes, aRes, fRes, secRes, tRes, dRes] = await Promise.all([
+      const [sRes, subRes, aRes, fRes, secRes, batchRes, tRes, dRes] = await Promise.all([
         apiFetch<any[]>("/api/timetable/slots"),
         apiFetch<any[]>("/api/academic/subjects"),
         apiFetch<any[]>("/api/academic/assignments"),
         apiFetch<any[]>("/api/academic/faculty"),
         apiFetch<any[]>("/api/institution/sections"),
+        apiFetch<any[]>("/api/institution/batches").catch(() => []),
         apiFetch<any>("/api/institution/academic-terms/current").catch(() => null),
         apiFetch<any[]>("/api/institution/departments").catch(() => []),
       ]);
@@ -114,6 +142,7 @@ export default function DeptAdminDashboard() {
       setAssignments(aRes);
       setFacultyList(fRes);
       setSections(secRes);
+      setBatches(batchRes);
       setCurrentTerm(tRes);
       setDepartments(dRes);
 
@@ -407,6 +436,7 @@ export default function DeptAdminDashboard() {
           { key: "timetable", label: "Timetable Grid", icon: Calendar },
           { key: "subjects", label: "Subjects Curriculum", icon: BookOpen },
           { key: "assignments", label: "Faculty Assignments", icon: Users },
+          { key: "students", label: "Students Roster", icon: GraduationCap },
           { key: "import", label: "CSV Data Import", icon: FileSpreadsheet },
         ]}
       />
@@ -426,6 +456,8 @@ export default function DeptAdminDashboard() {
                 ? "Curriculum & Syllabi"
                 : activeTab === "assignments"
                 ? "Teaching Allocations"
+                : activeTab === "students"
+                ? "Students by Year & Batch"
                 : "Departmental Data Import"}
             </span>
             <span>/</span>
@@ -546,8 +578,7 @@ export default function DeptAdminDashboard() {
                     <option value="all">All Sections ({slots.length} Slots)</option>
                     {sections.map((sec) => (
                       <option key={sec.id} value={String(sec.id)}>
-                        {sec.program_level ? `${sec.program_level} ${sec.department_code || ""} ` : ""}
-                        ({sec.start_year}–{sec.end_year}) • Sec {sec.name}
+                        {formatSectionLabel(sec)}
                       </option>
                     ))}
                   </select>
@@ -591,11 +622,12 @@ export default function DeptAdminDashboard() {
               const sectionGroups: Array<{ key: string; title: string; subtitle: string; sectionSlots: any[] }> = [];
               if (selectedSectionFilter !== "all") {
                 const sec = sections.find((s) => String(s.id) === selectedSectionFilter);
+                const yrLabel = sec ? computeYearLabel(sec.start_year, sec.end_year, sec.program_level) : "";
                 sectionGroups.push({
                   key: selectedSectionFilter,
                   title: sec ? `Section ${sec.name}` : "Selected Section",
                   subtitle: sec
-                    ? `${sec.program_level || ""} ${sec.program_name || ""} (${sec.start_year}–${sec.end_year})`
+                    ? `${sec.program_level || ""} ${sec.program_name || ""} ${yrLabel ? `• ${yrLabel}` : ""} (${sec.start_year}–${sec.end_year})`
                     : "",
                   sectionSlots: filteredSlots,
                 });
@@ -613,13 +645,18 @@ export default function DeptAdminDashboard() {
                     const secSlots = slots.filter((s) => String(s.section_id) === secId);
                     const sample = secSlots[0];
                     const secMeta = sections.find((s) => String(s.id) === secId);
+                    const yrLabel = sample?.start_year
+                      ? computeYearLabel(sample.start_year, sample.end_year, sample.program_level)
+                      : secMeta
+                      ? computeYearLabel(secMeta.start_year, secMeta.end_year, secMeta.program_level)
+                      : "";
                     sectionGroups.push({
                       key: secId,
                       title: `Section ${sample?.section_name || secMeta?.name || secId}`,
                       subtitle: sample?.start_year
-                        ? `${sample.program_level || ""} ${sample.program_name || ""} (${sample.start_year}–${sample.end_year})`
+                        ? `${sample.program_level || ""} ${sample.program_name || ""} ${yrLabel ? `• ${yrLabel}` : ""} (${sample.start_year}–${sample.end_year})`
                         : secMeta
-                        ? `${secMeta.program_level || ""} ${secMeta.program_name || ""} (${secMeta.start_year}–${secMeta.end_year})`
+                        ? `${secMeta.program_level || ""} ${secMeta.program_name || ""} ${yrLabel ? `• ${yrLabel}` : ""} (${secMeta.start_year}–${secMeta.end_year})`
                         : "",
                       sectionSlots: secSlots,
                     });
@@ -998,7 +1035,198 @@ export default function DeptAdminDashboard() {
           </div>
         )}
 
-        {/* ================= TAB 4: DEPARTMENTAL CSV IMPORT ================= */}
+        {/* ================= TAB 4: STUDENTS ROSTER BY YEAR & BATCH ================= */}
+        {activeTab === "students" && (
+          <div className="space-y-6 animate-acad-tab">
+            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#E7EAE0] shadow-xs acad-card-hover flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div>
+                <h2 className="text-xl font-bold text-[#111310]">Departmental Student Roster</h2>
+                <p className="text-xs text-[#72796B] mt-1">
+                  View and filter students across academic years (FE, SE, TE, BE) and postgraduate cohorts (ME-1, ME-2).
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={selectedBatchFilter}
+                  onChange={(e) => {
+                    setSelectedBatchFilter(e.target.value);
+                    setSelectedStudentSectionFilter("all");
+                  }}
+                  className="px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs font-bold text-[#111310] bg-[#F5F6F1] outline-none focus:border-[#111310]"
+                >
+                  <option value="all">All Years &amp; Programs</option>
+                  {batches.map((b) => {
+                    const yr = computeYearLabel(b.start_year, b.end_year, b.program_level);
+                    return (
+                      <option key={b.id} value={String(b.id)}>
+                        {b.program_level || ""} {b.program_name || ""} • {yr} ({b.start_year}–{b.end_year})
+                      </option>
+                    );
+                  })}
+                </select>
+                <select
+                  value={selectedStudentSectionFilter}
+                  onChange={(e) => setSelectedStudentSectionFilter(e.target.value)}
+                  className="px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs font-bold text-[#111310] bg-[#F5F6F1] outline-none focus:border-[#111310]"
+                >
+                  <option value="all">All Sections</option>
+                  {sections
+                    .filter((sec) => selectedBatchFilter === "all" || String(sec.batch_id) === selectedBatchFilter)
+                    .map((sec) => (
+                      <option key={sec.id} value={String(sec.id)}>
+                        {formatSectionLabel(sec)}
+                      </option>
+                    ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Year/Batch Quick Summary Pills */}
+            {batches.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedBatchFilter("all");
+                    setSelectedStudentSectionFilter("all");
+                  }}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
+                    selectedBatchFilter === "all"
+                      ? "bg-[#111310] text-white border-[#111310]"
+                      : "bg-white text-[#72796B] border-[#E7EAE0] hover:text-[#111310]"
+                  }`}
+                >
+                  All Cohorts
+                </button>
+                {batches.map((b) => {
+                  const yr = computeYearLabel(b.start_year, b.end_year, b.program_level);
+                  const active = selectedBatchFilter === String(b.id);
+                  return (
+                    <button
+                      key={b.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedBatchFilter(String(b.id));
+                        setSelectedStudentSectionFilter("all");
+                      }}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
+                        active
+                          ? "bg-[#EDF9B8] text-[#0E1B13] border-[#111310]"
+                          : "bg-white text-[#111310] border-[#E7EAE0] hover:bg-[#F5F6F1]"
+                      }`}
+                    >
+                      {b.program_level} • {yr} ({b.start_year}–{String(b.end_year).slice(-2)})
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Students Table */}
+            <div className="bg-white rounded-2xl border border-[#E7EAE0] shadow-xs acad-card-hover overflow-hidden">
+              <div className="p-5 border-b border-[#E7EAE0] flex items-center justify-between">
+                <h3 className="font-bold text-sm text-[#111310]">Enrolled Students</h3>
+                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#EDF9B8] text-[#0E1B13]">
+                  {students.length} Student{students.length === 1 ? "" : "s"}
+                </span>
+              </div>
+
+              {loadingStudents ? (
+                <div className="p-10 flex items-center justify-center gap-2 text-xs text-[#72796B]">
+                  <Loader2 className="w-4 h-4 animate-spin text-[#111310]" />
+                  <span>Loading student roster...</span>
+                </div>
+              ) : students.length === 0 ? (
+                <div className="p-10 text-center text-xs text-[#72796B]">
+                  No students found for the selected year/section filter.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="min-w-full divide-y divide-[#E7EAE0] text-xs">
+                    <thead className="bg-[#F5F6F1]">
+                      <tr>
+                        <th className="px-5 py-3 text-left font-bold text-[#72796B] uppercase tracking-wider">
+                          Roll No
+                        </th>
+                        <th className="px-5 py-3 text-left font-bold text-[#72796B] uppercase tracking-wider">
+                          Student Name
+                        </th>
+                        <th className="px-4 py-3 text-left font-bold text-[#72796B] uppercase tracking-wider">
+                          Program &amp; Year
+                        </th>
+                        <th className="px-4 py-3 text-center font-bold text-[#72796B] uppercase tracking-wider">
+                          Section
+                        </th>
+                        <th className="px-4 py-3 text-center font-bold text-[#72796B] uppercase tracking-wider">
+                          Lab Group
+                        </th>
+                        <th className="px-4 py-3 text-left font-bold text-[#72796B] uppercase tracking-wider">
+                          Email
+                        </th>
+                        <th className="px-5 py-3 text-right font-bold text-[#72796B] uppercase tracking-wider">
+                          Status
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E7EAE0]/70 bg-white">
+                      {students.map((st) => {
+                        const yrLabel =
+                          st.current_year_label ||
+                          computeYearLabel(st.start_year, st.end_year, st.program_level);
+                        return (
+                          <tr key={st.id} className="hover:bg-[#F5F6F1]/70 transition-colors">
+                            <td className="px-5 py-3.5 font-mono font-bold text-[#111310]">
+                              {st.roll_no}
+                            </td>
+                            <td className="px-5 py-3.5 font-bold text-[#111310]">
+                              {st.full_name}
+                            </td>
+                            <td className="px-4 py-3.5">
+                              <div className="flex items-center gap-1.5">
+                                <span className="px-2 py-0.5 rounded-md bg-[#EDF9B8] text-[#0E1B13] font-bold text-[10px]">
+                                  {yrLabel}
+                                </span>
+                                <span className="text-[#72796B] font-medium">
+                                  {st.program_level || ""} {st.program_name} ({st.start_year}–{String(st.end_year).slice(-2)})
+                                </span>
+                              </div>
+                            </td>
+                            <td className="px-4 py-3.5 text-center font-semibold text-[#111310]">
+                              Sec {st.section_name}
+                            </td>
+                            <td className="px-4 py-3.5 text-center">
+                              {st.lab_group_name ? (
+                                <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 font-semibold text-[10px]">
+                                  {st.lab_group_name}
+                                </span>
+                              ) : (
+                                <span className="text-[#72796B]">—</span>
+                              )}
+                            </td>
+                            <td className="px-4 py-3.5 text-[#72796B]">{st.email}</td>
+                            <td className="px-5 py-3.5 text-right">
+                              {st.is_active ? (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                  Active
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-600 border border-gray-200">
+                                  Inactive
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ================= TAB 5: DEPARTMENTAL CSV IMPORT ================= */}
         {activeTab === "import" && (
           <div className="space-y-6 animate-acad-tab">
             <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#E7EAE0] shadow-xs acad-card-hover flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -1390,8 +1618,7 @@ export default function DeptAdminDashboard() {
                 >
                   {sections.map((sec) => (
                     <option key={sec.id} value={sec.id}>
-                      {sec.program_level ? `${sec.program_level} ${sec.department_code || ""} ` : ""}
-                      ({sec.start_year}–{sec.end_year}) • Sec {sec.name}
+                      {formatSectionLabel(sec)}
                     </option>
                   ))}
                 </select>

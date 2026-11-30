@@ -25,9 +25,13 @@ function scopedDeptId(req: Request): number | undefined {
 export async function listStudents(req: Request, res: Response) {
   const deptId = req.query.department_id ? Number(req.query.department_id) : scopedDeptId(req);
   const sectionId = req.query.section_id ? Number(req.query.section_id) : undefined;
+  const batchId = req.query.batch_id ? Number(req.query.batch_id) : undefined;
+  const programId = req.query.program_id ? Number(req.query.program_id) : undefined;
   const rows = await academicService.listStudents(collegeId(req), {
     departmentId: deptId,
     sectionId,
+    batchId,
+    programId,
   });
   res.json(rows);
 }

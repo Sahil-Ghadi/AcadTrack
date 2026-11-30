@@ -1,11 +1,17 @@
 import bcrypt from "bcrypt";
 import pool from "../config/db";
+import { computeYearLabel } from "../utils/yearLabel";
 
 // ======================== STUDENTS ========================
 
 export async function listStudents(
   collegeId: number,
-  options?: { departmentId?: number; sectionId?: number },
+  options?: {
+    departmentId?: number;
+    sectionId?: number;
+    batchId?: number;
+    programId?: number;
+  },
 ) {
   const { rows } = await pool.query(
     `SELECT s.id, s.user_id, s.roll_no, s.full_name, s.admission_year,
@@ -13,7 +19,7 @@ export async function listStudents(
             s.lab_group_id, lg.name AS lab_group_name,
             u.email, u.is_active,
             b.id AS batch_id, b.start_year, b.end_year,
-            p.id AS program_id, p.name AS program_name,
+            p.id AS program_id, p.name AS program_name, p.level AS program_level,
             d.id AS department_id, d.name AS department_name
        FROM student s
        JOIN app_user u        ON u.id = s.user_id
@@ -25,10 +31,23 @@ export async function listStudents(
       WHERE u.college_id = $1
         AND ($2::bigint IS NULL OR d.id = $2)
         AND ($3::bigint IS NULL OR s.section_id = $3)
+        AND ($4::bigint IS NULL OR b.id = $4)
+        AND ($5::bigint IS NULL OR p.id = $5)
       ORDER BY s.roll_no ASC`,
-    [collegeId, options?.departmentId ?? null, options?.sectionId ?? null],
+    [
+      collegeId,
+      options?.departmentId ?? null,
+      options?.sectionId ?? null,
+      options?.batchId ?? null,
+      options?.programId ?? null,
+    ],
   );
-  return rows;
+
+  // Enrich each row with a computed current_year_label
+  return rows.map((r: any) => ({
+    ...r,
+    current_year_label: computeYearLabel(r.start_year, r.end_year, r.program_level),
+  }));
 }
 
 export async function createStudent(

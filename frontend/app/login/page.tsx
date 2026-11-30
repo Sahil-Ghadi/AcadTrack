@@ -9,30 +9,40 @@ type RoleOption = "admin" | "hod" | "faculty" | "student";
 
 const ROLE_CONFIG: Record<
   RoleOption,
-  { label: string; defaultEmail: string; placeholder: string; redirectRole: string }
+  {
+    label: string;
+    defaultEmail: string;
+    defaultPassword: string;
+    placeholder: string;
+    redirectRole: string;
+  }
 > = {
   admin: {
     label: "Admin",
     defaultEmail: "admin@acadtrack.test",
+    defaultPassword: "Password@123",
     placeholder: "e.g. admin@acadtrack.test",
     redirectRole: "college_admin",
   },
   hod: {
     label: "HOD",
     defaultEmail: "hod.co@acadtrack.test",
+    defaultPassword: "Password@123",
     placeholder: "e.g. hod.co@acadtrack.test",
     redirectRole: "dept_admin",
   },
   faculty: {
     label: "Faculty",
-    defaultEmail: "faculty1@acadtrack.test",
-    placeholder: "e.g. faculty1@acadtrack.test",
+    defaultEmail: "manisha.gaonkar@acadtrack.test",
+    defaultPassword: "Staff@EMP-CO-001",
+    placeholder: "e.g. manisha.gaonkar@acadtrack.test",
     redirectRole: "faculty",
   },
   student: {
     label: "Student",
-    defaultEmail: "sahil@acadtrack.test",
-    placeholder: "e.g. sahil@acadtrack.test",
+    defaultEmail: "24b.co.049@acadtrack.test",
+    defaultPassword: "Acad@24B-CO-049",
+    placeholder: "e.g. 24b.co.049@acadtrack.test",
     redirectRole: "student",
   },
 };
@@ -40,8 +50,8 @@ const ROLE_CONFIG: Record<
 export default function LoginPage() {
   const router = useRouter();
   const [selectedRole, setSelectedRole] = useState<RoleOption>("student");
-  const [email, setEmail] = useState("sahil@acadtrack.test");
-  const [password, setPassword] = useState("Password@123");
+  const [email, setEmail] = useState(ROLE_CONFIG.student.defaultEmail);
+  const [password, setPassword] = useState(ROLE_CONFIG.student.defaultPassword);
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -50,7 +60,7 @@ export default function LoginPage() {
   function handleRoleSelect(role: RoleOption) {
     setSelectedRole(role);
     setEmail(ROLE_CONFIG[role].defaultEmail);
-    setPassword("Password@123");
+    setPassword(ROLE_CONFIG[role].defaultPassword);
     setError(null);
   }
 
@@ -220,7 +230,7 @@ export default function LoginPage() {
                   Password
                 </label>
                 <span className="text-[11px] font-semibold text-[#72796B]">
-                  Demo: Password@123
+                  Demo: {ROLE_CONFIG[selectedRole].defaultPassword}
                 </span>
               </div>
               <div className="relative">

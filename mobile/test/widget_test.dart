@@ -21,7 +21,8 @@ http.Client _createMockAcadTrackClient() {
     if (path == '/api/auth/login') {
       final body = jsonDecode(request.body) as Map;
       final email = body['email'].toString();
-      final role = email.startsWith('faculty')
+      final role = (email.startsWith('faculty') ||
+              email == 'manisha.gaonkar@acadtrack.test')
           ? 'faculty'
           : (email.startsWith('hod')
               ? 'dept_admin'

@@ -6,8 +6,13 @@ import '../../core/widgets/reference_widgets.dart';
 class _DemoAccount {
   final String label;
   final String email;
+  final String password;
 
-  const _DemoAccount({required this.label, required this.email});
+  const _DemoAccount({
+    required this.label,
+    required this.email,
+    required this.password,
+  });
 }
 
 /// Minimalistic first screen with clean spacing, compact role pills, and smooth entrance.
@@ -21,14 +26,30 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   static const _demos = [
-    _DemoAccount(label: 'Student', email: 'sahil@acadtrack.test'),
-    _DemoAccount(label: 'Faculty', email: 'faculty1@acadtrack.test'),
-    _DemoAccount(label: 'HOD', email: 'hod.co@acadtrack.test'),
-    _DemoAccount(label: 'Admin', email: 'admin@acadtrack.test'),
+    _DemoAccount(
+      label: 'Student',
+      email: '24b.co.049@acadtrack.test',
+      password: 'Acad@24B-CO-049',
+    ),
+    _DemoAccount(
+      label: 'Faculty',
+      email: 'manisha.gaonkar@acadtrack.test',
+      password: 'Staff@EMP-CO-001',
+    ),
+    _DemoAccount(
+      label: 'HOD',
+      email: 'hod.co@acadtrack.test',
+      password: 'Password@123',
+    ),
+    _DemoAccount(
+      label: 'Admin',
+      email: 'admin@acadtrack.test',
+      password: 'Password@123',
+    ),
   ];
 
-  final _emailCtrl = TextEditingController(text: 'sahil@acadtrack.test');
-  final _passCtrl = TextEditingController(text: 'Password@123');
+  final _emailCtrl = TextEditingController(text: _demos[0].email);
+  final _passCtrl = TextEditingController(text: _demos[0].password);
   int _selectedDemo = 0;
   bool _obscure = true;
   bool _loading = false;
@@ -74,7 +95,7 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() {
       _selectedDemo = idx;
       _emailCtrl.text = _demos[idx].email;
-      _passCtrl.text = 'Password@123';
+      _passCtrl.text = _demos[idx].password;
       _error = null;
     });
   }

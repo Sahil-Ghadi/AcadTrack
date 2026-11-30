@@ -1,4 +1,5 @@
 import pool from "../config/db";
+import { computeYearLabel } from "../utils/yearLabel";
 
 // ======================== STUDENT'S OWN REPORT ========================
 
@@ -305,7 +306,47 @@ export async function getDepartmentAnalytics(collegeId: number, departmentId?: n
      ORDER BY d.name`,
     [collegeId, departmentId ?? null],
   );
-  return rows;
+
+  // Fetch year-wise student breakdown per department
+  const yearRes = await pool.query(
+    `SELECT p.department_id,
+            b.start_year,
+            b.end_year,
+            p.level AS program_level,
+            COUNT(DISTINCT s.id)::int AS student_count
+       FROM student s
+       JOIN app_user u   ON u.id = s.user_id AND u.is_active = true
+       JOIN section sec  ON sec.id = s.section_id
+       JOIN batch b      ON b.id = sec.batch_id
+       JOIN program p    ON p.id = b.program_id
+       JOIN department d ON d.id = p.department_id
+      WHERE d.college_id = $1
+        AND ($2::bigint IS NULL OR d.id = $2)
+      GROUP BY p.department_id, b.start_year, b.end_year, p.level
+      ORDER BY p.department_id, b.start_year`,
+    [collegeId, departmentId ?? null],
+  );
+
+  const yearMap = new Map<
+    number,
+    { year_label: string; count: number; start_year: number; end_year: number; program_level: string }[]
+  >();
+  for (const yr of yearRes.rows) {
+    const deptId = yr.department_id;
+    if (!yearMap.has(deptId)) yearMap.set(deptId, []);
+    yearMap.get(deptId)!.push({
+      year_label: computeYearLabel(yr.start_year, yr.end_year, yr.program_level),
+      count: yr.student_count,
+      start_year: yr.start_year,
+      end_year: yr.end_year,
+      program_level: yr.program_level ?? "B.E.",
+    });
+  }
+
+  return rows.map((r: any) => ({
+    ...r,
+    students_by_year: yearMap.get(r.department_id) ?? [],
+  }));
 }
 
 // ======================== CSV FORMATTER HELPER ========================
