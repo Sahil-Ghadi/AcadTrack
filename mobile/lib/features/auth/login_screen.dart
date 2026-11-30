@@ -5,18 +5,12 @@ import '../../core/widgets/reference_widgets.dart';
 
 class _DemoAccount {
   final String label;
-  final String subtitle;
   final String email;
-  final IconData icon;
 
-  const _DemoAccount({
-    required this.label,
-    required this.subtitle,
-    required this.email,
-    required this.icon,
-  });
+  const _DemoAccount({required this.label, required this.email});
 }
 
+/// Minimalistic first screen with clean spacing, compact role pills, and smooth entrance.
 class LoginScreen extends StatefulWidget {
   final ApiClient api;
   const LoginScreen({super.key, required this.api});
@@ -27,30 +21,10 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   static const _demos = [
-    _DemoAccount(
-      label: 'Student',
-      subtitle: 'Sahil Ghadi',
-      email: 'sahil@acadtrack.test',
-      icon: Icons.school_rounded,
-    ),
-    _DemoAccount(
-      label: 'Faculty',
-      subtitle: 'Dr. Meera (DBMS)',
-      email: 'faculty1@acadtrack.test',
-      icon: Icons.co_present_rounded,
-    ),
-    _DemoAccount(
-      label: 'HOD',
-      subtitle: 'Computer Eng.',
-      email: 'hod.co@acadtrack.test',
-      icon: Icons.calendar_month_rounded,
-    ),
-    _DemoAccount(
-      label: 'Admin',
-      subtitle: 'College Admin',
-      email: 'admin@acadtrack.test',
-      icon: Icons.admin_panel_settings_rounded,
-    ),
+    _DemoAccount(label: 'Student', email: 'sahil@acadtrack.test'),
+    _DemoAccount(label: 'Faculty', email: 'faculty1@acadtrack.test'),
+    _DemoAccount(label: 'HOD', email: 'hod.co@acadtrack.test'),
+    _DemoAccount(label: 'Admin', email: 'admin@acadtrack.test'),
   ];
 
   final _emailCtrl = TextEditingController(text: 'sahil@acadtrack.test');
@@ -107,85 +81,87 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AcadColors.isDark(context);
     return Scaffold(
-      backgroundColor: AcadColors.canvasLight,
+      backgroundColor: AcadColors.bg(context),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 14, 22, 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Top bar with AT badge + live API status + server config gear
+              // Minimal Top Bar
               Row(
                 children: [
                   Container(
-                    width: 44,
-                    height: 44,
-                    decoration: const BoxDecoration(
-                      color: AcadColors.obsidian,
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: isDark ? AcadColors.lime : AcadColors.obsidian,
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
-                    child: const Text(
+                    child: Text(
                       'AT',
                       style: TextStyle(
-                        color: AcadColors.lime,
+                        color: isDark ? AcadColors.obsidian : AcadColors.lime,
                         fontWeight: FontWeight.w800,
-                        fontSize: 15,
-                        letterSpacing: -0.5,
+                        fontSize: 13.5,
                       ),
                     ),
                   ),
                   const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  Text(
+                    'AcadTrack',
+                    style: TextStyle(
+                      fontSize: 16.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.3,
+                      color: AcadColors.textPrimary(context),
+                    ),
+                  ),
+                  const Spacer(),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: AcadColors.card(context),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: AcadColors.border(context)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Text(
-                          'AcadTrack',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.4,
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: _apiHealthy == null
+                                ? AcadColors.inkSubtle
+                                : (_apiHealthy!
+                                    ? AcadColors.dotTeal
+                                    : AcadColors.dotRed),
                           ),
                         ),
-                        Row(
-                          children: [
-                            Container(
-                              width: 7,
-                              height: 7,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: _apiHealthy == null
-                                    ? AcadColors.inkSubtle
-                                    : (_apiHealthy!
-                                        ? AcadColors.dotTeal
-                                        : AcadColors.dotRed),
-                              ),
-                            ),
-                            const SizedBox(width: 5),
-                            Flexible(
-                              child: Text(
-                                _apiHealthy == null
-                                    ? 'Checking API...'
-                                    : (_apiHealthy!
-                                        ? 'API Connected'
-                                        : 'API Offline (${widget.api.baseUrl})'),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 11.5,
-                                  color: AcadColors.inkMuted,
-                                ),
-                              ),
-                            ),
-                          ],
+                        const SizedBox(width: 6),
+                        Text(
+                          _apiHealthy == true ? 'Online' : 'Server',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: AcadColors.textMuted(context),
+                          ),
                         ),
                       ],
                     ),
                   ),
+                  const SizedBox(width: 8),
+                  const DarkModeToggleBtn(size: 38),
+                  const SizedBox(width: 8),
                   CircleIconBtn(
                     icon: Icons.dns_outlined,
+                    size: 38,
                     onTap: () async {
                       await showServerConfigDialog(
                         context,
@@ -199,287 +175,189 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
 
-              // Signature Lime-Glow Hero Card
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(22),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(30),
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      AcadColors.limeHeroStart,
-                      AcadColors.limeHeroMid,
-                      AcadColors.limeHeroEnd,
-                    ],
-                  ),
-                  border: Border.all(color: const Color(0xFFD8EBA0)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 11, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: AcadColors.obsidian,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
+              Expanded(
+                child: Center(
+                  child: SingleChildScrollView(
+                    child: FadeSlideIn(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(Icons.verified_user_rounded,
-                              size: 13, color: AcadColors.lime),
-                          SizedBox(width: 5),
                           Text(
-                            'University Academic Portal',
+                            'Sign in',
+                            style: AcadTheme.displayNum(context, size: 36)
+                                .copyWith(letterSpacing: -1.1),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Attendance, internal marks & eligibility.',
                             style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.white,
+                              fontSize: 14,
+                              color: AcadColors.textMuted(context),
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Attendance,\nMarks & Eligibility.',
-                      style: AcadTheme.displayNum(context, size: 32)
-                          .copyWith(height: 1.08, letterSpacing: -1.0),
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Sign in to track locked lecture logs, internal test scores, and live 75% exam clearance.',
-                      style: TextStyle(
-                        fontSize: 13,
-                        height: 1.4,
-                        color: AcadColors.inkMuted,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 22),
+                          const SizedBox(height: 26),
 
-              // Quick Demo Role Switcher
-              const Text(
-                'QUICK ROLE FILL',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.9,
-                  color: AcadColors.inkMuted,
-                ),
-              ),
-              const SizedBox(height: 10),
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: _demos.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  mainAxisSpacing: 8,
-                  crossAxisSpacing: 8,
-                  childAspectRatio: 2.45,
-                ),
-                itemBuilder: (context, i) {
-                  final d = _demos[i];
-                  final active = i == _selectedDemo;
-                  return GestureDetector(
-                    onTap: () => _selectDemo(i),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: active ? AcadColors.obsidian : AcadColors.cardLight,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: active
-                              ? AcadColors.obsidian
-                              : AcadColors.borderLight,
-                        ),
-                      ),
-                      child: Row(
-                        children: [
+                          // Compact single-row role selector pill
                           Container(
-                            width: 32,
-                            height: 32,
+                            padding: const EdgeInsets.all(4),
                             decoration: BoxDecoration(
-                              color: active
-                                  ? AcadColors.lime
-                                  : AcadColors.cardSoft,
-                              shape: BoxShape.circle,
+                              color: AcadColors.card(context),
+                              borderRadius: BorderRadius.circular(999),
+                              border:
+                                  Border.all(color: AcadColors.border(context)),
                             ),
-                            child: Icon(
-                              d.icon,
-                              size: 16,
-                              color: AcadColors.obsidian,
+                            child: Row(
+                              children: List.generate(_demos.length, (i) {
+                                final active = i == _selectedDemo;
+                                return Expanded(
+                                  child: GestureDetector(
+                                    onTap: () => _selectDemo(i),
+                                    child: AnimatedContainer(
+                                      duration:
+                                          const Duration(milliseconds: 200),
+                                      curve: Curves.easeOutCubic,
+                                      padding: const EdgeInsets.symmetric(
+                                          vertical: 9),
+                                      decoration: BoxDecoration(
+                                        color: active
+                                            ? (isDark
+                                                ? AcadColors.lime
+                                                : AcadColors.obsidian)
+                                            : Colors.transparent,
+                                        borderRadius:
+                                            BorderRadius.circular(999),
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: Text(
+                                        _demos[i].label,
+                                        style: TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: active
+                                              ? (isDark
+                                                  ? AcadColors.obsidian
+                                                  : AcadColors.lime)
+                                              : AcadColors.textMuted(context),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }),
                             ),
                           ),
-                          const SizedBox(width: 9),
-                          Expanded(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  d.label,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                    color: active
-                                        ? Colors.white
-                                        : AcadColors.inkPrimary,
-                                  ),
+                          const SizedBox(height: 18),
+
+                          TextField(
+                            controller: _emailCtrl,
+                            keyboardType: TextInputType.emailAddress,
+                            textInputAction: TextInputAction.next,
+                            decoration: const InputDecoration(
+                              hintText: 'Email address',
+                              prefixIcon:
+                                  Icon(Icons.mail_outline_rounded, size: 19),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          TextField(
+                            controller: _passCtrl,
+                            obscureText: _obscure,
+                            onSubmitted: (_) => _submit(),
+                            decoration: InputDecoration(
+                              hintText: 'Password',
+                              prefixIcon: const Icon(
+                                  Icons.lock_outline_rounded,
+                                  size: 19),
+                              suffixIcon: IconButton(
+                                icon: Icon(
+                                  _obscure
+                                      ? Icons.visibility_off_outlined
+                                      : Icons.visibility_outlined,
+                                  size: 19,
                                 ),
-                                Text(
-                                  d.subtitle,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: active
-                                        ? AcadColors.darkTextMuted
-                                        : AcadColors.inkMuted,
-                                  ),
+                                onPressed: () =>
+                                    setState(() => _obscure = !_obscure),
+                              ),
+                            ),
+                          ),
+
+                          if (_error != null) ...[
+                            const SizedBox(height: 12),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: AcadColors.dangerBg,
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              child: Text(
+                                _error!,
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: AcadColors.dangerText,
                                 ),
-                              ],
+                              ),
+                            ),
+                          ],
+
+                          const SizedBox(height: 22),
+
+                          GestureDetector(
+                            onTap: _loading ? null : _submit,
+                            child: Container(
+                              height: 54,
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 8),
+                              decoration: BoxDecoration(
+                                color: AcadColors.obsidian,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 38,
+                                    height: 38,
+                                    decoration: const BoxDecoration(
+                                      color: AcadColors.lime,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: _loading
+                                        ? const Padding(
+                                            padding: EdgeInsets.all(10),
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2.2,
+                                              color: AcadColors.obsidian,
+                                            ),
+                                          )
+                                        : const Icon(
+                                            Icons.arrow_forward_rounded,
+                                            size: 20,
+                                            color: AcadColors.obsidian,
+                                          ),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Text(
+                                      _loading
+                                          ? 'Signing in...'
+                                          : 'Sign In to AcadTrack',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 14.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ],
                       ),
                     ),
-                  );
-                },
-              ),
-              const SizedBox(height: 18),
-
-              // Email & Password Inputs
-              TextField(
-                controller: _emailCtrl,
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(
-                  labelText: 'University Email',
-                  prefixIcon: Icon(Icons.mail_outline_rounded, size: 20),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _passCtrl,
-                obscureText: _obscure,
-                onSubmitted: (_) => _submit(),
-                decoration: InputDecoration(
-                  labelText: 'Password',
-                  prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      _obscure
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined,
-                      size: 20,
-                    ),
-                    onPressed: () => setState(() => _obscure = !_obscure),
-                  ),
-                ),
-              ),
-
-              if (_error != null) ...[
-                const SizedBox(height: 12),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: AcadColors.dangerBg,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                        color: AcadColors.dotRed.withValues(alpha: 0.3)),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.error_outline_rounded,
-                          color: AcadColors.dangerText, size: 18),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          _error!,
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                            color: AcadColors.dangerText,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-
-              const SizedBox(height: 18),
-
-              // Obsidian Pill Sign-In CTA matching reference bottom CTA
-              GestureDetector(
-                onTap: _loading ? null : _submit,
-                child: Container(
-                  height: 56,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  decoration: BoxDecoration(
-                    color: AcadColors.obsidian,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: const BoxDecoration(
-                          color: AcadColors.lime,
-                          shape: BoxShape.circle,
-                        ),
-                        child: _loading
-                            ? const Padding(
-                                padding: EdgeInsets.all(10),
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2.2,
-                                  color: AcadColors.obsidian,
-                                ),
-                              )
-                            : const Icon(
-                                Icons.arrow_forward_rounded,
-                                color: AcadColors.obsidian,
-                              ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Text(
-                          _loading ? 'Signing in...' : 'Sign In to AcadTrack',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      const Padding(
-                        padding: EdgeInsets.only(right: 12),
-                        child: Text(
-                          'JWT Auth',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: AcadColors.darkTextMuted,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
                   ),
                 ),
               ),

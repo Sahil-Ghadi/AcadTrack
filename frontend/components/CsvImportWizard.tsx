@@ -376,12 +376,12 @@ export default function CsvImportWizard({
           </div>
 
           {effectiveTemplateUrl && (
-            <div className="mb-5 p-3.5 rounded-xl bg-[#F0E5F7]/70 border border-[#EAE2EA] flex items-center justify-between gap-3">
+            <div className="mb-5 p-3.5 rounded-xl bg-[#EDF9B8]/70 border border-[#E7EAE0] flex items-center justify-between gap-3">
               <div>
-                <p className="text-xs font-bold text-[#55368F]">
+                <p className="text-xs font-bold text-[#0E1B13]">
                   {isTimetable ? "Department Timetable CSV Template" : "Pre-filled Roster Template"}
                 </p>
-                <p className="text-[11px] text-[#777080]">
+                <p className="text-[11px] text-[#72796B]">
                   {isTimetable
                     ? "Download template with actual subject codes, faculty codes, sections and lab groups from your department"
                     : "Download a CSV template pre-populated with eligible records"}
@@ -391,7 +391,7 @@ export default function CsvImportWizard({
                 type="button"
                 onClick={handleDownloadTemplate}
                 disabled={downloadingTemplate}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[#EAE2EA] text-[#7150B5] text-xs font-bold hover:bg-[#F0E5F7]/40 shadow-2xs shrink-0 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[#E7EAE0] text-[#111310] text-xs font-bold hover:bg-[#EDF9B8]/40 shadow-2xs shrink-0 disabled:opacity-50"
               >
                 {downloadingTemplate ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
                 Download Template

@@ -396,7 +396,7 @@ export default function DeptAdminDashboard() {
     : "AY 2026-27 • Active Term";
 
   return (
-    <div className="min-h-screen bg-[#FFF9F7] flex flex-col font-sans selection:bg-[#F0E5F7] selection:text-[#55368F]">
+    <div className="min-h-screen bg-[#F5F6F1] animate-acad-enter flex flex-col font-sans selection:bg-[#EDF9B8] selection:text-[#0E1B13]">
       {/* ================= SHARED APPLICATION HEADER & HORIZONTAL NAV (NO SIDEBAR) ================= */}
       <AppHeader
         activeTab={activeTab}
@@ -413,13 +413,13 @@ export default function DeptAdminDashboard() {
 
       <main className="w-full flex-1 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {/* Top Breadcrumb Context */}
-        <div className="flex items-center justify-between text-xs text-[#777080] mb-4">
+        <div className="flex items-center justify-between text-xs text-[#72796B] mb-4">
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 font-medium text-[#7150B5]">
+            <span className="inline-flex items-center gap-1.5 font-medium text-[#111310]">
               <Layers className="w-4 h-4" /> Department Administration
             </span>
             <span>/</span>
-            <span className="text-[#29232F] font-semibold">
+            <span className="text-[#111310] font-semibold">
               {activeTab === "timetable"
                 ? "Weekly Master Timetable"
                 : activeTab === "subjects"
@@ -429,13 +429,13 @@ export default function DeptAdminDashboard() {
                 : "Departmental Data Import"}
             </span>
             <span>/</span>
-            <span className="px-2 py-0.5 rounded-md bg-[#F0E5F7] text-[#55368F] font-semibold text-[11px]">
+            <span className="px-2 py-0.5 rounded-md bg-[#EDF9B8] text-[#0E1B13] font-semibold text-[11px]">
               {activeDeptName}
             </span>
           </div>
           <div className="hidden sm:flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-            <span className="text-xs font-medium text-[#777080]">Trigger Clash Guard Enabled</span>
+            <span className="text-xs font-medium text-[#72796B]">Trigger Clash Guard Enabled</span>
           </div>
         </div>
 
@@ -472,20 +472,20 @@ export default function DeptAdminDashboard() {
 
         {/* ================= TAB 1: TIMETABLE GRID & CLASH PREVENTION ================= */}
         {activeTab === "timetable" && (
-          <div className="space-y-6">
+          <div className="space-y-6 animate-acad-tab">
             {/* Operational Header & Controls Strip */}
-            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#EAE2EA] shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#E7EAE0] shadow-xs acad-card-hover flex flex-col lg:flex-row lg:items-center justify-between gap-6">
               <div className="max-w-2xl">
                 <div className="inline-flex items-center gap-2 mb-2">
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#F3DDD0] text-[#29232F] font-semibold text-[11px] uppercase tracking-wider">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#F0F2EA] text-[#111310] font-semibold text-[11px] uppercase tracking-wider">
                     Timetable Management
                   </span>
-                  <span className="text-xs text-[#777080]">&bull; Interval Overlap Guard</span>
+                  <span className="text-xs text-[#72796B]">&bull; Interval Overlap Guard</span>
                 </div>
-                <h1 className="text-2xl sm:text-3xl font-bold text-[#29232F] tracking-tight">
+                <h1 className="text-2xl sm:text-3xl font-bold text-[#111310] tracking-tight">
                   Weekly Master Timetable &amp; Clash Prevention
                 </h1>
-                <p className="text-xs sm:text-sm text-[#777080] mt-1.5 leading-relaxed">
+                <p className="text-xs sm:text-sm text-[#72796B] mt-1.5 leading-relaxed">
                   Schedule lectures and laboratory sessions with automatic trigger-enforced room, faculty, section, and lab-group clash detection.
                 </p>
               </div>
@@ -506,23 +506,23 @@ export default function DeptAdminDashboard() {
                   type="button"
                   onClick={handleExportCsv}
                   disabled={exportingCsv}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#FFF9F7] border border-[#EAE2EA] text-[#29232F] hover:bg-[#F0E5F7]/40 text-xs font-semibold shadow-2xs transition disabled:opacity-50"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#F5F6F1] border border-[#E7EAE0] text-[#111310] hover:bg-[#EDF9B8]/40 text-xs font-semibold shadow-2xs transition disabled:opacity-50"
                 >
-                  {exportingCsv ? <Loader2 className="w-4 h-4 animate-spin text-[#7150B5]" /> : <Download className="w-4 h-4 text-[#7150B5]" />}
+                  {exportingCsv ? <Loader2 className="w-4 h-4 animate-spin text-[#111310]" /> : <Download className="w-4 h-4 text-[#111310]" />}
                   <span>Export Timetable CSV</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowImportTimetableModal(true)}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#F0E5F7] border border-[#EAE2EA] text-[#55368F] hover:bg-[#EAE2EA] text-xs font-bold shadow-2xs transition"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#EDF9B8] border border-[#E7EAE0] text-[#0E1B13] hover:bg-[#E7EAE0] text-xs font-bold shadow-2xs transition"
                 >
-                  <FileSpreadsheet className="w-4 h-4 text-[#7150B5]" />
+                  <FileSpreadsheet className="w-4 h-4 text-[#111310]" />
                   <span>Import Timetable CSV</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => openAddSlotModal()}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#7150B5] hover:bg-[#55368F] text-white text-xs font-bold shadow-xs transition"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#111310] hover:bg-[#0E1B13] text-white text-xs font-bold shadow-xs transition"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Add Timetable Slot</span>
@@ -531,17 +531,17 @@ export default function DeptAdminDashboard() {
             </div>
 
             {/* Filter Strip & Clash Guard Indicator */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 rounded-2xl bg-[#FFFDFB] border border-[#EAE2EA] shadow-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 rounded-2xl bg-[#FFFFFF] border border-[#E7EAE0] shadow-xs">
               {/* Section Filter */}
-              <div className="flex items-center justify-between px-3.5 py-2 rounded-xl bg-[#FFF9F7] border border-[#EAE2EA]">
+              <div className="flex items-center justify-between px-3.5 py-2 rounded-xl bg-[#F5F6F1] border border-[#E7EAE0]">
                 <div className="flex flex-col">
-                  <span className="text-[10px] uppercase font-bold text-[#777080] tracking-wider">
+                  <span className="text-[10px] uppercase font-bold text-[#72796B] tracking-wider">
                     Section Filter
                   </span>
                   <select
                     value={selectedSectionFilter}
                     onChange={(e) => setSelectedSectionFilter(e.target.value)}
-                    className="bg-transparent text-xs font-bold text-[#29232F] outline-none cursor-pointer mt-0.5"
+                    className="bg-transparent text-xs font-bold text-[#111310] outline-none cursor-pointer mt-0.5"
                   >
                     <option value="all">All Sections ({slots.length} Slots)</option>
                     {sections.map((sec) => (
@@ -555,32 +555,32 @@ export default function DeptAdminDashboard() {
               </div>
 
               {/* View Scope Indicator */}
-              <div className="flex items-center justify-between px-3.5 py-2 rounded-xl bg-[#FFF9F7] border border-[#EAE2EA]">
+              <div className="flex items-center justify-between px-3.5 py-2 rounded-xl bg-[#F5F6F1] border border-[#E7EAE0]">
                 <div className="flex flex-col">
-                  <span className="text-[10px] uppercase font-bold text-[#777080] tracking-wider">
+                  <span className="text-[10px] uppercase font-bold text-[#72796B] tracking-wider">
                     Scheduling Scope
                   </span>
-                  <span className="text-xs font-bold text-[#29232F] mt-0.5">
+                  <span className="text-xs font-bold text-[#111310] mt-0.5">
                     Theory &bull; Labs &bull; Electives
                   </span>
                 </div>
-                <Layers className="w-4 h-4 text-[#7150B5]" />
+                <Layers className="w-4 h-4 text-[#111310]" />
               </div>
 
               {/* Clash Engine Status */}
-              <div className="flex items-center justify-between px-3.5 py-2 rounded-xl bg-[#F0E5F7] border border-[#7150B5]/20">
+              <div className="flex items-center justify-between px-3.5 py-2 rounded-xl bg-[#EDF9B8] border border-[#111310]/20">
                 <div className="flex items-center gap-2">
-                  <ShieldAlert className="w-4 h-4 text-[#7150B5]" />
+                  <ShieldAlert className="w-4 h-4 text-[#111310]" />
                   <div className="flex flex-col">
-                    <span className="text-[10px] uppercase font-bold text-[#55368F] tracking-wider">
+                    <span className="text-[10px] uppercase font-bold text-[#0E1B13] tracking-wider">
                       Clash Guard Status
                     </span>
-                    <span className="text-xs font-bold text-[#7150B5]">
+                    <span className="text-xs font-bold text-[#111310]">
                       Active &bull; Trigger Enforced
                     </span>
                   </div>
                 </div>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white text-[#7150B5] shadow-2xs">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white text-[#111310] shadow-2xs">
                   Zero Clashes
                 </span>
               </div>
@@ -630,31 +630,31 @@ export default function DeptAdminDashboard() {
               return (
                 <div className="space-y-6">
                   {sectionGroups.map((group) => (
-                    <div key={group.key} className="w-full overflow-x-auto rounded-2xl bg-white border border-[#EAE2EA] shadow-xs">
-                      <div className="px-5 py-3.5 bg-[#FFF9F7] border-b border-[#EAE2EA] flex items-center justify-between">
+                    <div key={group.key} className="w-full overflow-x-auto rounded-2xl bg-white border border-[#E7EAE0] shadow-xs">
+                      <div className="px-5 py-3.5 bg-[#F5F6F1] border-b border-[#E7EAE0] flex items-center justify-between">
                         <div className="flex items-center gap-2.5">
-                          <span className="px-2.5 py-1 rounded-lg bg-[#7150B5] text-white text-xs font-bold">
+                          <span className="px-2.5 py-1 rounded-lg bg-[#111310] text-white text-xs font-bold">
                             {group.title}
                           </span>
                           {group.subtitle && (
-                            <span className="text-xs font-semibold text-[#777080]">{group.subtitle}</span>
+                            <span className="text-xs font-semibold text-[#72796B]">{group.subtitle}</span>
                           )}
                         </div>
-                        <span className="text-[11px] font-semibold text-[#777080]">
+                        <span className="text-[11px] font-semibold text-[#72796B]">
                           {group.sectionSlots.length} Slot{group.sectionSlots.length === 1 ? "" : "s"} Scheduled
                         </span>
                       </div>
 
                       <table className="w-full min-w-[1180px] border-collapse">
                         <thead>
-                          <tr className="bg-[#FFFDFB] border-b border-[#EAE2EA] text-xs font-bold text-[#777080]">
-                            <th className="w-28 min-w-[112px] p-3.5 border-r border-[#EAE2EA] text-left uppercase tracking-wider text-[#29232F]">
+                          <tr className="bg-[#FFFFFF] border-b border-[#E7EAE0] text-xs font-bold text-[#72796B]">
+                            <th className="w-28 min-w-[112px] p-3.5 border-r border-[#E7EAE0] text-left uppercase tracking-wider text-[#111310]">
                               Day \ Period
                             </th>
                             {periods.map((p) => (
-                              <th key={p} className="min-w-[148px] p-3 text-center border-r last:border-r-0 border-[#EAE2EA]">
-                                <span className="block font-bold text-[#29232F]">Period {p}</span>
-                                <span className="text-[10px] font-medium text-[#777080] whitespace-nowrap">
+                              <th key={p} className="min-w-[148px] p-3 text-center border-r last:border-r-0 border-[#E7EAE0]">
+                                <span className="block font-bold text-[#111310]">Period {p}</span>
+                                <span className="text-[10px] font-medium text-[#72796B] whitespace-nowrap">
                                   {periodSchedule[p]?.label || `Period ${p}`}
                                 </span>
                               </th>
@@ -692,7 +692,7 @@ export default function DeptAdminDashboard() {
                                 <td
                                   key={p}
                                   colSpan={span}
-                                  className={`p-2 border-r last:border-r-0 border-[#EAE2EA] align-middle ${
+                                  className={`p-2 border-r last:border-r-0 border-[#E7EAE0] align-middle ${
                                     span > 1 ? "bg-amber-50/25" : ""
                                   }`}
                                 >
@@ -700,7 +700,7 @@ export default function DeptAdminDashboard() {
                                     <button
                                       type="button"
                                       onClick={() => openAddSlotModal(d.num, p)}
-                                      className="w-full py-4 text-[11px] text-[#777080]/40 hover:text-[#7150B5] hover:bg-[#F0E5F7]/30 rounded-lg text-center transition group/empty"
+                                      className="w-full py-4 text-[11px] text-[#72796B]/40 hover:text-[#111310] hover:bg-[#EDF9B8]/30 rounded-lg text-center transition group/empty"
                                       title={`Schedule slot on ${d.name} Period ${p}`}
                                     >
                                       <span className="group-hover/empty:hidden">—</span>
@@ -724,13 +724,13 @@ export default function DeptAdminDashboard() {
                                             key={s.id}
                                             className={`group/card p-2.5 rounded-xl text-left border shadow-2xs relative transition hover:shadow-xs ${
                                               isLab
-                                                ? "bg-[#FFFDFB] border-amber-300"
-                                                : "bg-white border-[#EAE2EA]"
+                                                ? "bg-[#FFFFFF] border-amber-300"
+                                                : "bg-white border-[#E7EAE0]"
                                             }`}
                                           >
                                             <div className="flex items-center justify-between gap-1 pr-4">
                                               <div className="flex items-center gap-1 flex-wrap">
-                                                <span className="font-mono font-bold text-xs text-[#7150B5]">
+                                                <span className="font-mono font-bold text-xs text-[#111310]">
                                                   {s.subject_code}
                                                 </span>
                                                 {isLab && (
@@ -744,27 +744,27 @@ export default function DeptAdminDashboard() {
                                                   Batch {s.lab_group_name}
                                                 </span>
                                               ) : (
-                                                <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-[#F0E5F7] text-[#55368F] whitespace-nowrap shrink-0">
+                                                <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-[#EDF9B8] text-[#0E1B13] whitespace-nowrap shrink-0">
                                                   Sec {s.section_name}
                                                 </span>
                                               )}
                                             </div>
 
                                             <p
-                                              className="text-[11px] text-[#29232F] font-semibold truncate mt-0.5"
+                                              className="text-[11px] text-[#111310] font-semibold truncate mt-0.5"
                                               title={s.subject_name}
                                             >
                                               {s.subject_name}
                                             </p>
 
-                                            <div className="flex items-center justify-between text-[10px] text-[#777080] mt-1 pt-1 border-t border-[#EAE2EA]/50 gap-1">
+                                            <div className="flex items-center justify-between text-[10px] text-[#72796B] mt-1 pt-1 border-t border-[#E7EAE0]/50 gap-1">
                                               <span className="truncate">{s.faculty_name}</span>
-                                              <span className="font-mono font-bold text-[#29232F] whitespace-nowrap shrink-0">
+                                              <span className="font-mono font-bold text-[#111310] whitespace-nowrap shrink-0">
                                                 {s.room}
                                               </span>
                                             </div>
 
-                                            <div className="flex items-center justify-between text-[9px] text-[#777080] mt-0.5 gap-1">
+                                            <div className="flex items-center justify-between text-[9px] text-[#72796B] mt-0.5 gap-1">
                                               <span className="font-mono whitespace-nowrap">{timeRange}</span>
                                               {s.start_year && (
                                                 <span className="whitespace-nowrap">
@@ -795,11 +795,11 @@ export default function DeptAdminDashboard() {
                             return (
                               <tr
                                 key={d.num}
-                                className="border-b last:border-b-0 border-[#EAE2EA] hover:bg-[#FFF9F7]/30 transition-colors"
+                                className="border-b last:border-b-0 border-[#E7EAE0] hover:bg-[#F5F6F1]/30 transition-colors"
                               >
-                                <td className="p-3.5 border-r border-[#EAE2EA] bg-[#FFF9F7]/60 align-middle">
-                                  <span className="font-bold text-xs text-[#29232F] block">{d.name}</span>
-                                  <span className="text-[10px] text-[#777080]">Day {d.num}</span>
+                                <td className="p-3.5 border-r border-[#E7EAE0] bg-[#F5F6F1]/60 align-middle">
+                                  <span className="font-bold text-xs text-[#111310] block">{d.name}</span>
+                                  <span className="text-[10px] text-[#72796B]">Day {d.num}</span>
                                 </td>
                                 {cells}
                               </tr>
@@ -817,76 +817,76 @@ export default function DeptAdminDashboard() {
 
         {/* ================= TAB 2: SUBJECTS CURRICULUM ================= */}
         {activeTab === "subjects" && (
-          <div className="space-y-6">
-            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#EAE2EA] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-6 animate-acad-tab">
+            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#E7EAE0] shadow-xs acad-card-hover flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h2 className="text-xl font-bold text-[#29232F]">Curriculum &amp; Course Syllabi</h2>
-                <p className="text-xs text-[#777080] mt-1">
+                <h2 className="text-xl font-bold text-[#111310]">Curriculum &amp; Course Syllabi</h2>
+                <p className="text-xs text-[#72796B] mt-1">
                   Manage departmental theory subjects, laboratory modules, assessment maximum marks, and elective courses.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowAddSubject(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#7150B5] hover:bg-[#55368F] text-white rounded-xl text-xs font-bold shadow-xs transition"
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#111310] hover:bg-[#0E1B13] text-white rounded-xl text-xs font-bold shadow-xs transition"
               >
                 <Plus className="w-4 h-4" /> Add Subject
               </button>
             </div>
 
             {/* Subjects Table */}
-            <div className="bg-white rounded-2xl border border-[#EAE2EA] shadow-xs overflow-hidden">
-              <div className="p-5 border-b border-[#EAE2EA] flex items-center justify-between">
-                <h3 className="font-bold text-sm text-[#29232F]">Curriculum Modules</h3>
-                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#F0E5F7] text-[#55368F]">
+            <div className="bg-white rounded-2xl border border-[#E7EAE0] shadow-xs acad-card-hover overflow-hidden">
+              <div className="p-5 border-b border-[#E7EAE0] flex items-center justify-between">
+                <h3 className="font-bold text-sm text-[#111310]">Curriculum Modules</h3>
+                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#EDF9B8] text-[#0E1B13]">
                   {subjects.length} Subjects Registered
                 </span>
               </div>
 
               <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-[#EAE2EA] text-xs">
-                  <thead className="bg-[#FFF9F7]">
+                <table className="min-w-full divide-y divide-[#E7EAE0] text-xs">
+                  <thead className="bg-[#F5F6F1]">
                     <tr>
-                      <th className="px-5 py-3 text-left font-bold text-[#777080] uppercase tracking-wider">
+                      <th className="px-5 py-3 text-left font-bold text-[#72796B] uppercase tracking-wider">
                         Code
                       </th>
-                      <th className="px-5 py-3 text-left font-bold text-[#777080] uppercase tracking-wider">
+                      <th className="px-5 py-3 text-left font-bold text-[#72796B] uppercase tracking-wider">
                         Subject Name
                       </th>
-                      <th className="px-4 py-3 text-center font-bold text-[#777080] uppercase tracking-wider">
+                      <th className="px-4 py-3 text-center font-bold text-[#72796B] uppercase tracking-wider">
                         Type
                       </th>
-                      <th className="px-4 py-3 text-center font-bold text-[#777080] uppercase tracking-wider">
+                      <th className="px-4 py-3 text-center font-bold text-[#72796B] uppercase tracking-wider">
                         Semester
                       </th>
-                      <th className="px-4 py-3 text-center font-bold text-[#777080] uppercase tracking-wider">
+                      <th className="px-4 py-3 text-center font-bold text-[#72796B] uppercase tracking-wider">
                         Category
                       </th>
-                      <th className="px-4 py-3 text-center font-bold text-[#777080] uppercase tracking-wider">
+                      <th className="px-4 py-3 text-center font-bold text-[#72796B] uppercase tracking-wider">
                         Max IT Marks
                       </th>
-                      <th className="px-4 py-3 text-center font-bold text-[#777080] uppercase tracking-wider">
+                      <th className="px-4 py-3 text-center font-bold text-[#72796B] uppercase tracking-wider">
                         Max Assign Marks
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EAE2EA]/70 bg-white">
+                  <tbody className="divide-y divide-[#E7EAE0]/70 bg-white">
                     {subjects.map((sub) => (
-                      <tr key={sub.id} className="hover:bg-[#FFF9F7]/70 transition-colors">
-                        <td className="px-5 py-3.5 font-mono font-bold text-[#7150B5]">{sub.code}</td>
-                        <td className="px-5 py-3.5 font-bold text-[#29232F]">{sub.name}</td>
+                      <tr key={sub.id} className="hover:bg-[#F5F6F1]/70 transition-colors">
+                        <td className="px-5 py-3.5 font-mono font-bold text-[#111310]">{sub.code}</td>
+                        <td className="px-5 py-3.5 font-bold text-[#111310]">{sub.name}</td>
                         <td className="px-4 py-3.5 text-center">
                           {sub.subject_type === "lab" ? (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#F3DDD0] text-[#29232F]">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#F0F2EA] text-[#111310]">
                               Laboratory
                             </span>
                           ) : (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#F0E5F7] text-[#55368F]">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#EDF9B8] text-[#0E1B13]">
                               Theory
                             </span>
                           )}
                         </td>
-                        <td className="px-4 py-3.5 text-center font-semibold text-[#29232F]">
+                        <td className="px-4 py-3.5 text-center font-semibold text-[#111310]">
                           Sem {sub.semester}
                         </td>
                         <td className="px-4 py-3.5 text-center">
@@ -895,13 +895,13 @@ export default function DeptAdminDashboard() {
                               Elective
                             </span>
                           ) : (
-                            <span className="text-[10px] text-[#777080]">Core Subject</span>
+                            <span className="text-[10px] text-[#72796B]">Core Subject</span>
                           )}
                         </td>
-                        <td className="px-4 py-3.5 text-center font-mono font-bold text-[#29232F]">
+                        <td className="px-4 py-3.5 text-center font-mono font-bold text-[#111310]">
                           {sub.max_it_marks}
                         </td>
-                        <td className="px-4 py-3.5 text-center font-mono font-bold text-[#29232F]">
+                        <td className="px-4 py-3.5 text-center font-mono font-bold text-[#111310]">
                           {sub.max_assignment_marks}
                         </td>
                       </tr>
@@ -915,64 +915,64 @@ export default function DeptAdminDashboard() {
 
         {/* ================= TAB 3: FACULTY ASSIGNMENTS ================= */}
         {activeTab === "assignments" && (
-          <div className="space-y-6">
-            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#EAE2EA] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-6 animate-acad-tab">
+            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#E7EAE0] shadow-xs acad-card-hover flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h2 className="text-xl font-bold text-[#29232F]">Faculty Teaching Allocations</h2>
-                <p className="text-xs text-[#777080] mt-1">
+                <h2 className="text-xl font-bold text-[#111310]">Faculty Teaching Allocations</h2>
+                <p className="text-xs text-[#72796B] mt-1">
                   Assign instructors to course sections and laboratory batches for AY 2026-27.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowAddAssign(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#7150B5] hover:bg-[#55368F] text-white rounded-xl text-xs font-bold shadow-xs transition"
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#111310] hover:bg-[#0E1B13] text-white rounded-xl text-xs font-bold shadow-xs transition"
               >
                 <Plus className="w-4 h-4" /> Assign Faculty
               </button>
             </div>
 
             {/* Assignments Table */}
-            <div className="bg-white rounded-2xl border border-[#EAE2EA] shadow-xs overflow-hidden">
-              <div className="p-5 border-b border-[#EAE2EA] flex items-center justify-between">
-                <h3 className="font-bold text-sm text-[#29232F]">Active Subject Assignments</h3>
-                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#F0E5F7] text-[#55368F]">
+            <div className="bg-white rounded-2xl border border-[#E7EAE0] shadow-xs acad-card-hover overflow-hidden">
+              <div className="p-5 border-b border-[#E7EAE0] flex items-center justify-between">
+                <h3 className="font-bold text-sm text-[#111310]">Active Subject Assignments</h3>
+                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#EDF9B8] text-[#0E1B13]">
                   {assignments.length} Allocations
                 </span>
               </div>
 
               <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-[#EAE2EA] text-xs">
-                  <thead className="bg-[#FFF9F7]">
+                <table className="min-w-full divide-y divide-[#E7EAE0] text-xs">
+                  <thead className="bg-[#F5F6F1]">
                     <tr>
-                      <th className="px-5 py-3 text-left font-bold text-[#777080] uppercase tracking-wider">
+                      <th className="px-5 py-3 text-left font-bold text-[#72796B] uppercase tracking-wider">
                         Subject
                       </th>
-                      <th className="px-5 py-3 text-left font-bold text-[#777080] uppercase tracking-wider">
+                      <th className="px-5 py-3 text-left font-bold text-[#72796B] uppercase tracking-wider">
                         Faculty Instructor
                       </th>
-                      <th className="px-4 py-3 text-center font-bold text-[#777080] uppercase tracking-wider">
+                      <th className="px-4 py-3 text-center font-bold text-[#72796B] uppercase tracking-wider">
                         Section
                       </th>
-                      <th className="px-4 py-3 text-center font-bold text-[#777080] uppercase tracking-wider">
+                      <th className="px-4 py-3 text-center font-bold text-[#72796B] uppercase tracking-wider">
                         Target Allocation
                       </th>
-                      <th className="px-4 py-3 text-center font-bold text-[#777080] uppercase tracking-wider">
+                      <th className="px-4 py-3 text-center font-bold text-[#72796B] uppercase tracking-wider">
                         Subject Type
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EAE2EA]/70 bg-white">
+                  <tbody className="divide-y divide-[#E7EAE0]/70 bg-white">
                     {assignments.map((a) => (
-                      <tr key={a.id} className="hover:bg-[#FFF9F7]/70 transition-colors">
+                      <tr key={a.id} className="hover:bg-[#F5F6F1]/70 transition-colors">
                         <td className="px-5 py-3.5">
-                          <span className="font-mono font-bold text-[#7150B5] block">{a.subject_code}</span>
-                          <span className="font-semibold text-[#29232F]">{a.subject_name}</span>
+                          <span className="font-mono font-bold text-[#111310] block">{a.subject_code}</span>
+                          <span className="font-semibold text-[#111310]">{a.subject_name}</span>
                         </td>
-                        <td className="px-5 py-3.5 font-bold text-[#29232F]">
+                        <td className="px-5 py-3.5 font-bold text-[#111310]">
                           {a.faculty_name}
                         </td>
-                        <td className="px-4 py-3.5 text-center font-semibold text-[#29232F]">
+                        <td className="px-4 py-3.5 text-center font-semibold text-[#111310]">
                           Section {a.section_name}
                         </td>
                         <td className="px-4 py-3.5 text-center">
@@ -981,12 +981,12 @@ export default function DeptAdminDashboard() {
                               {a.lab_group_name}
                             </span>
                           ) : (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[#F0E5F7] text-[#55368F]">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[#EDF9B8] text-[#0E1B13]">
                               Entire Section
                             </span>
                           )}
                         </td>
-                        <td className="px-4 py-3.5 text-center capitalize text-[#777080]">
+                        <td className="px-4 py-3.5 text-center capitalize text-[#72796B]">
                           {a.subject_type}
                         </td>
                       </tr>
@@ -1000,24 +1000,24 @@ export default function DeptAdminDashboard() {
 
         {/* ================= TAB 4: DEPARTMENTAL CSV IMPORT ================= */}
         {activeTab === "import" && (
-          <div className="space-y-6">
-            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#EAE2EA] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-6 animate-acad-tab">
+            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#E7EAE0] shadow-xs acad-card-hover flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h2 className="text-xl font-bold text-[#29232F]">Departmental CSV Data Import</h2>
-                <p className="text-xs text-[#777080] mt-1">
+                <h2 className="text-xl font-bold text-[#111310]">Departmental CSV Data Import</h2>
+                <p className="text-xs text-[#72796B] mt-1">
                   Bulk-import verified student rosters, faculty records, or weekly timetable schedules strictly scoped to Computer Engineering.
                 </p>
               </div>
 
               {/* Entity Type Toggle */}
-              <div className="flex items-center gap-1.5 p-1 bg-[#FFF9F7] rounded-xl border border-[#EAE2EA]">
+              <div className="flex items-center gap-1.5 p-1 bg-[#F5F6F1] rounded-xl border border-[#E7EAE0]">
                 <button
                   type="button"
                   onClick={() => setImportType("student")}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
                     importType === "student"
-                      ? "bg-[#7150B5] text-white shadow-2xs"
-                      : "text-[#777080] hover:text-[#29232F]"
+                      ? "bg-[#111310] text-white shadow-2xs"
+                      : "text-[#72796B] hover:text-[#111310]"
                   }`}
                 >
                   Import Students
@@ -1027,8 +1027,8 @@ export default function DeptAdminDashboard() {
                   onClick={() => setImportType("faculty")}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
                     importType === "faculty"
-                      ? "bg-[#7150B5] text-white shadow-2xs"
-                      : "text-[#777080] hover:text-[#29232F]"
+                      ? "bg-[#111310] text-white shadow-2xs"
+                      : "text-[#72796B] hover:text-[#111310]"
                   }`}
                 >
                   Import Faculty
@@ -1038,8 +1038,8 @@ export default function DeptAdminDashboard() {
                   onClick={() => setImportType("timetable")}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
                     importType === "timetable"
-                      ? "bg-[#7150B5] text-white shadow-2xs"
-                      : "text-[#777080] hover:text-[#29232F]"
+                      ? "bg-[#111310] text-white shadow-2xs"
+                      : "text-[#72796B] hover:text-[#111310]"
                   }`}
                 >
                   Import Timetable
@@ -1075,14 +1075,14 @@ export default function DeptAdminDashboard() {
       {/* ================= ADD TIMETABLE SLOT MODAL ================= */}
       {showAddSlot && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#EAE2EA]">
-            <h3 className="text-base font-bold text-[#29232F] mb-1">Add Timetable Slot</h3>
-            <p className="text-xs text-[#777080] mb-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E7EAE0]">
+            <h3 className="text-base font-bold text-[#111310] mb-1">Add Timetable Slot</h3>
+            <p className="text-xs text-[#72796B] mb-4">
               Schedule a period with automatic interval clash checking.
             </p>
             <form onSubmit={handleAddSlot} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-[#777080] uppercase mb-1">
+                <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">
                   Subject Assignment
                 </label>
                 <select
@@ -1102,7 +1102,7 @@ export default function DeptAdminDashboard() {
                       end_time: end,
                     });
                   }}
-                  className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5] bg-white"
+                  className="w-full px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs text-[#111310] outline-none focus:border-[#111310] bg-white"
                 >
                   <option value="">Select subject assignment</option>
                   {assignments.map((a) => (
@@ -1116,11 +1116,11 @@ export default function DeptAdminDashboard() {
 
               <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <label className="block text-xs font-bold text-[#777080] uppercase mb-1">Day</label>
+                  <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">Day</label>
                   <select
                     value={slotForm.day_of_week}
                     onChange={(e) => setSlotForm({ ...slotForm, day_of_week: e.target.value })}
-                    className="w-full px-2.5 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5] bg-white"
+                    className="w-full px-2.5 py-2 border border-[#E7EAE0] rounded-xl text-xs text-[#111310] outline-none focus:border-[#111310] bg-white"
                   >
                     {days.map((d) => (
                       <option key={d.num} value={d.num}>
@@ -1131,7 +1131,7 @@ export default function DeptAdminDashboard() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#777080] uppercase mb-1">Start Period</label>
+                  <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">Start Period</label>
                   <select
                     value={slotForm.period_no}
                     onChange={(e) => {
@@ -1139,7 +1139,7 @@ export default function DeptAdminDashboard() {
                       const { start, end } = computeSlotTimes(p, slotForm.duration_periods);
                       setSlotForm({ ...slotForm, period_no: e.target.value, start_time: start, end_time: end });
                     }}
-                    className="w-full px-2.5 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5] bg-white"
+                    className="w-full px-2.5 py-2 border border-[#E7EAE0] rounded-xl text-xs text-[#111310] outline-none focus:border-[#111310] bg-white"
                   >
                     {basePeriods.map((p) => (
                       <option key={p} value={p}>
@@ -1150,7 +1150,7 @@ export default function DeptAdminDashboard() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#777080] uppercase mb-1">Duration</label>
+                  <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">Duration</label>
                   <select
                     value={slotForm.duration_periods}
                     onChange={(e) => {
@@ -1158,7 +1158,7 @@ export default function DeptAdminDashboard() {
                       const { start, end } = computeSlotTimes(Number(slotForm.period_no) || 1, dur);
                       setSlotForm({ ...slotForm, duration_periods: dur, start_time: start, end_time: end });
                     }}
-                    className="w-full px-2.5 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5] bg-white"
+                    className="w-full px-2.5 py-2 border border-[#E7EAE0] rounded-xl text-xs text-[#111310] outline-none focus:border-[#111310] bg-white"
                   >
                     <option value="1">1 Hr (Theory)</option>
                     <option value="2">2 Hrs (Lab)</option>
@@ -1168,34 +1168,34 @@ export default function DeptAdminDashboard() {
 
               <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <label className="block text-xs font-bold text-[#777080] uppercase mb-1">Start</label>
+                  <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">Start</label>
                   <input
                     type="time"
                     required
                     value={slotForm.start_time}
                     onChange={(e) => setSlotForm({ ...slotForm, start_time: e.target.value })}
-                    className="w-full px-2 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5]"
+                    className="w-full px-2 py-2 border border-[#E7EAE0] rounded-xl text-xs text-[#111310] outline-none focus:border-[#111310]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#777080] uppercase mb-1">End</label>
+                  <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">End</label>
                   <input
                     type="time"
                     required
                     value={slotForm.end_time}
                     onChange={(e) => setSlotForm({ ...slotForm, end_time: e.target.value })}
-                    className="w-full px-2 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5]"
+                    className="w-full px-2 py-2 border border-[#E7EAE0] rounded-xl text-xs text-[#111310] outline-none focus:border-[#111310]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#777080] uppercase mb-1">Room</label>
+                  <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">Room</label>
                   <input
                     type="text"
                     required
                     value={slotForm.room}
                     onChange={(e) => setSlotForm({ ...slotForm, room: e.target.value })}
                     placeholder="e.g. L101"
-                    className="w-full px-2 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5]"
+                    className="w-full px-2 py-2 border border-[#E7EAE0] rounded-xl text-xs text-[#111310] outline-none focus:border-[#111310]"
                   />
                 </div>
               </div>
@@ -1204,13 +1204,13 @@ export default function DeptAdminDashboard() {
                 <button
                   type="button"
                   onClick={() => setShowAddSlot(false)}
-                  className="px-4 py-2 border border-[#EAE2EA] rounded-xl text-xs font-semibold text-[#777080] hover:bg-[#FFF9F7]"
+                  className="px-4 py-2 border border-[#E7EAE0] rounded-xl text-xs font-semibold text-[#72796B] hover:bg-[#F5F6F1]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-[#7150B5] hover:bg-[#55368F] text-white rounded-xl text-xs font-bold shadow-xs"
+                  className="px-4 py-2 bg-[#111310] hover:bg-[#0E1B13] text-white rounded-xl text-xs font-bold shadow-xs"
                 >
                   Schedule Slot
                 </button>
@@ -1223,24 +1223,24 @@ export default function DeptAdminDashboard() {
       {/* ================= ADD SUBJECT MODAL ================= */}
       {showAddSubject && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#EAE2EA]">
-            <h3 className="text-base font-bold text-[#29232F] mb-1">Add Curriculum Subject</h3>
-            <p className="text-xs text-[#777080] mb-4">Define a new course module with assessment criteria.</p>
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E7EAE0]">
+            <h3 className="text-base font-bold text-[#111310] mb-1">Add Curriculum Subject</h3>
+            <p className="text-xs text-[#72796B] mb-4">Define a new course module with assessment criteria.</p>
             <form onSubmit={handleAddSubject} className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-[#777080] uppercase mb-1">Code</label>
+                  <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">Code</label>
                   <input
                     type="text"
                     required
                     value={subjectForm.code}
                     onChange={(e) => setSubjectForm({ ...subjectForm, code: e.target.value })}
                     placeholder="e.g. CS501"
-                    className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] font-mono outline-none focus:border-[#7150B5]"
+                    className="w-full px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs text-[#111310] font-mono outline-none focus:border-[#111310]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#777080] uppercase mb-1">Semester</label>
+                  <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">Semester</label>
                   <input
                     type="number"
                     min="1"
@@ -1248,30 +1248,30 @@ export default function DeptAdminDashboard() {
                     required
                     value={subjectForm.semester}
                     onChange={(e) => setSubjectForm({ ...subjectForm, semester: e.target.value })}
-                    className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5]"
+                    className="w-full px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs text-[#111310] outline-none focus:border-[#111310]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#777080] uppercase mb-1">Subject Name</label>
+                <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">Subject Name</label>
                 <input
                   type="text"
                   required
                   value={subjectForm.name}
                   onChange={(e) => setSubjectForm({ ...subjectForm, name: e.target.value })}
                   placeholder="e.g. Database Management Systems"
-                  className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5]"
+                  className="w-full px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs text-[#111310] outline-none focus:border-[#111310]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-[#777080] uppercase mb-1">Type</label>
+                  <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">Type</label>
                   <select
                     value={subjectForm.subject_type}
                     onChange={(e) => setSubjectForm({ ...subjectForm, subject_type: e.target.value as any })}
-                    className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5] bg-white"
+                    className="w-full px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs text-[#111310] outline-none focus:border-[#111310] bg-white"
                   >
                     <option value="theory">Theory</option>
                     <option value="lab">Laboratory</option>
@@ -1284,9 +1284,9 @@ export default function DeptAdminDashboard() {
                     id="isElectiveCheckbox"
                     checked={subjectForm.is_elective}
                     onChange={(e) => setSubjectForm({ ...subjectForm, is_elective: e.target.checked })}
-                    className="h-4 w-4 rounded border-[#EAE2EA] text-[#7150B5] focus:ring-[#7150B5]/30 cursor-pointer"
+                    className="h-4 w-4 rounded border-[#E7EAE0] text-[#111310] focus:ring-[#111310]/30 cursor-pointer"
                   />
-                  <label htmlFor="isElectiveCheckbox" className="ml-2 text-xs font-bold text-[#29232F] cursor-pointer">
+                  <label htmlFor="isElectiveCheckbox" className="ml-2 text-xs font-bold text-[#111310] cursor-pointer">
                     Is Elective Course
                   </label>
                 </div>
@@ -1294,25 +1294,25 @@ export default function DeptAdminDashboard() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-[#777080] uppercase mb-1">Max IT Marks</label>
+                  <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">Max IT Marks</label>
                   <input
                     type="number"
                     min="1"
                     required
                     value={subjectForm.max_it_marks}
                     onChange={(e) => setSubjectForm({ ...subjectForm, max_it_marks: e.target.value })}
-                    className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5]"
+                    className="w-full px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs text-[#111310] outline-none focus:border-[#111310]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#777080] uppercase mb-1">Max Assign Marks</label>
+                  <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">Max Assign Marks</label>
                   <input
                     type="number"
                     min="1"
                     required
                     value={subjectForm.max_assignment_marks}
                     onChange={(e) => setSubjectForm({ ...subjectForm, max_assignment_marks: e.target.value })}
-                    className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5]"
+                    className="w-full px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs text-[#111310] outline-none focus:border-[#111310]"
                   />
                 </div>
               </div>
@@ -1321,13 +1321,13 @@ export default function DeptAdminDashboard() {
                 <button
                   type="button"
                   onClick={() => setShowAddSubject(false)}
-                  className="px-4 py-2 border border-[#EAE2EA] rounded-xl text-xs font-semibold text-[#777080] hover:bg-[#FFF9F7]"
+                  className="px-4 py-2 border border-[#E7EAE0] rounded-xl text-xs font-semibold text-[#72796B] hover:bg-[#F5F6F1]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-[#7150B5] hover:bg-[#55368F] text-white rounded-xl text-xs font-bold shadow-xs"
+                  className="px-4 py-2 bg-[#111310] hover:bg-[#0E1B13] text-white rounded-xl text-xs font-bold shadow-xs"
                 >
                   Add Subject
                 </button>
@@ -1340,17 +1340,17 @@ export default function DeptAdminDashboard() {
       {/* ================= ADD FACULTY ASSIGNMENT MODAL ================= */}
       {showAddAssign && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#EAE2EA]">
-            <h3 className="text-base font-bold text-[#29232F] mb-1">Assign Subject to Faculty</h3>
-            <p className="text-xs text-[#777080] mb-4">Allocate teaching duties for the active term.</p>
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E7EAE0]">
+            <h3 className="text-base font-bold text-[#111310] mb-1">Assign Subject to Faculty</h3>
+            <p className="text-xs text-[#72796B] mb-4">Allocate teaching duties for the active term.</p>
             <form onSubmit={handleAddAssignment} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-[#777080] uppercase mb-1">Subject</label>
+                <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">Subject</label>
                 <select
                   required
                   value={assignForm.subject_id}
                   onChange={(e) => setAssignForm({ ...assignForm, subject_id: e.target.value })}
-                  className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5] bg-white"
+                  className="w-full px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs text-[#111310] outline-none focus:border-[#111310] bg-white"
                 >
                   {subjects.map((sub) => (
                     <option key={sub.id} value={sub.id}>
@@ -1361,12 +1361,12 @@ export default function DeptAdminDashboard() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#777080] uppercase mb-1">Faculty Member</label>
+                <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">Faculty Member</label>
                 <select
                   required
                   value={assignForm.faculty_id}
                   onChange={(e) => setAssignForm({ ...assignForm, faculty_id: e.target.value })}
-                  className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5] bg-white"
+                  className="w-full px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs text-[#111310] outline-none focus:border-[#111310] bg-white"
                 >
                   {facultyList.map((f) => (
                     <option key={f.id} value={f.id}>
@@ -1377,7 +1377,7 @@ export default function DeptAdminDashboard() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#777080] uppercase mb-1">Class Section</label>
+                <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">Class Section</label>
                 <select
                   required
                   value={assignForm.section_id}
@@ -1386,7 +1386,7 @@ export default function DeptAdminDashboard() {
                     setAssignForm({ ...assignForm, section_id: secId, lab_group_id: "" });
                     loadSectionLabGroups(secId);
                   }}
-                  className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5] bg-white"
+                  className="w-full px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs text-[#111310] outline-none focus:border-[#111310] bg-white"
                 >
                   {sections.map((sec) => (
                     <option key={sec.id} value={sec.id}>
@@ -1399,13 +1399,13 @@ export default function DeptAdminDashboard() {
 
               {/* Lab Group Allocation */}
               <div>
-                <label className="block text-xs font-bold text-[#777080] uppercase mb-1">
+                <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">
                   Lab Group Allocation (Optional)
                 </label>
                 <select
                   value={assignForm.lab_group_id}
                   onChange={(e) => setAssignForm({ ...assignForm, lab_group_id: e.target.value })}
-                  className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5] bg-white"
+                  className="w-full px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs text-[#111310] outline-none focus:border-[#111310] bg-white"
                 >
                   <option value="">Entire Section (All Groups / Theory)</option>
                   {sectionLabGroups.map((lg) => (
@@ -1420,13 +1420,13 @@ export default function DeptAdminDashboard() {
                 <button
                   type="button"
                   onClick={() => setShowAddAssign(false)}
-                  className="px-4 py-2 border border-[#EAE2EA] rounded-xl text-xs font-semibold text-[#777080] hover:bg-[#FFF9F7]"
+                  className="px-4 py-2 border border-[#E7EAE0] rounded-xl text-xs font-semibold text-[#72796B] hover:bg-[#F5F6F1]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-[#7150B5] hover:bg-[#55368F] text-white rounded-xl text-xs font-bold shadow-xs"
+                  className="px-4 py-2 bg-[#111310] hover:bg-[#0E1B13] text-white rounded-xl text-xs font-bold shadow-xs"
                 >
                   Create Assignment
                 </button>

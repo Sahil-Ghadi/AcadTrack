@@ -216,94 +216,40 @@ class _CollegeAdminShellState extends State<CollegeAdminShell> {
     );
   }
 
-  void _openQuickActions() {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: AcadColors.cardLight,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Admin Quick Actions',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 12),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const CircleIconBtn(
-                icon: Icons.policy_outlined,
-                fillColor: AcadColors.lime,
-                iconColor: AcadColors.obsidian,
-              ),
-              title: const Text('Adjust Attendance Threshold',
-                  style: TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text('Currently ${_threshold.toInt()}%'),
-              onTap: () {
-                Navigator.pop(ctx);
-                _showThresholdEditor();
-              },
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const CircleIconBtn(icon: Icons.apartment_rounded),
-              title: const Text('Create Department',
-                  style: TextStyle(fontWeight: FontWeight.w700)),
-              onTap: () {
-                Navigator.pop(ctx);
-                _showCreateDeptDialog();
-              },
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const CircleIconBtn(icon: Icons.refresh_rounded),
-              title: const Text('Refresh Institution Data',
-                  style: TextStyle(fontWeight: FontWeight.w700)),
-              onTap: () {
-                Navigator.pop(ctx);
-                _loadAll();
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final isDark = _tabIndex == 2;
-    return Scaffold(
-      backgroundColor: isDark ? AcadColors.darkCanvas : AcadColors.canvasLight,
-      extendBody: true,
-      body: _loading
-          ? const Center(
-              child: CircularProgressIndicator(color: AcadColors.obsidian),
-            )
-          : _error != null
-              ? Center(child: Text(_error!))
-              : IndexedStack(
-                  index: _tabIndex,
-                  children: [
-                    _buildOverviewTab(),
-                    _buildStructureTab(),
-                    _buildInsightsTab(),
-                    _buildPolicyTab(),
-                  ],
-                ),
-      bottomNavigationBar: FloatingPillNavBar(
-        currentIndex: _tabIndex,
-        onSelectTab: (i) => setState(() => _tabIndex = i),
-        onCenterPlusTap: _openQuickActions,
-        tabs: const [
-          NavTabItem(label: 'Today', icon: Icons.home_filled),
-          NavTabItem(label: 'Campus', icon: Icons.account_tree_rounded),
-          NavTabItem(label: 'Insights', icon: Icons.bar_chart_rounded),
-          NavTabItem(label: 'Policy', icon: Icons.settings_outlined),
-        ],
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
+      color: AcadColors.bg(context),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        extendBody: true,
+        body: _loading
+            ? const Center(
+                child: CircularProgressIndicator(color: AcadColors.obsidian),
+              )
+            : _error != null
+                ? Center(child: Text(_error!))
+                : AnimatedTabStack(
+                    index: _tabIndex,
+                    children: [
+                      _buildOverviewTab(),
+                      _buildStructureTab(),
+                      _buildInsightsTab(),
+                      _buildPolicyTab(),
+                    ],
+                  ),
+        bottomNavigationBar: FloatingPillNavBar(
+          currentIndex: _tabIndex,
+          onSelectTab: (i) => setState(() => _tabIndex = i),
+          tabs: const [
+            NavTabItem(label: 'Today', icon: Icons.home_outlined),
+            NavTabItem(label: 'Campus', icon: Icons.account_tree_outlined),
+            NavTabItem(label: 'Insights', icon: Icons.auto_awesome_outlined),
+            NavTabItem(label: 'Policy', icon: Icons.settings_outlined),
+          ],
+        ),
       ),
     );
   }
@@ -623,14 +569,17 @@ class _CollegeAdminShellState extends State<CollegeAdminShell> {
     final denom = totalElig + totalShort;
     final eligRate = denom == 0 ? 0.0 : (totalElig * 100.0 / denom);
 
+    final isDark = AcadColors.isDark(context);
     return Container(
-      decoration: const BoxDecoration(
-        gradient: RadialGradient(
-          center: Alignment(0.6, -0.9),
-          radius: 1.1,
-          colors: [AcadColors.darkGlowTop, AcadColors.darkCanvas],
-        ),
-      ),
+      decoration: isDark
+          ? const BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment(0.6, -0.9),
+                radius: 1.1,
+                colors: [AcadColors.darkGlowTop, AcadColors.darkCanvas],
+              ),
+            )
+          : const BoxDecoration(color: AcadColors.canvasLight),
       child: SafeArea(
         bottom: false,
         child: ListView(
@@ -640,46 +589,42 @@ class _CollegeAdminShellState extends State<CollegeAdminShell> {
               children: [
                 CircleIconBtn(
                   icon: Icons.arrow_back_rounded,
-                  dark: true,
                   onTap: () => setState(() => _tabIndex = 0),
                 ),
-                const Expanded(
+                Expanded(
                   child: Center(
                     child: Text(
                       'College Insights',
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w700,
-                        color: AcadColors.darkTextPrimary,
+                        color: AcadColors.textPrimary(context),
                       ),
                     ),
                   ),
                 ),
+                const DarkModeToggleBtn(),
+                const SizedBox(width: 8),
                 CircleIconBtn(
                   icon: Icons.tune_rounded,
-                  dark: true,
                   onTap: _showThresholdEditor,
                 ),
               ],
             ),
             const SizedBox(height: 20),
-            const Text(
+            Text(
               'CAMPUS ATTENDANCE AVERAGE',
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.9,
-                color: AcadColors.darkTextMuted,
+                color: AcadColors.textMuted(context),
               ),
             ),
             const SizedBox(height: 8),
             Text(
               '${avgAtt.toStringAsFixed(1)}%',
-              style: AcadTheme.displayNum(
-                context,
-                size: 46,
-                color: AcadColors.darkTextPrimary,
-              ),
+              style: AcadTheme.displayNum(context, size: 46),
             ),
             const SizedBox(height: 16),
             InteractiveDarkBarChart(

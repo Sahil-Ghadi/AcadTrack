@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Design tokens distilled from the AcadTrack mobile reference UI:
 /// Crisp alabaster light surfaces, electric lime highlights, and deep obsidian dark cards/analytics.
@@ -37,7 +38,7 @@ class AcadColors {
   static const Color darkTextPrimary = Color(0xFFF7F9F2);
   static const Color darkTextMuted = Color(0xFF8D9484);
 
-  // Semantic Accents (matching reference macro dots & status pills)
+  // Semantic Accents
   static const Color dotLime = Color(0xFF9ED420);
   static const Color dotTeal = Color(0xFF2FB78D);
   static const Color dotBlue = Color(0xFF4F8EF7);
@@ -50,6 +51,62 @@ class AcadColors {
   static const Color dangerText = Color(0xFFB91C1C);
   static const Color warnBg = Color(0xFFFEF3C7);
   static const Color warnText = Color(0xFF92400E);
+
+  // Theme-aware helpers
+  static bool isDark(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark;
+
+  static Color bg(BuildContext context) =>
+      isDark(context) ? darkCanvas : canvasLight;
+
+  static Color card(BuildContext context) =>
+      isDark(context) ? darkCard : cardLight;
+
+  static Color cardMuted(BuildContext context) =>
+      isDark(context) ? darkCardInner : cardSoft;
+
+  static Color border(BuildContext context) =>
+      isDark(context) ? darkBorder : borderLight;
+
+  static Color textPrimary(BuildContext context) =>
+      isDark(context) ? darkTextPrimary : inkPrimary;
+
+  static Color textMuted(BuildContext context) =>
+      isDark(context) ? darkTextMuted : inkMuted;
+}
+
+class AcadThemeController extends ChangeNotifier {
+  static const _prefKey = 'acadtrack_dark_mode';
+  bool _isDark = false;
+
+  bool get isDark => _isDark;
+  ThemeMode get themeMode => _isDark ? ThemeMode.dark : ThemeMode.light;
+
+  Future<void> init() async {
+    final prefs = await SharedPreferences.getInstance();
+    _isDark = prefs.getBool(_prefKey) ?? false;
+    notifyListeners();
+  }
+
+  Future<void> toggle() async {
+    _isDark = !_isDark;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_prefKey, _isDark);
+  }
+}
+
+class AcadThemeScope extends InheritedNotifier<AcadThemeController> {
+  const AcadThemeScope({
+    super.key,
+    required AcadThemeController controller,
+    required super.child,
+  }) : super(notifier: controller);
+
+  static AcadThemeController? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AcadThemeScope>()?.notifier;
+
+  static AcadThemeController of(BuildContext context) => maybeOf(context)!;
 }
 
 class AcadTheme {
@@ -58,7 +115,7 @@ class AcadTheme {
   static TextStyle displayNum(
     BuildContext context, {
     double size = 44,
-    Color color = AcadColors.inkPrimary,
+    Color? color,
     FontWeight weight = FontWeight.w700,
   }) {
     return GoogleFonts.plusJakartaSans(
@@ -66,10 +123,20 @@ class AcadTheme {
       fontWeight: weight,
       height: 1.02,
       letterSpacing: -1.5,
-      color: color,
+      color: color ?? AcadColors.textPrimary(context),
       fontFeatures: const [FontFeature.tabularFigures()],
     );
   }
+
+  static const _pageTransitions = PageTransitionsTheme(
+    builders: {
+      TargetPlatform.android: _AcadPageTransitionsBuilder(),
+      TargetPlatform.iOS: _AcadPageTransitionsBuilder(),
+      TargetPlatform.windows: _AcadPageTransitionsBuilder(),
+      TargetPlatform.macOS: _AcadPageTransitionsBuilder(),
+      TargetPlatform.linux: _AcadPageTransitionsBuilder(),
+    },
+  );
 
   static ThemeData lightTheme() {
     final base = ThemeData(
@@ -88,6 +155,7 @@ class AcadTheme {
     );
 
     return base.copyWith(
+      pageTransitionsTheme: _pageTransitions,
       textTheme: GoogleFonts.plusJakartaSansTextTheme(base.textTheme).apply(
         bodyColor: AcadColors.inkPrimary,
         displayColor: AcadColors.inkPrimary,
@@ -109,7 +177,8 @@ class AcadTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AcadColors.cardLight,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),
           borderSide: const BorderSide(color: AcadColors.borderLight),
@@ -122,6 +191,92 @@ class AcadTheme {
           borderRadius: BorderRadius.circular(18),
           borderSide: const BorderSide(color: AcadColors.obsidian, width: 1.5),
         ),
+      ),
+    );
+  }
+
+  static ThemeData darkTheme() {
+    final base = ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.dark,
+      scaffoldBackgroundColor: AcadColors.darkCanvas,
+      colorScheme: const ColorScheme.dark(
+        primary: AcadColors.lime,
+        secondary: AcadColors.lime,
+        surface: AcadColors.darkCard,
+        error: AcadColors.dotRed,
+        onPrimary: AcadColors.obsidian,
+        onSecondary: AcadColors.obsidian,
+        onSurface: AcadColors.darkTextPrimary,
+      ),
+    );
+
+    return base.copyWith(
+      pageTransitionsTheme: _pageTransitions,
+      textTheme: GoogleFonts.plusJakartaSansTextTheme(base.textTheme).apply(
+        bodyColor: AcadColors.darkTextPrimary,
+        displayColor: AcadColors.darkTextPrimary,
+      ),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        foregroundColor: AcadColors.darkTextPrimary,
+      ),
+      cardTheme: CardThemeData(
+        color: AcadColors.darkCard,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: const BorderSide(color: AcadColors.darkBorder),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: AcadColors.darkCard,
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: const BorderSide(color: AcadColors.darkBorder),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: const BorderSide(color: AcadColors.darkBorder),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: const BorderSide(color: AcadColors.lime, width: 1.5),
+        ),
+      ),
+    );
+  }
+}
+
+class _AcadPageTransitionsBuilder extends PageTransitionsBuilder {
+  const _AcadPageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final curved = CurvedAnimation(
+      parent: animation,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+    return FadeTransition(
+      opacity: curved,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0.04, 0.02),
+          end: Offset.zero,
+        ).animate(curved),
+        child: child,
       ),
     );
   }

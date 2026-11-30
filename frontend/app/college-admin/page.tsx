@@ -359,7 +359,7 @@ export default function CollegeAdminDashboard() {
         : "0.0";
 
   return (
-    <div className="min-h-screen bg-[#FFF9F7] flex flex-col font-sans selection:bg-[#F0E5F7] selection:text-[#55368F]">
+    <div className="min-h-screen bg-[#F5F6F1] animate-acad-enter flex flex-col font-sans selection:bg-[#EDF9B8] selection:text-[#0E1B13]">
       {/* ================= SHARED APPLICATION HEADER & HORIZONTAL NAV ================= */}
       <AppHeader
         activeTab={activeTab}
@@ -382,21 +382,21 @@ export default function CollegeAdminDashboard() {
 
       <main className="w-full flex-1 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {/* Top Breadcrumb Context */}
-        <div className="flex items-center justify-between text-xs text-[#777080] mb-4">
+        <div className="flex items-center justify-between text-xs text-[#72796B] mb-4">
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 font-medium text-[#7150B5]">
+            <span className="inline-flex items-center gap-1.5 font-medium text-[#111310]">
               <Building2 className="w-4 h-4" /> University Governance
             </span>
             <span>/</span>
-            <span className="text-[#29232F] font-semibold">Institutional Management</span>
+            <span className="text-[#111310] font-semibold">Institutional Management</span>
             <span>/</span>
-            <span className="px-2 py-0.5 rounded-md bg-[#F0E5F7] text-[#55368F] font-semibold text-[11px]">
+            <span className="px-2 py-0.5 rounded-md bg-[#EDF9B8] text-[#0E1B13] font-semibold text-[11px]">
               College Administration Console
             </span>
           </div>
           <div className="hidden sm:flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-            <span className="text-xs font-medium text-[#777080]">Real-time Academic Database</span>
+            <span className="text-xs font-medium text-[#72796B]">Real-time Academic Database</span>
           </div>
         </div>
 
@@ -433,20 +433,20 @@ export default function CollegeAdminDashboard() {
 
         {/* ================= TAB 1: COLLEGE ANALYTICS ================= */}
         {activeTab === "analytics" && (
-          <div className="space-y-6">
+          <div className="space-y-6 animate-acad-tab">
             {/* Executive Header Banner */}
-            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#EAE2EA] shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#E7EAE0] shadow-xs acad-card-hover flex flex-col lg:flex-row lg:items-center justify-between gap-6">
               <div className="max-w-2xl">
                 <div className="inline-flex items-center gap-2 mb-2">
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#F3DDD0] text-[#29232F] font-semibold text-[11px] uppercase tracking-wider">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#F0F2EA] text-[#111310] font-semibold text-[11px] uppercase tracking-wider">
                     Executive Governance
                   </span>
-                  <span className="text-xs text-[#777080]">&bull; Institutional Performance Metric</span>
+                  <span className="text-xs text-[#72796B]">&bull; Institutional Performance Metric</span>
                 </div>
-                <h1 className="text-2xl sm:text-3xl font-bold text-[#29232F] tracking-tight">
+                <h1 className="text-2xl sm:text-3xl font-bold text-[#111310] tracking-tight">
                   College Academic Analytics
                 </h1>
-                <p className="text-xs sm:text-sm text-[#777080] mt-1.5 leading-relaxed">
+                <p className="text-xs sm:text-sm text-[#72796B] mt-1.5 leading-relaxed">
                   Comprehensive attendance metrics, threshold compliance, and departmental performance overview for {termDisplay}.
                 </p>
               </div>
@@ -456,24 +456,24 @@ export default function CollegeAdminDashboard() {
                   type="button"
                   onClick={() => loadAll()}
                   disabled={loadingAnalytics}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FFF9F7] border border-[#EAE2EA] text-[#29232F] hover:bg-[#F0E5F7]/40 text-xs font-semibold transition disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F5F6F1] border border-[#E7EAE0] text-[#111310] hover:bg-[#EDF9B8]/40 text-xs font-semibold transition disabled:opacity-50"
                   title="Force immediate synchronization with database"
                 >
-                  <RefreshCw className={`w-4 h-4 text-[#7150B5] ${loadingAnalytics ? "animate-spin" : ""}`} />
+                  <RefreshCw className={`w-4 h-4 text-[#111310] ${loadingAnalytics ? "animate-spin" : ""}`} />
                   <span>{loadingAnalytics ? "Syncing..." : "Sync / Refresh Analytics"}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab("settings")}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FFF9F7] border border-[#EAE2EA] text-[#29232F] hover:bg-[#F0E5F7]/40 text-xs font-semibold transition"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F5F6F1] border border-[#E7EAE0] text-[#111310] hover:bg-[#EDF9B8]/40 text-xs font-semibold transition"
                 >
-                  <Settings className="w-4 h-4 text-[#7150B5]" />
+                  <Settings className="w-4 h-4 text-[#111310]" />
                   <span>Threshold Settings ({threshold}%)</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab("import")}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#7150B5] hover:bg-[#55368F] text-white text-xs font-bold shadow-xs transition"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#111310] hover:bg-[#0E1B13] text-white text-xs font-bold shadow-xs transition"
                 >
                   <FileSpreadsheet className="w-4 h-4" />
                   <span>Bulk CSV Import</span>
@@ -484,78 +484,78 @@ export default function CollegeAdminDashboard() {
             {/* KPI Summary Cards Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {/* KPI 1: Total Departments */}
-              <div className="bg-white rounded-2xl p-5 border border-[#EAE2EA] shadow-xs flex flex-col justify-between">
+              <div className="bg-white rounded-2xl p-5 border border-[#E7EAE0] shadow-xs flex flex-col justify-between">
                 <div className="flex items-start justify-between">
                   <div>
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#777080] block">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#72796B] block">
                       Total Departments
                     </span>
                     <div className="flex items-baseline gap-2 mt-1">
-                      <span className="text-3xl font-extrabold text-[#29232F]">{departments.length}</span>
-                      <span className="text-xs font-semibold text-[#7150B5]">Active Nodes</span>
+                      <span className="text-3xl font-extrabold text-[#111310]">{departments.length}</span>
+                      <span className="text-xs font-semibold text-[#111310]">Active Nodes</span>
                     </div>
                   </div>
-                  <div className="w-10 h-10 rounded-xl bg-[#F0E5F7] flex items-center justify-center text-[#7150B5]">
+                  <div className="w-10 h-10 rounded-xl bg-[#EDF9B8] flex items-center justify-center text-[#111310]">
                     <Building2 className="w-5 h-5" />
                   </div>
                 </div>
-                <div className="mt-4 pt-3 border-t border-[#EAE2EA]/60 flex items-center justify-between text-[11px] text-[#777080]">
+                <div className="mt-4 pt-3 border-t border-[#E7EAE0]/60 flex items-center justify-between text-[11px] text-[#72796B]">
                   <span>Faculty Staff:</span>
-                  <span className="font-semibold text-[#29232F]">{totalFaculty} Appointed</span>
+                  <span className="font-semibold text-[#111310]">{totalFaculty} Appointed</span>
                 </div>
               </div>
 
               {/* KPI 2: Total Students */}
-              <div className="bg-white rounded-2xl p-5 border border-[#EAE2EA] shadow-xs flex flex-col justify-between">
+              <div className="bg-white rounded-2xl p-5 border border-[#E7EAE0] shadow-xs flex flex-col justify-between">
                 <div className="flex items-start justify-between">
                   <div>
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#777080] block">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#72796B] block">
                       Total Enrolled Students
                     </span>
                     <div className="flex items-baseline gap-2 mt-1">
-                      <span className="text-3xl font-extrabold text-[#29232F]">{totalStudents}</span>
+                      <span className="text-3xl font-extrabold text-[#111310]">{totalStudents}</span>
                       <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
                         Active Roster
                       </span>
                     </div>
                   </div>
-                  <div className="w-10 h-10 rounded-xl bg-[#F3DDD0] flex items-center justify-center text-[#695C53]">
+                  <div className="w-10 h-10 rounded-xl bg-[#F0F2EA] flex items-center justify-center text-[#72796B]">
                     <Users className="w-5 h-5" />
                   </div>
                 </div>
-                <div className="mt-4 pt-3 border-t border-[#EAE2EA]/60 flex items-center justify-between text-[11px] text-[#777080]">
+                <div className="mt-4 pt-3 border-t border-[#E7EAE0]/60 flex items-center justify-between text-[11px] text-[#72796B]">
                   <span>Class Sections:</span>
-                  <span className="font-semibold text-[#29232F]">{sections.length} Active</span>
+                  <span className="font-semibold text-[#111310]">{sections.length} Active</span>
                 </div>
               </div>
 
               {/* KPI 3: College Attendance Average */}
-              <div className="bg-white rounded-2xl p-5 border border-[#EAE2EA] shadow-xs flex flex-col justify-between">
+              <div className="bg-white rounded-2xl p-5 border border-[#E7EAE0] shadow-xs flex flex-col justify-between">
                 <div className="flex items-start justify-between">
                   <div>
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#777080] block">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#72796B] block">
                       College Avg Attendance
                     </span>
                     <div className="flex items-baseline gap-2 mt-1">
-                      <span className="text-3xl font-extrabold text-[#7150B5]">{collegeAvgAttendance}%</span>
-                      <span className="text-xs font-semibold text-[#777080]">Cross-dept</span>
+                      <span className="text-3xl font-extrabold text-[#111310]">{collegeAvgAttendance}%</span>
+                      <span className="text-xs font-semibold text-[#72796B]">Cross-dept</span>
                     </div>
                   </div>
-                  <div className="w-10 h-10 rounded-xl bg-[#F0E5F7] flex items-center justify-center text-[#7150B5]">
+                  <div className="w-10 h-10 rounded-xl bg-[#EDF9B8] flex items-center justify-center text-[#111310]">
                     <TrendingUp className="w-5 h-5" />
                   </div>
                 </div>
-                <div className="mt-4 pt-3 border-t border-[#EAE2EA]/60 flex items-center justify-between text-[11px] text-[#777080]">
+                <div className="mt-4 pt-3 border-t border-[#E7EAE0]/60 flex items-center justify-between text-[11px] text-[#72796B]">
                   <span>Compliance Baseline:</span>
-                  <span className="font-semibold text-[#29232F]">&ge; {threshold}% Statutory</span>
+                  <span className="font-semibold text-[#111310]">&ge; {threshold}% Statutory</span>
                 </div>
               </div>
 
               {/* KPI 4: Shortage Students */}
-              <div className="bg-white rounded-2xl p-5 border border-[#EAE2EA] shadow-xs flex flex-col justify-between">
+              <div className="bg-white rounded-2xl p-5 border border-[#E7EAE0] shadow-xs flex flex-col justify-between">
                 <div className="flex items-start justify-between">
                   <div>
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#777080] block">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#72796B] block">
                       Students Below Threshold
                     </span>
                     <div className="flex items-baseline gap-2 mt-1">
@@ -569,7 +569,7 @@ export default function CollegeAdminDashboard() {
                     <AlertTriangle className="w-5 h-5" />
                   </div>
                 </div>
-                <div className="mt-4 pt-3 border-t border-[#EAE2EA]/60 flex items-center justify-between text-[11px] text-[#777080]">
+                <div className="mt-4 pt-3 border-t border-[#E7EAE0]/60 flex items-center justify-between text-[11px] text-[#72796B]">
                   <span>Action Status:</span>
                   <span className="font-semibold text-red-700">Notice Pending</span>
                 </div>
@@ -577,23 +577,23 @@ export default function CollegeAdminDashboard() {
             </div>
 
             {/* Department Comparison Chart */}
-            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#EAE2EA] shadow-xs">
+            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#E7EAE0] shadow-xs acad-card-hover">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
                 <div>
-                  <h3 className="text-base font-bold text-[#29232F]">
+                  <h3 className="text-base font-bold text-[#111310]">
                     Departmental Performance Comparison
                   </h3>
-                  <p className="text-xs text-[#777080] mt-0.5">
+                  <p className="text-xs text-[#72796B] mt-0.5">
                     Average student attendance percentage vs. below-threshold student count by department
                   </p>
                 </div>
                 <div className="flex items-center gap-3 text-xs">
-                  <div className="flex items-center gap-1.5 font-medium text-[#29232F]">
-                    <span className="w-3 h-3 rounded bg-[#7150B5]"></span>
+                  <div className="flex items-center gap-1.5 font-medium text-[#111310]">
+                    <span className="w-3 h-3 rounded bg-[#111310]"></span>
                     <span>Avg Attendance %</span>
                   </div>
-                  <div className="flex items-center gap-1.5 font-medium text-[#29232F]">
-                    <span className="w-3 h-3 rounded bg-[#F3DDD0]"></span>
+                  <div className="flex items-center gap-1.5 font-medium text-[#111310]">
+                    <span className="w-3 h-3 rounded bg-[#F0F2EA]"></span>
                     <span>Shortage Students</span>
                   </div>
                 </div>
@@ -601,12 +601,12 @@ export default function CollegeAdminDashboard() {
 
               <div className="h-72 w-full">
                 {loadingAnalytics ? (
-                  <div className="h-full flex items-center justify-center text-xs text-[#777080] gap-2">
-                    <Loader2 className="w-4 h-4 animate-spin text-[#7150B5]" />
+                  <div className="h-full flex items-center justify-center text-xs text-[#72796B] gap-2">
+                    <Loader2 className="w-4 h-4 animate-spin text-[#111310]" />
                     <span>Loading analytics data...</span>
                   </div>
                 ) : analytics.length === 0 ? (
-                  <div className="h-full flex items-center justify-center text-xs text-[#777080]">
+                  <div className="h-full flex items-center justify-center text-xs text-[#72796B]">
                     No departmental analytics records available yet.
                   </div>
                 ) : (
@@ -619,19 +619,19 @@ export default function CollegeAdminDashboard() {
                       }))}
                       margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
                     >
-                      <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#777080" }} axisLine={{ stroke: "#EAE2EA" }} />
-                      <YAxis tick={{ fontSize: 11, fill: "#777080" }} axisLine={{ stroke: "#EAE2EA" }} />
+                      <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#72796B" }} axisLine={{ stroke: "#E7EAE0" }} />
+                      <YAxis tick={{ fontSize: 11, fill: "#72796B" }} axisLine={{ stroke: "#E7EAE0" }} />
                       <Tooltip
                         contentStyle={{
-                          backgroundColor: "#FFFDFB",
-                          borderColor: "#EAE2EA",
+                          backgroundColor: "#FFFFFF",
+                          borderColor: "#E7EAE0",
                           borderRadius: "0.75rem",
                           boxShadow: "0 4px 16px -2px rgba(41,35,47,0.08)",
                           fontSize: "12px",
                         }}
                       />
-                      <Bar dataKey="attendance" fill="#7150B5" radius={[4, 4, 0, 0]} name="Avg Attendance %" />
-                      <Bar dataKey="shortage" fill="#F3DDD0" radius={[4, 4, 0, 0]} name="Below Threshold" />
+                      <Bar dataKey="attendance" fill="#111310" radius={[4, 4, 0, 0]} name="Avg Attendance %" />
+                      <Bar dataKey="shortage" fill="#F0F2EA" radius={[4, 4, 0, 0]} name="Below Threshold" />
                     </BarChart>
                   </ResponsiveContainer>
                 )}
@@ -639,45 +639,45 @@ export default function CollegeAdminDashboard() {
             </div>
 
             {/* Department Breakdown Table */}
-            <div className="bg-white rounded-2xl border border-[#EAE2EA] shadow-xs overflow-hidden">
-              <div className="p-5 border-b border-[#EAE2EA] flex items-center justify-between">
+            <div className="bg-white rounded-2xl border border-[#E7EAE0] shadow-xs acad-card-hover overflow-hidden">
+              <div className="p-5 border-b border-[#E7EAE0] flex items-center justify-between">
                 <div>
-                  <h3 className="font-bold text-sm text-[#29232F]">Departmental Breakdown &amp; Compliance</h3>
-                  <p className="text-xs text-[#777080] mt-0.5">Status based on {threshold}% threshold policy</p>
+                  <h3 className="font-bold text-sm text-[#111310]">Departmental Breakdown &amp; Compliance</h3>
+                  <p className="text-xs text-[#72796B] mt-0.5">Status based on {threshold}% threshold policy</p>
                 </div>
-                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#F0E5F7] text-[#55368F]">
+                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#EDF9B8] text-[#0E1B13]">
                   {analytics.length} Departments Reporting
                 </span>
               </div>
 
               <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-[#EAE2EA] text-xs">
-                  <thead className="bg-[#FFF9F7]">
+                <table className="min-w-full divide-y divide-[#E7EAE0] text-xs">
+                  <thead className="bg-[#F5F6F1]">
                     <tr>
-                      <th className="px-5 py-3 text-left font-bold text-[#777080] uppercase tracking-wider">
+                      <th className="px-5 py-3 text-left font-bold text-[#72796B] uppercase tracking-wider">
                         Department
                       </th>
-                      <th className="px-4 py-3 text-center font-bold text-[#777080] uppercase tracking-wider">
+                      <th className="px-4 py-3 text-center font-bold text-[#72796B] uppercase tracking-wider">
                         Code
                       </th>
-                      <th className="px-4 py-3 text-center font-bold text-[#777080] uppercase tracking-wider">
+                      <th className="px-4 py-3 text-center font-bold text-[#72796B] uppercase tracking-wider">
                         Active Students
                       </th>
-                      <th className="px-4 py-3 text-center font-bold text-[#777080] uppercase tracking-wider">
+                      <th className="px-4 py-3 text-center font-bold text-[#72796B] uppercase tracking-wider">
                         Faculty
                       </th>
-                      <th className="px-4 py-3 text-center font-bold text-[#777080] uppercase tracking-wider">
+                      <th className="px-4 py-3 text-center font-bold text-[#72796B] uppercase tracking-wider">
                         Avg Attendance
                       </th>
-                      <th className="px-4 py-3 text-center font-bold text-[#777080] uppercase tracking-wider">
+                      <th className="px-4 py-3 text-center font-bold text-[#72796B] uppercase tracking-wider">
                         Shortage (&lt;{threshold}%)
                       </th>
-                      <th className="px-5 py-3 text-right font-bold text-[#777080] uppercase tracking-wider">
+                      <th className="px-5 py-3 text-right font-bold text-[#72796B] uppercase tracking-wider">
                         Compliance Status
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EAE2EA]/70 bg-white">
+                  <tbody className="divide-y divide-[#E7EAE0]/70 bg-white">
                     {analytics.map((dept) => {
                       const avg = Number(dept.average_attendance_pct ?? dept.avg_attendance_pct ?? 0);
                       const studentCount = Number(dept.total_students || 0);
@@ -713,29 +713,29 @@ export default function CollegeAdminDashboard() {
                       }
 
                       return (
-                        <tr key={dept.department_id} className="hover:bg-[#FFF9F7]/70 transition-colors">
-                          <td className="px-5 py-3.5 font-semibold text-[#29232F]">
+                        <tr key={dept.department_id} className="hover:bg-[#F5F6F1]/70 transition-colors">
+                          <td className="px-5 py-3.5 font-semibold text-[#111310]">
                             {dept.department_name}
                           </td>
-                          <td className="px-4 py-3.5 text-center font-mono font-bold text-[#7150B5]">
+                          <td className="px-4 py-3.5 text-center font-mono font-bold text-[#111310]">
                             {dept.department_code}
                           </td>
-                          <td className="px-4 py-3.5 text-center font-medium text-[#29232F]">
+                          <td className="px-4 py-3.5 text-center font-medium text-[#111310]">
                             {studentCount}
                           </td>
-                          <td className="px-4 py-3.5 text-center font-medium text-[#29232F]">
+                          <td className="px-4 py-3.5 text-center font-medium text-[#111310]">
                             {facultyCount}
                           </td>
-                          <td className="px-4 py-3.5 text-center font-semibold text-[#29232F]">
+                          <td className="px-4 py-3.5 text-center font-semibold text-[#111310]">
                             <div className="inline-flex items-center gap-2">
                               <span>{hasData ? `${avg}%` : "0.0%"}</span>
-                              <div className="w-16 h-1.5 rounded-full bg-[#EAE2EA] overflow-hidden hidden sm:block">
+                              <div className="w-16 h-1.5 rounded-full bg-[#E7EAE0] overflow-hidden hidden sm:block">
                                 <div
                                   className={`h-full rounded-full ${
                                     !hasData
                                       ? "bg-gray-300"
                                       : avg >= Number(threshold)
-                                        ? "bg-[#7150B5]"
+                                        ? "bg-[#111310]"
                                         : "bg-[#D96F79]"
                                   }`}
                                   style={{ width: `${Math.min(avg, 100)}%` }}
@@ -746,7 +746,7 @@ export default function CollegeAdminDashboard() {
                           <td className="px-4 py-3.5 text-center">
                             <span
                               className={`font-bold px-2 py-0.5 rounded-md ${
-                                shortageCount > 0 ? "text-[#D96F79] bg-red-50" : "text-[#777080] bg-gray-50"
+                                shortageCount > 0 ? "text-[#D96F79] bg-red-50" : "text-[#72796B] bg-gray-50"
                               }`}
                             >
                               {shortageCount}
@@ -767,11 +767,11 @@ export default function CollegeAdminDashboard() {
 
         {/* ================= TAB 2: HIERARCHY & STRUCTURE ================= */}
         {activeTab === "institution" && (
-          <div className="space-y-6">
-            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#EAE2EA] shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-6 animate-acad-tab">
+            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#E7EAE0] shadow-xs acad-card-hover flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div>
-                <h2 className="text-xl font-bold text-[#29232F]">Academic Hierarchy &amp; Structure</h2>
-                <p className="text-xs text-[#777080] mt-1">
+                <h2 className="text-xl font-bold text-[#111310]">Academic Hierarchy &amp; Structure</h2>
+                <p className="text-xs text-[#72796B] mt-1">
                   Configure Departments &rarr; Programs (B.E. 4-yr / M.E. 2-yr) &rarr; Batches (FE/SE/TE/BE) &rarr; Sections &rarr; Lab Groups.
                 </p>
               </div>
@@ -779,7 +779,7 @@ export default function CollegeAdminDashboard() {
                 <button
                   type="button"
                   onClick={() => setShowAddDept(true)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#7150B5] hover:bg-[#55368F] text-white rounded-xl text-xs font-bold shadow-xs transition"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#111310] hover:bg-[#0E1B13] text-white rounded-xl text-xs font-bold shadow-xs transition"
                 >
                   <Plus className="w-3.5 h-3.5" /> Add Department
                 </button>
@@ -787,7 +787,7 @@ export default function CollegeAdminDashboard() {
                   type="button"
                   onClick={() => setShowAddProgram(true)}
                   disabled={departments.length === 0}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#F0E5F7] hover:bg-[#EAE2EA] text-[#55368F] rounded-xl text-xs font-bold transition disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#EDF9B8] hover:bg-[#E7EAE0] text-[#0E1B13] rounded-xl text-xs font-bold transition disabled:opacity-50"
                 >
                   <Plus className="w-3.5 h-3.5" /> Add Program (B.E./M.E.)
                 </button>
@@ -795,25 +795,25 @@ export default function CollegeAdminDashboard() {
                   type="button"
                   onClick={() => setShowAddBatch(true)}
                   disabled={programs.length === 0}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#FFF9F7] border border-[#EAE2EA] hover:bg-[#F0E5F7]/40 text-[#29232F] rounded-xl text-xs font-bold transition disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#F5F6F1] border border-[#E7EAE0] hover:bg-[#EDF9B8]/40 text-[#111310] rounded-xl text-xs font-bold transition disabled:opacity-50"
                 >
-                  <Plus className="w-3.5 h-3.5 text-[#7150B5]" /> Add Batch
+                  <Plus className="w-3.5 h-3.5 text-[#111310]" /> Add Batch
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowAddSection(true)}
                   disabled={batches.length === 0}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#FFF9F7] border border-[#EAE2EA] hover:bg-[#F0E5F7]/40 text-[#29232F] rounded-xl text-xs font-bold transition disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#F5F6F1] border border-[#E7EAE0] hover:bg-[#EDF9B8]/40 text-[#111310] rounded-xl text-xs font-bold transition disabled:opacity-50"
                 >
-                  <Plus className="w-3.5 h-3.5 text-[#7150B5]" /> Add Section
+                  <Plus className="w-3.5 h-3.5 text-[#111310]" /> Add Section
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowAddLabGroup(true)}
                   disabled={sections.length === 0}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#FFF9F7] border border-[#EAE2EA] hover:bg-[#F0E5F7]/40 text-[#29232F] rounded-xl text-xs font-bold transition disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#F5F6F1] border border-[#E7EAE0] hover:bg-[#EDF9B8]/40 text-[#111310] rounded-xl text-xs font-bold transition disabled:opacity-50"
                 >
-                  <Plus className="w-3.5 h-3.5 text-[#7150B5]" /> Add Lab Group
+                  <Plus className="w-3.5 h-3.5 text-[#111310]" /> Add Lab Group
                 </button>
               </div>
             </div>
@@ -830,15 +830,15 @@ export default function CollegeAdminDashboard() {
                 return (
                   <div
                     key={dept.id}
-                    className="bg-white rounded-2xl p-6 border border-[#EAE2EA] shadow-xs flex flex-col justify-between hover:border-[#7150B5]/40 transition"
+                    className="bg-white rounded-2xl p-6 border border-[#E7EAE0] shadow-xs flex flex-col justify-between hover:border-[#111310]/40 transition"
                   >
                     <div>
                       <div className="flex items-center justify-between mb-3">
                         <div className="flex items-center gap-2">
-                          <span className="font-mono text-xs font-bold text-[#7150B5] bg-[#F0E5F7] px-2.5 py-0.5 rounded-md">
+                          <span className="font-mono text-xs font-bold text-[#111310] bg-[#EDF9B8] px-2.5 py-0.5 rounded-md">
                             {dept.code}
                           </span>
-                          <h3 className="font-bold text-base text-[#29232F]">{dept.name}</h3>
+                          <h3 className="font-bold text-base text-[#111310]">{dept.name}</h3>
                         </div>
                         <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                           Active Node
@@ -846,12 +846,12 @@ export default function CollegeAdminDashboard() {
                       </div>
 
                       <div className="mt-4 space-y-3">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#777080] block">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#72796B] block">
                           Degree Programs ({deptPrograms.length})
                         </span>
                         {deptPrograms.length === 0 ? (
-                          <div className="p-3 rounded-xl bg-[#FFF9F7] border border-dashed border-[#EAE2EA] flex items-center justify-between">
-                            <p className="text-xs text-[#777080] italic">No B.E. / M.E. programs configured yet</p>
+                          <div className="p-3 rounded-xl bg-[#F5F6F1] border border-dashed border-[#E7EAE0] flex items-center justify-between">
+                            <p className="text-xs text-[#72796B] italic">No B.E. / M.E. programs configured yet</p>
                             <button
                               type="button"
                               onClick={() => {
@@ -863,7 +863,7 @@ export default function CollegeAdminDashboard() {
                                 });
                                 setShowAddProgram(true);
                               }}
-                              className="text-xs font-bold text-[#7150B5] hover:underline"
+                              className="text-xs font-bold text-[#111310] hover:underline"
                             >
                               + Add Program
                             </button>
@@ -879,20 +879,20 @@ export default function CollegeAdminDashboard() {
                               return (
                                 <div
                                   key={prog.id}
-                                  className="p-3.5 rounded-xl bg-[#FFF9F7] border border-[#EAE2EA] space-y-2.5"
+                                  className="p-3.5 rounded-xl bg-[#F5F6F1] border border-[#E7EAE0] space-y-2.5"
                                 >
                                   <div className="flex items-center justify-between gap-2">
                                     <div className="flex items-center gap-2">
-                                      <span className="text-[10px] uppercase font-bold text-[#55368F] bg-[#F0E5F7] px-2 py-0.5 rounded">
+                                      <span className="text-[10px] uppercase font-bold text-[#0E1B13] bg-[#EDF9B8] px-2 py-0.5 rounded">
                                         {prog.level} ({expectedBatches} Yrs)
                                       </span>
-                                      <span className="text-xs font-bold text-[#29232F]">{prog.name}</span>
+                                      <span className="text-xs font-bold text-[#111310]">{prog.name}</span>
                                     </div>
                                     {progBatches.length < expectedBatches && (
                                       <button
                                         type="button"
                                         onClick={() => handleGenerateAllBatchesForProgram(prog)}
-                                        className="text-[11px] font-bold text-[#7150B5] hover:text-[#55368F] bg-white px-2 py-0.5 rounded-lg border border-[#EAE2EA] transition"
+                                        className="text-[11px] font-bold text-[#111310] hover:text-[#0E1B13] bg-white px-2 py-0.5 rounded-lg border border-[#E7EAE0] transition"
                                         title={`Create all ${expectedBatches} active year batches`}
                                       >
                                         + Generate {expectedBatches} Yrs
@@ -901,7 +901,7 @@ export default function CollegeAdminDashboard() {
                                   </div>
 
                                   {progBatches.length === 0 ? (
-                                    <p className="text-[11px] text-[#777080] italic">No student batches created yet.</p>
+                                    <p className="text-[11px] text-[#72796B] italic">No student batches created yet.</p>
                                   ) : (
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                       {progBatches.map((batch) => {
@@ -911,10 +911,10 @@ export default function CollegeAdminDashboard() {
                                         return (
                                           <div
                                             key={batch.id}
-                                            className="p-2.5 rounded-lg bg-white border border-[#EAE2EA] text-xs"
+                                            className="p-2.5 rounded-lg bg-white border border-[#E7EAE0] text-xs"
                                           >
                                             <div className="flex items-center justify-between mb-1">
-                                              <span className="font-bold text-[#29232F] font-mono">
+                                              <span className="font-bold text-[#111310] font-mono">
                                                 {batch.start_year}–{batch.end_year}
                                               </span>
                                               <button
@@ -923,13 +923,13 @@ export default function CollegeAdminDashboard() {
                                                   setSectionForm({ batch_id: String(batch.id), name: "A" });
                                                   setShowAddSection(true);
                                                 }}
-                                                className="text-[10px] font-bold text-[#7150B5] hover:underline"
+                                                className="text-[10px] font-bold text-[#111310] hover:underline"
                                               >
                                                 + Sec
                                               </button>
                                             </div>
                                             {batchSections.length === 0 ? (
-                                              <span className="text-[10px] text-[#777080] italic">No sections</span>
+                                              <span className="text-[10px] text-[#72796B] italic">No sections</span>
                                             ) : (
                                               <div className="flex flex-wrap gap-1">
                                                 {batchSections.map((sec) => {
@@ -939,7 +939,7 @@ export default function CollegeAdminDashboard() {
                                                   return (
                                                     <span
                                                       key={sec.id}
-                                                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#F0E5F7]/70 text-[#55368F] text-[10px] font-semibold"
+                                                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#EDF9B8]/70 text-[#0E1B13] text-[10px] font-semibold"
                                                       title={
                                                         secLGs.length > 0
                                                           ? `Lab Groups: ${secLGs.map((l) => l.name).join(", ")}`
@@ -948,7 +948,7 @@ export default function CollegeAdminDashboard() {
                                                     >
                                                       Sec {sec.name}
                                                       {secLGs.length > 0 && (
-                                                        <span className="text-[9px] text-[#777080]">
+                                                        <span className="text-[9px] text-[#72796B]">
                                                           ({secLGs.map((l) => l.name).join(",")})
                                                         </span>
                                                       )}
@@ -970,10 +970,10 @@ export default function CollegeAdminDashboard() {
                       </div>
                     </div>
 
-                    <div className="mt-4 pt-3 border-t border-[#EAE2EA] flex items-center justify-between text-[11px] text-[#777080]">
-                      <span>Batches: <strong className="text-[#29232F]">{deptBatches.length}</strong></span>
-                      <span>Sections: <strong className="text-[#29232F]">{deptSections.length}</strong></span>
-                      <span>Faculty: <strong className="text-[#29232F]">{facultyList.filter((f) => Number(f.department_id) === Number(dept.id)).length}</strong></span>
+                    <div className="mt-4 pt-3 border-t border-[#E7EAE0] flex items-center justify-between text-[11px] text-[#72796B]">
+                      <span>Batches: <strong className="text-[#111310]">{deptBatches.length}</strong></span>
+                      <span>Sections: <strong className="text-[#111310]">{deptSections.length}</strong></span>
+                      <span>Faculty: <strong className="text-[#111310]">{facultyList.filter((f) => Number(f.department_id) === Number(dept.id)).length}</strong></span>
                     </div>
                   </div>
                 );
@@ -984,82 +984,82 @@ export default function CollegeAdminDashboard() {
 
         {/* ================= TAB 3: ACADEMIC TERMS ================= */}
         {activeTab === "terms" && (
-          <div className="space-y-6">
-            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#EAE2EA] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-6 animate-acad-tab">
+            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#E7EAE0] shadow-xs acad-card-hover flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h2 className="text-xl font-bold text-[#29232F]">Academic Terms &amp; Semesters</h2>
-                <p className="text-xs text-[#777080] mt-1">
+                <h2 className="text-xl font-bold text-[#111310]">Academic Terms &amp; Semesters</h2>
+                <p className="text-xs text-[#72796B] mt-1">
                   Configure academic sessions, statutory term dates, and active semester flags.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowAddTerm(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#7150B5] hover:bg-[#55368F] text-white rounded-xl text-xs font-bold shadow-xs transition"
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#111310] hover:bg-[#0E1B13] text-white rounded-xl text-xs font-bold shadow-xs transition"
               >
                 <Plus className="w-4 h-4" /> Add Academic Term
               </button>
             </div>
 
             {/* Terms Table */}
-            <div className="bg-white rounded-2xl border border-[#EAE2EA] shadow-xs overflow-hidden">
-              <div className="p-5 border-b border-[#EAE2EA] flex items-center justify-between">
-                <h3 className="font-bold text-sm text-[#29232F]">Registered Academic Terms</h3>
-                <span className="text-xs text-[#777080] font-medium">Only one term can be active at a time</span>
+            <div className="bg-white rounded-2xl border border-[#E7EAE0] shadow-xs acad-card-hover overflow-hidden">
+              <div className="p-5 border-b border-[#E7EAE0] flex items-center justify-between">
+                <h3 className="font-bold text-sm text-[#111310]">Registered Academic Terms</h3>
+                <span className="text-xs text-[#72796B] font-medium">Only one term can be active at a time</span>
               </div>
 
               <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-[#EAE2EA] text-xs">
-                  <thead className="bg-[#FFF9F7]">
+                <table className="min-w-full divide-y divide-[#E7EAE0] text-xs">
+                  <thead className="bg-[#F5F6F1]">
                     <tr>
-                      <th className="px-5 py-3 text-left font-bold text-[#777080] uppercase tracking-wider">
+                      <th className="px-5 py-3 text-left font-bold text-[#72796B] uppercase tracking-wider">
                         Academic Year
                       </th>
-                      <th className="px-4 py-3 text-center font-bold text-[#777080] uppercase tracking-wider">
+                      <th className="px-4 py-3 text-center font-bold text-[#72796B] uppercase tracking-wider">
                         Term Type
                       </th>
-                      <th className="px-4 py-3 text-left font-bold text-[#777080] uppercase tracking-wider">
+                      <th className="px-4 py-3 text-left font-bold text-[#72796B] uppercase tracking-wider">
                         Start Date
                       </th>
-                      <th className="px-4 py-3 text-left font-bold text-[#777080] uppercase tracking-wider">
+                      <th className="px-4 py-3 text-left font-bold text-[#72796B] uppercase tracking-wider">
                         End Date
                       </th>
-                      <th className="px-4 py-3 text-center font-bold text-[#777080] uppercase tracking-wider">
+                      <th className="px-4 py-3 text-center font-bold text-[#72796B] uppercase tracking-wider">
                         Status
                       </th>
-                      <th className="px-5 py-3 text-right font-bold text-[#777080] uppercase tracking-wider">
+                      <th className="px-5 py-3 text-right font-bold text-[#72796B] uppercase tracking-wider">
                         Action
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EAE2EA]/70 bg-white">
+                  <tbody className="divide-y divide-[#E7EAE0]/70 bg-white">
                     {terms.map((t) => (
-                      <tr key={t.id} className="hover:bg-[#FFF9F7]/70 transition-colors">
-                        <td className="px-5 py-3.5 font-bold text-[#29232F]">{t.academic_year}</td>
-                        <td className="px-4 py-3.5 text-center font-semibold capitalize text-[#7150B5]">
+                      <tr key={t.id} className="hover:bg-[#F5F6F1]/70 transition-colors">
+                        <td className="px-5 py-3.5 font-bold text-[#111310]">{t.academic_year}</td>
+                        <td className="px-4 py-3.5 text-center font-semibold capitalize text-[#111310]">
                           {t.term_type} Semester
                         </td>
-                        <td className="px-4 py-3.5 text-[#777080] font-medium">
+                        <td className="px-4 py-3.5 text-[#72796B] font-medium">
                           {t.start_date ? new Date(t.start_date).toLocaleDateString() : "-"}
                         </td>
-                        <td className="px-4 py-3.5 text-[#777080] font-medium">
+                        <td className="px-4 py-3.5 text-[#72796B] font-medium">
                           {t.end_date ? new Date(t.end_date).toLocaleDateString() : "-"}
                         </td>
                         <td className="px-4 py-3.5 text-center">
                           {t.is_current ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F3DDD0] text-[#29232F]">
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#7150B5] animate-pulse"></span>
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F0F2EA] text-[#111310]">
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#111310] animate-pulse"></span>
                               Active Term
                             </span>
                           ) : (
-                            <span className="text-[11px] font-medium text-[#777080]">Concluded / Inactive</span>
+                            <span className="text-[11px] font-medium text-[#72796B]">Concluded / Inactive</span>
                           )}
                         </td>
                         <td className="px-5 py-3.5 text-right">
                           {!t.is_current && (
                             <button
                               onClick={() => handleSetCurrentTerm(t.id)}
-                              className="px-3 py-1 rounded-lg border border-[#EAE2EA] bg-white hover:bg-[#F0E5F7] text-[#7150B5] font-semibold text-xs transition"
+                              className="px-3 py-1 rounded-lg border border-[#E7EAE0] bg-white hover:bg-[#EDF9B8] text-[#111310] font-semibold text-xs transition"
                             >
                               Set as Current
                             </button>
@@ -1076,25 +1076,25 @@ export default function CollegeAdminDashboard() {
 
         {/* ================= TAB 4: THRESHOLD SETTINGS ================= */}
         {activeTab === "settings" && (
-          <div className="space-y-6 max-w-4xl">
-            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#EAE2EA] shadow-xs">
+          <div className="space-y-6 max-w-4xl animate-acad-tab">
+            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#E7EAE0] shadow-xs acad-card-hover">
               <div className="max-w-xl">
-                <span className="px-2.5 py-0.5 rounded-full bg-[#F0E5F7] text-[#55368F] font-semibold text-[11px] uppercase tracking-wider inline-block mb-2">
+                <span className="px-2.5 py-0.5 rounded-full bg-[#EDF9B8] text-[#0E1B13] font-semibold text-[11px] uppercase tracking-wider inline-block mb-2">
                   Institutional Policy Control
                 </span>
-                <h2 className="text-xl font-bold text-[#29232F]">Statutory Attendance Threshold</h2>
-                <p className="text-xs text-[#777080] mt-1 leading-relaxed">
+                <h2 className="text-xl font-bold text-[#111310]">Statutory Attendance Threshold</h2>
+                <p className="text-xs text-[#72796B] mt-1 leading-relaxed">
                   Defines the minimum attendance percentage required for a student to be eligible for end-semester university examinations. Changes take effect dynamically across all student and faculty views.
                 </p>
               </div>
 
               <form onSubmit={handleSaveSettings} className="mt-8 space-y-6">
-                <div className="p-6 rounded-2xl bg-[#FFF9F7] border border-[#EAE2EA]">
+                <div className="p-6 rounded-2xl bg-[#F5F6F1] border border-[#E7EAE0]">
                   <div className="flex items-center justify-between mb-4">
-                    <label htmlFor="thresholdInput" className="font-bold text-sm text-[#29232F]">
+                    <label htmlFor="thresholdInput" className="font-bold text-sm text-[#111310]">
                       Eligibility Threshold Percentage
                     </label>
-                    <span className="text-2xl font-extrabold text-[#7150B5] font-mono">{threshold}%</span>
+                    <span className="text-2xl font-extrabold text-[#111310] font-mono">{threshold}%</span>
                   </div>
 
                   <input
@@ -1105,10 +1105,10 @@ export default function CollegeAdminDashboard() {
                     step="5"
                     value={threshold}
                     onChange={(e) => setThreshold(e.target.value)}
-                    className="w-full accent-[#7150B5] cursor-pointer"
+                    className="w-full accent-[#111310] cursor-pointer"
                   />
 
-                  <div className="flex justify-between text-[11px] text-[#777080] font-semibold mt-2">
+                  <div className="flex justify-between text-[11px] text-[#72796B] font-semibold mt-2">
                     <span>50% (Permissive)</span>
                     <span>75% (UGC Standard)</span>
                     <span>85% (Strict)</span>
@@ -1116,11 +1116,11 @@ export default function CollegeAdminDashboard() {
                 </div>
 
                 {/* Real-time Dynamic Impact Preview */}
-                <div className="p-5 rounded-2xl bg-white border border-[#EAE2EA] shadow-2xs space-y-2">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#777080]">
+                <div className="p-5 rounded-2xl bg-white border border-[#E7EAE0] shadow-2xs space-y-2">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#72796B]">
                     Real-Time Impact Simulation
                   </h4>
-                  <p className="text-xs text-[#29232F]">
+                  <p className="text-xs text-[#111310]">
                     At <strong>{threshold}%</strong> threshold, approximately{" "}
                     <strong className="text-[#D96F79]">{totalShortage} students</strong> across {departments.length}{" "}
                     departments will be flagged with exam eligibility shortages.
@@ -1131,7 +1131,7 @@ export default function CollegeAdminDashboard() {
                   <button
                     type="submit"
                     disabled={savingSettings}
-                    className="px-6 py-2.5 bg-[#7150B5] hover:bg-[#55368F] disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-xs transition flex items-center gap-2"
+                    className="px-6 py-2.5 bg-[#111310] hover:bg-[#0E1B13] disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-xs transition flex items-center gap-2"
                   >
                     {savingSettings ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                     <span>Save &amp; Apply Threshold Policy</span>
@@ -1144,24 +1144,24 @@ export default function CollegeAdminDashboard() {
 
         {/* ================= TAB 5: CSV DATA IMPORT ================= */}
         {activeTab === "import" && (
-          <div className="space-y-6">
-            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#EAE2EA] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-6 animate-acad-tab">
+            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#E7EAE0] shadow-xs acad-card-hover flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h2 className="text-xl font-bold text-[#29232F]">College-Wide CSV Data Import</h2>
-                <p className="text-xs text-[#777080] mt-1">
+                <h2 className="text-xl font-bold text-[#111310]">College-Wide CSV Data Import</h2>
+                <p className="text-xs text-[#72796B] mt-1">
                   Bulk-import verified student rosters and faculty registrations across departments with automated column mapping.
                 </p>
               </div>
 
               {/* Entity Type Toggle */}
-              <div className="flex items-center gap-1.5 p-1 bg-[#FFF9F7] rounded-xl border border-[#EAE2EA]">
+              <div className="flex items-center gap-1.5 p-1 bg-[#F5F6F1] rounded-xl border border-[#E7EAE0]">
                 <button
                   type="button"
                   onClick={() => setImportType("student")}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
                     importType === "student"
-                      ? "bg-[#7150B5] text-white shadow-2xs"
-                      : "text-[#777080] hover:text-[#29232F]"
+                      ? "bg-[#111310] text-white shadow-2xs"
+                      : "text-[#72796B] hover:text-[#111310]"
                   }`}
                 >
                   Import Students
@@ -1171,8 +1171,8 @@ export default function CollegeAdminDashboard() {
                   onClick={() => setImportType("faculty")}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
                     importType === "faculty"
-                      ? "bg-[#7150B5] text-white shadow-2xs"
-                      : "text-[#777080] hover:text-[#29232F]"
+                      ? "bg-[#111310] text-white shadow-2xs"
+                      : "text-[#72796B] hover:text-[#111310]"
                   }`}
                 >
                   Import Faculty
@@ -1196,12 +1196,12 @@ export default function CollegeAdminDashboard() {
       {/* ================= ADD DEPARTMENT MODAL ================= */}
       {showAddDept && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#EAE2EA]">
-            <h3 className="text-base font-bold text-[#29232F] mb-1">Add Academic Department</h3>
-            <p className="text-xs text-[#777080] mb-4">Create a new organizational department node.</p>
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E7EAE0]">
+            <h3 className="text-base font-bold text-[#111310] mb-1">Add Academic Department</h3>
+            <p className="text-xs text-[#72796B] mb-4">Create a new organizational department node.</p>
             <form onSubmit={handleAddDept} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-[#777080] uppercase mb-1">
+                <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">
                   Department Name
                 </label>
                 <input
@@ -1210,11 +1210,11 @@ export default function CollegeAdminDashboard() {
                   value={deptForm.name}
                   onChange={(e) => setDeptForm({ ...deptForm, name: e.target.value })}
                   placeholder="e.g. Mechanical Engineering"
-                  className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5]"
+                  className="w-full px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs text-[#111310] outline-none focus:border-[#111310]"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-[#777080] uppercase mb-1">
+                <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">
                   Department Code
                 </label>
                 <input
@@ -1223,20 +1223,20 @@ export default function CollegeAdminDashboard() {
                   value={deptForm.code}
                   onChange={(e) => setDeptForm({ ...deptForm, code: e.target.value })}
                   placeholder="e.g. ME"
-                  className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] font-mono outline-none focus:border-[#7150B5]"
+                  className="w-full px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs text-[#111310] font-mono outline-none focus:border-[#111310]"
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowAddDept(false)}
-                  className="px-4 py-2 border border-[#EAE2EA] rounded-xl text-xs font-semibold text-[#777080] hover:bg-[#FFF9F7]"
+                  className="px-4 py-2 border border-[#E7EAE0] rounded-xl text-xs font-semibold text-[#72796B] hover:bg-[#F5F6F1]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-[#7150B5] hover:bg-[#55368F] text-white rounded-xl text-xs font-bold shadow-xs"
+                  className="px-4 py-2 bg-[#111310] hover:bg-[#0E1B13] text-white rounded-xl text-xs font-bold shadow-xs"
                 >
                   Create Department
                 </button>
@@ -1249,12 +1249,12 @@ export default function CollegeAdminDashboard() {
       {/* ================= ADD TERM MODAL ================= */}
       {showAddTerm && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#EAE2EA]">
-            <h3 className="text-base font-bold text-[#29232F] mb-1">Add Academic Term</h3>
-            <p className="text-xs text-[#777080] mb-4">Define a new academic year and semester timeline.</p>
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E7EAE0]">
+            <h3 className="text-base font-bold text-[#111310] mb-1">Add Academic Term</h3>
+            <p className="text-xs text-[#72796B] mb-4">Define a new academic year and semester timeline.</p>
             <form onSubmit={handleAddTerm} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-[#777080] uppercase mb-1">
+                <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">
                   Academic Year
                 </label>
                 <input
@@ -1263,17 +1263,17 @@ export default function CollegeAdminDashboard() {
                   value={termForm.academic_year}
                   onChange={(e) => setTermForm({ ...termForm, academic_year: e.target.value })}
                   placeholder="e.g. 2026-2027"
-                  className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5]"
+                  className="w-full px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs text-[#111310] outline-none focus:border-[#111310]"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-[#777080] uppercase mb-1">
+                <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">
                   Term Type
                 </label>
                 <select
                   value={termForm.term_type}
                   onChange={(e) => setTermForm({ ...termForm, term_type: e.target.value as any })}
-                  className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5] bg-white"
+                  className="w-full px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs text-[#111310] outline-none focus:border-[#111310] bg-white"
                 >
                   <option value="even">Even Semester</option>
                   <option value="odd">Odd Semester</option>
@@ -1281,7 +1281,7 @@ export default function CollegeAdminDashboard() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-[#777080] uppercase mb-1">
+                  <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">
                     Start Date
                   </label>
                   <input
@@ -1289,11 +1289,11 @@ export default function CollegeAdminDashboard() {
                     required
                     value={termForm.start_date}
                     onChange={(e) => setTermForm({ ...termForm, start_date: e.target.value })}
-                    className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5]"
+                    className="w-full px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs text-[#111310] outline-none focus:border-[#111310]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#777080] uppercase mb-1">
+                  <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">
                     End Date
                   </label>
                   <input
@@ -1301,7 +1301,7 @@ export default function CollegeAdminDashboard() {
                     required
                     value={termForm.end_date}
                     onChange={(e) => setTermForm({ ...termForm, end_date: e.target.value })}
-                    className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5]"
+                    className="w-full px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs text-[#111310] outline-none focus:border-[#111310]"
                   />
                 </div>
               </div>
@@ -1309,13 +1309,13 @@ export default function CollegeAdminDashboard() {
                 <button
                   type="button"
                   onClick={() => setShowAddTerm(false)}
-                  className="px-4 py-2 border border-[#EAE2EA] rounded-xl text-xs font-semibold text-[#777080] hover:bg-[#FFF9F7]"
+                  className="px-4 py-2 border border-[#E7EAE0] rounded-xl text-xs font-semibold text-[#72796B] hover:bg-[#F5F6F1]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-[#7150B5] hover:bg-[#55368F] text-white rounded-xl text-xs font-bold shadow-xs"
+                  className="px-4 py-2 bg-[#111310] hover:bg-[#0E1B13] text-white rounded-xl text-xs font-bold shadow-xs"
                 >
                   Add Term
                 </button>
@@ -1328,12 +1328,12 @@ export default function CollegeAdminDashboard() {
       {/* ================= ADD PROGRAM MODAL ================= */}
       {showAddProgram && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#EAE2EA]">
-            <h3 className="text-base font-bold text-[#29232F] mb-1">Add Degree Program</h3>
-            <p className="text-xs text-[#777080] mb-4">Add a B.E. (4-year) or M.E. (2-year) course to a department.</p>
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E7EAE0]">
+            <h3 className="text-base font-bold text-[#111310] mb-1">Add Degree Program</h3>
+            <p className="text-xs text-[#72796B] mb-4">Add a B.E. (4-year) or M.E. (2-year) course to a department.</p>
             <form onSubmit={handleAddProgram} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-[#777080] uppercase mb-1">Department</label>
+                <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">Department</label>
                 <select
                   required
                   value={programForm.department_id}
@@ -1345,7 +1345,7 @@ export default function CollegeAdminDashboard() {
                       name: dept ? dept.name : programForm.name,
                     });
                   }}
-                  className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] bg-white outline-none focus:border-[#7150B5]"
+                  className="w-full px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs text-[#111310] bg-white outline-none focus:border-[#111310]"
                 >
                   {departments.map((d) => (
                     <option key={d.id} value={d.id}>
@@ -1356,7 +1356,7 @@ export default function CollegeAdminDashboard() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-[#777080] uppercase mb-1">Level</label>
+                  <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">Level</label>
                   <select
                     value={programForm.level}
                     onChange={(e) => {
@@ -1367,14 +1367,14 @@ export default function CollegeAdminDashboard() {
                         duration_years: lvl === "M.E." ? "2" : "4",
                       });
                     }}
-                    className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] bg-white outline-none focus:border-[#7150B5]"
+                    className="w-full px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs text-[#111310] bg-white outline-none focus:border-[#111310]"
                   >
                     <option value="B.E.">B.E. (4 Years)</option>
                     <option value="M.E.">M.E. (2 Years)</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#777080] uppercase mb-1">Duration (Years)</label>
+                  <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">Duration (Years)</label>
                   <input
                     type="number"
                     min="1"
@@ -1382,32 +1382,32 @@ export default function CollegeAdminDashboard() {
                     required
                     value={programForm.duration_years}
                     onChange={(e) => setProgramForm({ ...programForm, duration_years: e.target.value })}
-                    className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5]"
+                    className="w-full px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs text-[#111310] outline-none focus:border-[#111310]"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-bold text-[#777080] uppercase mb-1">Program Name</label>
+                <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">Program Name</label>
                 <input
                   type="text"
                   required
                   value={programForm.name}
                   onChange={(e) => setProgramForm({ ...programForm, name: e.target.value })}
                   placeholder="e.g. Computer Engineering"
-                  className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5]"
+                  className="w-full px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs text-[#111310] outline-none focus:border-[#111310]"
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowAddProgram(false)}
-                  className="px-4 py-2 border border-[#EAE2EA] rounded-xl text-xs font-semibold text-[#777080] hover:bg-[#FFF9F7]"
+                  className="px-4 py-2 border border-[#E7EAE0] rounded-xl text-xs font-semibold text-[#72796B] hover:bg-[#F5F6F1]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-[#7150B5] hover:bg-[#55368F] text-white rounded-xl text-xs font-bold shadow-xs"
+                  className="px-4 py-2 bg-[#111310] hover:bg-[#0E1B13] text-white rounded-xl text-xs font-bold shadow-xs"
                 >
                   Create Program
                 </button>
@@ -1420,12 +1420,12 @@ export default function CollegeAdminDashboard() {
       {/* ================= ADD BATCH MODAL ================= */}
       {showAddBatch && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#EAE2EA]">
-            <h3 className="text-base font-bold text-[#29232F] mb-1">Add Student Batch</h3>
-            <p className="text-xs text-[#777080] mb-4">Create an admission cohort (e.g. 2024–2028 for B.E. or 2025–2027 for M.E.).</p>
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E7EAE0]">
+            <h3 className="text-base font-bold text-[#111310] mb-1">Add Student Batch</h3>
+            <p className="text-xs text-[#72796B] mb-4">Create an admission cohort (e.g. 2024–2028 for B.E. or 2025–2027 for M.E.).</p>
             <form onSubmit={handleAddBatch} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-[#777080] uppercase mb-1">Program</label>
+                <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">Program</label>
                 <select
                   required
                   value={batchForm.program_id}
@@ -1439,7 +1439,7 @@ export default function CollegeAdminDashboard() {
                       end_year: String(sy + dur),
                     });
                   }}
-                  className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] bg-white outline-none focus:border-[#7150B5]"
+                  className="w-full px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs text-[#111310] bg-white outline-none focus:border-[#111310]"
                 >
                   {programs.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -1450,7 +1450,7 @@ export default function CollegeAdminDashboard() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-[#777080] uppercase mb-1">Start Year</label>
+                  <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">Start Year</label>
                   <input
                     type="number"
                     min="2000"
@@ -1467,11 +1467,11 @@ export default function CollegeAdminDashboard() {
                         end_year: sy ? String(sy + dur) : batchForm.end_year,
                       });
                     }}
-                    className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5]"
+                    className="w-full px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs text-[#111310] outline-none focus:border-[#111310]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#777080] uppercase mb-1">End Year</label>
+                  <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">End Year</label>
                   <input
                     type="number"
                     min="2001"
@@ -1479,7 +1479,7 @@ export default function CollegeAdminDashboard() {
                     required
                     value={batchForm.end_year}
                     onChange={(e) => setBatchForm({ ...batchForm, end_year: e.target.value })}
-                    className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5]"
+                    className="w-full px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs text-[#111310] outline-none focus:border-[#111310]"
                   />
                 </div>
               </div>
@@ -1487,13 +1487,13 @@ export default function CollegeAdminDashboard() {
                 <button
                   type="button"
                   onClick={() => setShowAddBatch(false)}
-                  className="px-4 py-2 border border-[#EAE2EA] rounded-xl text-xs font-semibold text-[#777080] hover:bg-[#FFF9F7]"
+                  className="px-4 py-2 border border-[#E7EAE0] rounded-xl text-xs font-semibold text-[#72796B] hover:bg-[#F5F6F1]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-[#7150B5] hover:bg-[#55368F] text-white rounded-xl text-xs font-bold shadow-xs"
+                  className="px-4 py-2 bg-[#111310] hover:bg-[#0E1B13] text-white rounded-xl text-xs font-bold shadow-xs"
                 >
                   Create Batch
                 </button>
@@ -1506,17 +1506,17 @@ export default function CollegeAdminDashboard() {
       {/* ================= ADD SECTION MODAL ================= */}
       {showAddSection && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#EAE2EA]">
-            <h3 className="text-base font-bold text-[#29232F] mb-1">Add Class Section</h3>
-            <p className="text-xs text-[#777080] mb-4">Add a section (e.g. A, B) to a specific batch/year.</p>
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E7EAE0]">
+            <h3 className="text-base font-bold text-[#111310] mb-1">Add Class Section</h3>
+            <p className="text-xs text-[#72796B] mb-4">Add a section (e.g. A, B) to a specific batch/year.</p>
             <form onSubmit={handleAddSection} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-[#777080] uppercase mb-1">Batch</label>
+                <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">Batch</label>
                 <select
                   required
                   value={sectionForm.batch_id}
                   onChange={(e) => setSectionForm({ ...sectionForm, batch_id: e.target.value })}
-                  className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] bg-white outline-none focus:border-[#7150B5]"
+                  className="w-full px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs text-[#111310] bg-white outline-none focus:border-[#111310]"
                 >
                   {batches.map((b) => (
                     <option key={b.id} value={b.id}>
@@ -1526,7 +1526,7 @@ export default function CollegeAdminDashboard() {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-bold text-[#777080] uppercase mb-1">Section Name</label>
+                <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">Section Name</label>
                 <input
                   type="text"
                   required
@@ -1534,20 +1534,20 @@ export default function CollegeAdminDashboard() {
                   value={sectionForm.name}
                   onChange={(e) => setSectionForm({ ...sectionForm, name: e.target.value })}
                   placeholder="e.g. A"
-                  className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5]"
+                  className="w-full px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs text-[#111310] outline-none focus:border-[#111310]"
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowAddSection(false)}
-                  className="px-4 py-2 border border-[#EAE2EA] rounded-xl text-xs font-semibold text-[#777080] hover:bg-[#FFF9F7]"
+                  className="px-4 py-2 border border-[#E7EAE0] rounded-xl text-xs font-semibold text-[#72796B] hover:bg-[#F5F6F1]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-[#7150B5] hover:bg-[#55368F] text-white rounded-xl text-xs font-bold shadow-xs"
+                  className="px-4 py-2 bg-[#111310] hover:bg-[#0E1B13] text-white rounded-xl text-xs font-bold shadow-xs"
                 >
                   Create Section
                 </button>
@@ -1560,17 +1560,17 @@ export default function CollegeAdminDashboard() {
       {/* ================= ADD LAB GROUP MODAL ================= */}
       {showAddLabGroup && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#EAE2EA]">
-            <h3 className="text-base font-bold text-[#29232F] mb-1">Add Lab Group</h3>
-            <p className="text-xs text-[#777080] mb-4">Create a practical batch/lab group (e.g. A1, A2, A, B) within a section.</p>
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E7EAE0]">
+            <h3 className="text-base font-bold text-[#111310] mb-1">Add Lab Group</h3>
+            <p className="text-xs text-[#72796B] mb-4">Create a practical batch/lab group (e.g. A1, A2, A, B) within a section.</p>
             <form onSubmit={handleAddLabGroup} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-[#777080] uppercase mb-1">Section</label>
+                <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">Section</label>
                 <select
                   required
                   value={labGroupForm.section_id}
                   onChange={(e) => setLabGroupForm({ ...labGroupForm, section_id: e.target.value })}
-                  className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] bg-white outline-none focus:border-[#7150B5]"
+                  className="w-full px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs text-[#111310] bg-white outline-none focus:border-[#111310]"
                 >
                   {sections.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -1580,7 +1580,7 @@ export default function CollegeAdminDashboard() {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-bold text-[#777080] uppercase mb-1">Lab Group Name</label>
+                <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">Lab Group Name</label>
                 <input
                   type="text"
                   required
@@ -1588,20 +1588,20 @@ export default function CollegeAdminDashboard() {
                   value={labGroupForm.name}
                   onChange={(e) => setLabGroupForm({ ...labGroupForm, name: e.target.value })}
                   placeholder="e.g. A1"
-                  className="w-full px-3 py-2 border border-[#EAE2EA] rounded-xl text-xs text-[#29232F] outline-none focus:border-[#7150B5]"
+                  className="w-full px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs text-[#111310] outline-none focus:border-[#111310]"
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowAddLabGroup(false)}
-                  className="px-4 py-2 border border-[#EAE2EA] rounded-xl text-xs font-semibold text-[#777080] hover:bg-[#FFF9F7]"
+                  className="px-4 py-2 border border-[#E7EAE0] rounded-xl text-xs font-semibold text-[#72796B] hover:bg-[#F5F6F1]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-[#7150B5] hover:bg-[#55368F] text-white rounded-xl text-xs font-bold shadow-xs"
+                  className="px-4 py-2 bg-[#111310] hover:bg-[#0E1B13] text-white rounded-xl text-xs font-bold shadow-xs"
                 >
                   Create Lab Group
                 </button>

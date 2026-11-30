@@ -3,6 +3,7 @@ import '../../core/models/acadtrack_models.dart';
 import '../../core/services/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/reference_widgets.dart';
+import '../../core/widgets/timetable_views.dart';
 import 'student_subject_detail_screen.dart';
 import 'student_insights_screen.dart';
 
@@ -65,116 +66,44 @@ class _StudentShellState extends State<StudentShell> {
     return 'Good evening,';
   }
 
-  void _openQuickActions() {
-    final r = _report;
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: AcadColors.cardLight,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Quick Actions',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 14),
-            if (r != null && r.subjects.isNotEmpty)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const CircleIconBtn(
-                  icon: Icons.calculate_outlined,
-                  fillColor: AcadColors.lime,
-                  iconColor: AcadColors.obsidian,
-                ),
-                title: const Text('What-If Attendance Simulator',
-                    style: TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: const Text(
-                    'Project attendance if you attend or miss upcoming classes'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => StudentSubjectDetailScreen(
-                        subject: r.subjects.first,
-                        slots: _slots,
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const CircleIconBtn(icon: Icons.refresh_rounded),
-              title: const Text('Refresh Academic Data',
-                  style: TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: const Text('Sync live attendance & marks from API'),
-              onTap: () {
-                Navigator.pop(ctx);
-                _loadData();
-              },
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const CircleIconBtn(icon: Icons.logout_rounded),
-              title: const Text('Sign Out',
-                  style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: AcadColors.dangerText)),
-              subtitle: Text(widget.api.user?.email ?? ''),
-              onTap: () {
-                Navigator.pop(ctx);
-                widget.api.logout();
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final isDarkTab = _tabIndex == 2;
-    return Scaffold(
-      backgroundColor:
-          isDarkTab ? AcadColors.darkCanvas : AcadColors.canvasLight,
-      extendBody: true,
-      body: _loading
-          ? const Center(
-              child: CircularProgressIndicator(color: AcadColors.obsidian),
-            )
-          : _error != null
-              ? _ErrorView(message: _error!, onRetry: _loadData)
-              : IndexedStack(
-                  index: _tabIndex,
-                  children: [
-                    _buildTodayTab(),
-                    _buildScheduleTab(),
-                    StudentInsightsScreen(
-                      report: _report!,
-                      term: _term,
-                      onBack: () => setState(() => _tabIndex = 0),
-                    ),
-                    _buildProfileTab(),
-                  ],
-                ),
-      bottomNavigationBar: FloatingPillNavBar(
-        currentIndex: _tabIndex,
-        onSelectTab: (i) => setState(() => _tabIndex = i),
-        onCenterPlusTap: _openQuickActions,
-        tabs: const [
-          NavTabItem(label: 'Today', icon: Icons.home_filled),
-          NavTabItem(label: 'Schedule', icon: Icons.calendar_today_rounded),
-          NavTabItem(label: 'Insights', icon: Icons.bar_chart_rounded),
-          NavTabItem(label: 'Profile', icon: Icons.person_outline_rounded),
-        ],
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
+      color: AcadColors.bg(context),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        extendBody: true,
+        body: _loading
+            ? const Center(
+                child: CircularProgressIndicator(color: AcadColors.obsidian),
+              )
+            : _error != null
+                ? _ErrorView(message: _error!, onRetry: _loadData)
+                : AnimatedTabStack(
+                    index: _tabIndex,
+                    children: [
+                      _buildTodayTab(),
+                      _buildScheduleTab(),
+                      StudentInsightsScreen(
+                        report: _report!,
+                        term: _term,
+                        onBack: () => setState(() => _tabIndex = 0),
+                      ),
+                      _buildProfileTab(),
+                    ],
+                  ),
+        bottomNavigationBar: FloatingPillNavBar(
+          currentIndex: _tabIndex,
+          onSelectTab: (i) => setState(() => _tabIndex = i),
+          tabs: const [
+            NavTabItem(label: 'Today', icon: Icons.home_outlined),
+            NavTabItem(label: 'Schedule', icon: Icons.calendar_today_outlined),
+            NavTabItem(label: 'Insights', icon: Icons.auto_awesome_outlined),
+            NavTabItem(label: 'Profile', icon: Icons.assignment_outlined),
+          ],
+        ),
       ),
     );
   }
@@ -436,19 +365,6 @@ class _StudentShellState extends State<StudentShell> {
   }
 
   Widget _buildScheduleTab() {
-    final grouped = <int, List<TimetableSlot>>{};
-    for (final s in _slots) {
-      grouped.putIfAbsent(s.dayOfWeek, () => []).add(s);
-    }
-    const dayNames = {
-      1: 'Monday',
-      2: 'Tuesday',
-      3: 'Wednesday',
-      4: 'Thursday',
-      5: 'Friday',
-      6: 'Saturday',
-    };
-
     return SafeArea(
       bottom: false,
       child: ListView(
@@ -475,115 +391,21 @@ class _StudentShellState extends State<StudentShell> {
                   ),
                 ],
               ),
-              CircleIconBtn(icon: Icons.refresh_rounded, onTap: _loadData),
+              Row(
+                children: [
+                  const DarkModeToggleBtn(size: 40),
+                  const SizedBox(width: 8),
+                  CircleIconBtn(
+                      icon: Icons.refresh_rounded, size: 40, onTap: _loadData),
+                ],
+              ),
             ],
           ),
-          const SizedBox(height: 18),
-          if (grouped.isEmpty)
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: AcadColors.cardLight,
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: AcadColors.borderLight),
-              ),
-              child: const Text(
-                'No timetable slots published for your section yet.',
-                style: TextStyle(color: AcadColors.inkMuted),
-              ),
-            )
-          else
-            for (final day in [1, 2, 3, 4, 5, 6])
-              if (grouped[day]?.isNotEmpty ?? false) ...[
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8, top: 6),
-                  child: Text(
-                    dayNames[day]!,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: AcadColors.inkMuted,
-                    ),
-                  ),
-                ),
-                ...grouped[day]!.map((slot) => Container(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: AcadColors.cardLight,
-                        borderRadius: BorderRadius.circular(22),
-                        border: Border.all(color: AcadColors.borderLight),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 50,
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            decoration: BoxDecoration(
-                              color: AcadColors.obsidian,
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Column(
-                              children: [
-                                Text(
-                                  'P${slot.periodNo}',
-                                  style: const TextStyle(
-                                    color: AcadColors.lime,
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                                Text(
-                                  slot.startTime,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 10.5,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    PillBadge(
-                                      text: slot.subjectCode,
-                                      bgColor: AcadColors.limeSoft,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    if (slot.labGroupName != null)
-                                      PillBadge(
-                                        text: 'Lab ${slot.labGroupName}',
-                                        bgColor: AcadColors.cardSoft,
-                                      ),
-                                  ],
-                                ),
-                                const SizedBox(height: 5),
-                                Text(
-                                  slot.subjectName,
-                                  style: const TextStyle(
-                                    fontSize: 14.5,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                Text(
-                                  '${slot.facultyName} • Room ${slot.room} • ${slot.startTime}–${slot.endTime}',
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: AcadColors.inkMuted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    )),
-              ],
+          const SizedBox(height: 16),
+          StructuredTimetableView(
+            slots: _slots,
+            initialDayOfWeek: _selectedDate.weekday,
+          ),
         ],
       ),
     );
@@ -691,9 +513,9 @@ class _SubjectCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: AcadColors.cardLight,
+          color: AcadColors.card(context),
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: AcadColors.borderLight),
+          border: Border.all(color: AcadColors.border(context)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -702,13 +524,14 @@ class _SubjectCard extends StatelessWidget {
               children: [
                 PillBadge(
                   text: subject.subjectCode,
-                  bgColor: AcadColors.cardSoft,
+                  bgColor: AcadColors.cardMuted(context),
+                  textColor: AcadColors.textPrimary(context),
                 ),
                 const SizedBox(width: 6),
                 PillBadge(
                   text: subject.subjectType == 'lab' ? 'Lab' : 'Theory',
-                  bgColor: AcadColors.cardSoft,
-                  textColor: AcadColors.inkMuted,
+                  bgColor: AcadColors.cardMuted(context),
+                  textColor: AcadColors.textMuted(context),
                 ),
                 const Spacer(),
                 PillBadge(

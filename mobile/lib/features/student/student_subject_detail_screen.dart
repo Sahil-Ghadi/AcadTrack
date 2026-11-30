@@ -46,7 +46,7 @@ class _StudentSubjectDetailScreenState
     }
 
     return Scaffold(
-      backgroundColor: AcadColors.canvasLight,
+      backgroundColor: AcadColors.bg(context),
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -61,6 +61,8 @@ class _StudentSubjectDetailScreenState
                     onTap: () => Navigator.pop(context),
                   ),
                   const Spacer(),
+                  const DarkModeToggleBtn(),
+                  const SizedBox(width: 8),
                   CircleIconBtn(
                     icon: Icons.calculate_outlined,
                     onTap: () => _openSimulatorSheet(s),
@@ -214,73 +216,84 @@ class _StudentSubjectDetailScreenState
                   const Divider(height: 1, color: AcadColors.borderLight),
                   const SizedBox(height: 14),
 
-                  if (_detailTab == 0) ...[
-                    _BulletRow(
-                      dotColor: AcadColors.dotLime,
-                      title: 'Internal Test 1 (IT1)',
-                      trailing: s.it1 != null
-                          ? '${fmtMark(s.it1, s.maxItMarks)} pts'
-                          : 'Not entered',
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 240),
+                    switchInCurve: Curves.easeOutCubic,
+                    child: KeyedSubtree(
+                      key: ValueKey(_detailTab),
+                      child: Column(
+                        children: [
+                          if (_detailTab == 0) ...[
+                            _BulletRow(
+                              dotColor: AcadColors.dotLime,
+                              title: 'Internal Test 1 (IT1)',
+                              trailing: s.it1 != null
+                                  ? '${fmtMark(s.it1, s.maxItMarks)} pts'
+                                  : 'Not entered',
+                            ),
+                            _BulletRow(
+                              dotColor: AcadColors.dotTeal,
+                              title: 'Internal Test 2 (IT2)',
+                              trailing: s.it2 != null
+                                  ? '${fmtMark(s.it2, s.maxItMarks)} pts'
+                                  : 'Not entered',
+                            ),
+                            _BulletRow(
+                              dotColor: AcadColors.dotBlue,
+                              title: 'Internal Test 3 (IT3)',
+                              trailing: s.it3 != null
+                                  ? '${fmtMark(s.it3, s.maxItMarks)} pts'
+                                  : 'Not entered',
+                            ),
+                            _BulletRow(
+                              dotColor: AcadColors.dotAmber,
+                              title: 'Assignment Component',
+                              trailing: s.assignment != null
+                                  ? '${fmtMark(s.assignment, s.maxAssignmentMarks)} pts'
+                                  : 'Not entered',
+                            ),
+                          ] else if (_detailTab == 1) ...[
+                            if (subjectSlots.isEmpty)
+                              const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 16),
+                                child: Text(
+                                  'No recurring slots linked to this assignment.',
+                                  style: TextStyle(color: AcadColors.inkMuted),
+                                ),
+                              )
+                            else
+                              ...subjectSlots.map((slot) => _BulletRow(
+                                    dotColor: AcadColors.dotLime,
+                                    title:
+                                        '${slot.dayName} • Period ${slot.periodNo} (${slot.startTime}–${slot.endTime})',
+                                    trailing: 'Room ${slot.room}',
+                                  )),
+                          ] else ...[
+                            _BulletRow(
+                              dotColor: AcadColors.dotLime,
+                              title: 'Held Lectures Counted',
+                              trailing: '${s.totalLectures} classes',
+                            ),
+                            _BulletRow(
+                              dotColor: AcadColors.dotTeal,
+                              title: 'Classes Attended',
+                              trailing: '${s.presentCount} classes',
+                            ),
+                            _BulletRow(
+                              dotColor: AcadColors.dotRed,
+                              title: 'Classes Missed',
+                              trailing: '${s.missedLectures} classes',
+                            ),
+                            _BulletRow(
+                              dotColor: AcadColors.dotAmber,
+                              title: 'Required University Threshold',
+                              trailing: '${s.attendanceThreshold.toInt()}%',
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
-                    _BulletRow(
-                      dotColor: AcadColors.dotTeal,
-                      title: 'Internal Test 2 (IT2)',
-                      trailing: s.it2 != null
-                          ? '${fmtMark(s.it2, s.maxItMarks)} pts'
-                          : 'Not entered',
-                    ),
-                    _BulletRow(
-                      dotColor: AcadColors.dotBlue,
-                      title: 'Internal Test 3 (IT3)',
-                      trailing: s.it3 != null
-                          ? '${fmtMark(s.it3, s.maxItMarks)} pts'
-                          : 'Not entered',
-                    ),
-                    _BulletRow(
-                      dotColor: AcadColors.dotAmber,
-                      title: 'Assignment Component',
-                      trailing: s.assignment != null
-                          ? '${fmtMark(s.assignment, s.maxAssignmentMarks)} pts'
-                          : 'Not entered',
-                    ),
-                  ] else if (_detailTab == 1) ...[
-                    if (subjectSlots.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 16),
-                        child: Text(
-                          'No recurring slots linked to this assignment.',
-                          style: TextStyle(color: AcadColors.inkMuted),
-                        ),
-                      )
-                    else
-                      ...subjectSlots.map((slot) => _BulletRow(
-                            dotColor: AcadColors.dotLime,
-                            title:
-                                '${slot.dayName} • Period ${slot.periodNo} (${slot.startTime}–${slot.endTime})',
-                            trailing: 'Room ${slot.room}',
-                          )),
-                  ] else ...[
-                    _BulletRow(
-                      dotColor: AcadColors.dotLime,
-                      title: 'Held Lectures Counted',
-                      trailing: '${s.totalLectures} classes',
-                    ),
-                    _BulletRow(
-                      dotColor: AcadColors.dotTeal,
-                      title: 'Classes Attended',
-                      trailing: '${s.presentCount} classes',
-                    ),
-                    _BulletRow(
-                      dotColor: AcadColors.dotRed,
-                      title: 'Classes Missed',
-                      trailing: '${s.missedLectures} classes',
-                    ),
-                    _BulletRow(
-                      dotColor: AcadColors.dotAmber,
-                      title: 'Required University Threshold',
-                      trailing: '${s.attendanceThreshold.toInt()}%',
-                    ),
-                  ],
+                  ),
                 ],
               ),
             ),

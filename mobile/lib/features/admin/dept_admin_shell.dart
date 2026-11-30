@@ -4,6 +4,7 @@ import '../../core/models/acadtrack_models.dart';
 import '../../core/services/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/reference_widgets.dart';
+import '../../core/widgets/timetable_views.dart';
 
 class DeptAdminShell extends StatefulWidget {
   final ApiClient api;
@@ -65,77 +66,6 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
-  }
-
-  void _openQuickActions() {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: AcadColors.cardLight,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'HOD Quick Actions',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 12),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const CircleIconBtn(
-                icon: Icons.add_alarm_rounded,
-                fillColor: AcadColors.lime,
-                iconColor: AcadColors.obsidian,
-              ),
-              title: const Text('Add Timetable Slot',
-                  style: TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: const Text('Includes live 409 room & faculty clash check'),
-              onTap: () {
-                Navigator.pop(ctx);
-                _showAddSlotSheet();
-              },
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const CircleIconBtn(icon: Icons.book_outlined),
-              title: const Text('Create Subject',
-                  style: TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: const Text('Add theory, lab, or elective subject'),
-              onTap: () {
-                Navigator.pop(ctx);
-                _showAddSubjectSheet();
-              },
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const CircleIconBtn(icon: Icons.assignment_ind_outlined),
-              title: const Text('Assign Faculty to Subject',
-                  style: TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: const Text('Link faculty, subject, section & lab group'),
-              onTap: () {
-                Navigator.pop(ctx);
-                _showAddAssignmentSheet();
-              },
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const CircleIconBtn(icon: Icons.download_rounded),
-              title: const Text('Export Timetable CSV',
-                  style: TextStyle(fontWeight: FontWeight.w700)),
-              onTap: () {
-                Navigator.pop(ctx);
-                _exportCsv();
-              },
-            ),
-          ],
-        ),
-      ),
-    );
   }
 
   Future<void> _exportCsv() async {
@@ -563,35 +493,38 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = _tabIndex == 2;
-    return Scaffold(
-      backgroundColor: isDark ? AcadColors.darkCanvas : AcadColors.canvasLight,
-      extendBody: true,
-      body: _loading
-          ? const Center(
-              child: CircularProgressIndicator(color: AcadColors.obsidian),
-            )
-          : _error != null
-              ? Center(child: Text(_error!))
-              : IndexedStack(
-                  index: _tabIndex,
-                  children: [
-                    _buildTimetableTab(),
-                    _buildCurriculumTab(),
-                    _buildInsightsTab(),
-                    _buildToolsTab(),
-                  ],
-                ),
-      bottomNavigationBar: FloatingPillNavBar(
-        currentIndex: _tabIndex,
-        onSelectTab: (i) => setState(() => _tabIndex = i),
-        onCenterPlusTap: _openQuickActions,
-        tabs: const [
-          NavTabItem(label: 'Timetable', icon: Icons.calendar_view_week_rounded),
-          NavTabItem(label: 'Courses', icon: Icons.menu_book_rounded),
-          NavTabItem(label: 'Insights', icon: Icons.bar_chart_rounded),
-          NavTabItem(label: 'Tools', icon: Icons.tune_rounded),
-        ],
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
+      color: AcadColors.bg(context),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        extendBody: true,
+        body: _loading
+            ? const Center(
+                child: CircularProgressIndicator(color: AcadColors.obsidian),
+              )
+            : _error != null
+                ? Center(child: Text(_error!))
+                : AnimatedTabStack(
+                    index: _tabIndex,
+                    children: [
+                      _buildTimetableTab(),
+                      _buildCurriculumTab(),
+                      _buildInsightsTab(),
+                      _buildToolsTab(),
+                    ],
+                  ),
+        bottomNavigationBar: FloatingPillNavBar(
+          currentIndex: _tabIndex,
+          onSelectTab: (i) => setState(() => _tabIndex = i),
+          tabs: const [
+            NavTabItem(label: 'Timetable', icon: Icons.calendar_today_outlined),
+            NavTabItem(label: 'Courses', icon: Icons.menu_book_outlined),
+            NavTabItem(label: 'Insights', icon: Icons.auto_awesome_outlined),
+            NavTabItem(label: 'Tools', icon: Icons.tune_rounded),
+          ],
+        ),
       ),
     );
   }
@@ -682,93 +615,19 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
               ),
             ),
             const SizedBox(height: 14),
-            if (daySlots.isEmpty)
-              Container(
-                padding: const EdgeInsets.all(22),
-                decoration: BoxDecoration(
-                  color: AcadColors.cardLight,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: AcadColors.borderLight),
-                ),
-                child: const Text(
-                  'No timetable slots for this day. Select Mon–Sat or tap + to add one.',
-                  style: TextStyle(color: AcadColors.inkMuted),
-                ),
-              )
-            else
-              ...daySlots.map((slot) => Container(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: AcadColors.cardLight,
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: AcadColors.borderLight),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 50,
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          decoration: BoxDecoration(
-                            color: AcadColors.obsidian,
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Column(
-                            children: [
-                              Text('P${slot.periodNo}',
-                                  style: const TextStyle(
-                                      color: AcadColors.lime,
-                                      fontWeight: FontWeight.w700)),
-                              Text(slot.startTime,
-                                  style: const TextStyle(
-                                      color: Colors.white, fontSize: 10.5)),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  PillBadge(
-                                    text: slot.subjectCode,
-                                    bgColor: AcadColors.limeSoft,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  PillBadge(
-                                    text: 'Sec ${slot.sectionName}',
-                                    bgColor: AcadColors.cardSoft,
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 5),
-                              Text(
-                                slot.subjectName,
-                                style: const TextStyle(
-                                    fontSize: 14.5,
-                                    fontWeight: FontWeight.w700),
-                              ),
-                              Text(
-                                '${slot.facultyName} • Room ${slot.room}',
-                                style: const TextStyle(
-                                    fontSize: 12, color: AcadColors.inkMuted),
-                              ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.delete_outline_rounded,
-                              color: AcadColors.dangerText, size: 20),
-                          onPressed: () async {
-                            await widget.api.deleteTimetableSlot(slot.id);
-                            _loadAll();
-                          },
-                        ),
-                      ],
-                    ),
-                  )),
+            StructuredTimetableView(
+              slots: _sectionFilterId == null
+                  ? _slots
+                  : _slots
+                      .where((s) => s.sectionId == _sectionFilterId)
+                      .toList(),
+              initialDayOfWeek: _selectedDate.weekday,
+              showSectionBadge: true,
+              onDeleteSlot: (id) async {
+                await widget.api.deleteTimetableSlot(id);
+                _loadAll();
+              },
+            ),
           ],
         ),
       ),
@@ -933,14 +792,17 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
     final eligiblePct =
         total == 0 ? 0.0 : ((dept?.eligibleCount ?? 0) * 100.0 / total);
 
+    final isDark = AcadColors.isDark(context);
     return Container(
-      decoration: const BoxDecoration(
-        gradient: RadialGradient(
-          center: Alignment(0.6, -0.9),
-          radius: 1.1,
-          colors: [AcadColors.darkGlowTop, AcadColors.darkCanvas],
-        ),
-      ),
+      decoration: isDark
+          ? const BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment(0.6, -0.9),
+                radius: 1.1,
+                colors: [AcadColors.darkGlowTop, AcadColors.darkCanvas],
+              ),
+            )
+          : const BoxDecoration(color: AcadColors.canvasLight),
       child: SafeArea(
         bottom: false,
         child: ListView(
@@ -950,24 +812,24 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
               children: [
                 CircleIconBtn(
                   icon: Icons.arrow_back_rounded,
-                  dark: true,
                   onTap: () => setState(() => _tabIndex = 0),
                 ),
-                const Expanded(
+                Expanded(
                   child: Center(
                     child: Text(
                       'Department Insights',
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w700,
-                        color: AcadColors.darkTextPrimary,
+                        color: AcadColors.textPrimary(context),
                       ),
                     ),
                   ),
                 ),
+                const DarkModeToggleBtn(),
+                const SizedBox(width: 8),
                 CircleIconBtn(
                   icon: Icons.download_rounded,
-                  dark: true,
                   onTap: _exportCsv,
                 ),
               ],
@@ -975,21 +837,17 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
             const SizedBox(height: 20),
             Text(
               dept?.departmentName.toUpperCase() ?? 'DEPARTMENT',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.9,
-                color: AcadColors.darkTextMuted,
+                color: AcadColors.textMuted(context),
               ),
             ),
             const SizedBox(height: 8),
             Text(
               '${(dept?.avgAttendancePct ?? 0).toStringAsFixed(1)}%',
-              style: AcadTheme.displayNum(
-                context,
-                size: 46,
-                color: AcadColors.darkTextPrimary,
-              ),
+              style: AcadTheme.displayNum(context, size: 46),
             ),
             const SizedBox(height: 16),
             InteractiveDarkBarChart(

@@ -47,83 +47,72 @@ export default function AppHeader({
   }
 
   const roleLabels: Record<string, { label: string; icon: any }> = {
-    college_admin: { label: "College Administrator", icon: ShieldCheck },
-    dept_admin: { label: "Department Admin (HOD)", icon: BookOpen },
-    faculty: { label: "Faculty Workspace", icon: UserCheck },
+    college_admin: { label: "College Admin", icon: ShieldCheck },
+    dept_admin: { label: "HOD / Dept Admin", icon: BookOpen },
+    faculty: { label: "Faculty", icon: UserCheck },
     student: { label: "Student", icon: GraduationCap },
   };
 
   const roleInfo = user ? roleLabels[user.role] || { label: user.role, icon: ShieldCheck } : null;
-
-  // Derive initials from email
-  const userInitials = user?.email
-    ? user.email.slice(0, 2).toUpperCase()
-    : "AT";
+  const userInitials = user?.email ? user.email.slice(0, 2).toUpperCase() : "AT";
 
   return (
-    <header className="sticky top-0 left-0 w-full z-40 bg-white border-b border-[#EAE2EA] shadow-[0_1px_8px_rgba(41,35,47,0.04)]">
+    <header className="sticky top-0 left-0 w-full z-40 bg-[#F5F6F1]/90 backdrop-blur-md border-b border-[#E7EAE0]">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col justify-between">
         {/* Row 1: Brand & User Identity */}
-        <div className="h-16 flex items-center justify-between border-b border-[#EAE2EA]/60">
-          {/* Left: Branding & Academic Term */}
+        <div className="h-16 flex items-center justify-between">
           <div className="flex items-center gap-3 sm:gap-4">
-            {/* AT Monogram Badge */}
-            <div className="w-10 h-10 rounded-xl bg-[#7150B5] flex items-center justify-center text-white font-bold text-lg shadow-sm shadow-[#7150B5]/20 shrink-0 select-none">
+            <div className="w-10 h-10 rounded-full bg-[#111310] flex items-center justify-center text-[#C9F238] font-extrabold text-sm tracking-tight shrink-0 select-none">
               AT
             </div>
 
             <div className="flex flex-col">
               <div className="flex items-center gap-2">
-                <span className="font-bold text-base sm:text-lg text-[#29232F] leading-tight tracking-tight">
+                <span className="font-bold text-base sm:text-lg text-[#111310] leading-tight tracking-tight">
                   AcadTrack
                 </span>
-                <span className="hidden md:inline-flex text-[10px] font-semibold uppercase tracking-wider bg-[#F0E5F7] text-[#55368F] px-2 py-0.5 rounded-full border border-[#7150B5]/15">
+                <span className="hidden md:inline-flex text-[10px] font-bold uppercase tracking-wider bg-[#EDF9B8] text-[#111310] px-2.5 py-0.5 rounded-full border border-[#D8EBA0]">
                   v2.4
                 </span>
               </div>
-              <span className="text-[11px] sm:text-xs text-[#777080] font-medium leading-none mt-0.5">
+              <span className="text-[11px] sm:text-xs text-[#72796B] font-medium leading-none mt-0.5">
                 Attendance &amp; Marks System
               </span>
             </div>
 
-            <div className="h-5 w-px bg-[#EAE2EA] hidden sm:block mx-1"></div>
+            <div className="h-5 w-px bg-[#E7EAE0] hidden sm:block mx-1"></div>
 
-            {/* Academic Session Pill */}
-            <div className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F3DDD0] text-[#29232F] border border-[#F3DDD0]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#7150B5] animate-pulse"></span>
+            <div className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white text-[#111310] border border-[#E7EAE0]">
+              <span className="w-2 h-2 rounded-full bg-[#C9F238] ring-2 ring-[#111310]/15 animate-pulse"></span>
               <span className="text-[11px] font-semibold tracking-wide">
                 {termText}
               </span>
             </div>
           </div>
 
-          {/* Right: User identity, Role, Logout */}
           <div className="flex items-center gap-2 sm:gap-3">
             {user && (
               <div className="flex items-center gap-2.5">
                 <div className="hidden md:flex flex-col text-right">
-                  <span className="text-xs font-semibold text-[#29232F] leading-tight">
+                  <span className="text-xs font-semibold text-[#111310] leading-tight">
                     {user.email}
                   </span>
                   <div className="flex justify-end mt-0.5">
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#F0E5F7] text-[#55368F] border border-[#7150B5]/15">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#EDF9B8] text-[#111310]">
                       {roleInfo?.label}
                     </span>
                   </div>
                 </div>
 
-                {/* Avatar Badge */}
-                <div className="w-8 h-8 rounded-full bg-[#F0E5F7] text-[#55368F] border border-[#7150B5]/20 flex items-center justify-center font-bold text-xs select-none">
+                <div className="w-9 h-9 rounded-full bg-[#111310] text-[#C9F238] flex items-center justify-center font-bold text-xs select-none">
                   {userInitials}
                 </div>
               </div>
             )}
 
-            <div className="h-6 w-px bg-[#EAE2EA] mx-0.5 hidden sm:block"></div>
-
             <button
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#777080] hover:text-red-700 hover:bg-red-50 border border-transparent hover:border-red-200 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-white text-[#72796B] hover:text-red-700 hover:bg-red-50 border border-[#E7EAE0] hover:border-red-200 transition-all cursor-pointer"
               title="Sign out of system"
               type="button"
             >
@@ -133,10 +122,10 @@ export default function AppHeader({
           </div>
         </div>
 
-        {/* Row 2: Horizontal Navigation Bar (MANDATORY: NO SIDEBAR) */}
+        {/* Row 2: Pill Navigation matching Mobile FloatingPillNavBar */}
         {navItems.length > 0 && (
-          <div className="h-12 flex items-center justify-between overflow-x-auto no-scrollbar">
-            <nav className="flex items-center gap-1 sm:gap-2 h-full py-1">
+          <div className="pb-3 flex items-center justify-between overflow-x-auto no-scrollbar">
+            <nav className="inline-flex items-center gap-1 p-1.5 bg-white rounded-full border border-[#E7EAE0] shadow-xs">
               {navItems.map((item) => {
                 const isActive = activeTab === item.key;
                 const Icon = item.icon;
@@ -145,18 +134,28 @@ export default function AppHeader({
                     key={item.key}
                     type="button"
                     onClick={() => onTabChange && onTabChange(item.key)}
-                    className={`h-full inline-flex items-center gap-2 px-3 sm:px-4 rounded-lg text-xs font-semibold transition-all whitespace-nowrap cursor-pointer select-none ${
+                    className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-all duration-200 whitespace-nowrap cursor-pointer select-none ${
                       isActive
-                        ? "text-[#7150B5] bg-[#F0E5F7] shadow-xs border border-[#7150B5]/20"
-                        : "text-[#777080] hover:text-[#29232F] hover:bg-[#FFF9F7]"
+                        ? "bg-[#0E1B13] text-white shadow-xs"
+                        : "text-[#72796B] hover:text-[#111310] hover:bg-[#F5F6F1]"
                     }`}
                   >
-                    {Icon && <Icon className={`w-3.5 h-3.5 ${isActive ? "text-[#7150B5]" : "text-[#777080]"}`} />}
+                    {Icon && (
+                      <Icon
+                        className={`w-3.5 h-3.5 ${
+                          isActive ? "text-[#C9F238]" : "text-[#72796B]"
+                        }`}
+                      />
+                    )}
                     <span>{item.label}</span>
                     {item.badge !== undefined && (
-                      <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                        isActive ? "bg-[#7150B5] text-white" : "bg-[#F3DDD0] text-[#29232F]"
-                      }`}>
+                      <span
+                        className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                          isActive
+                            ? "bg-[#C9F238] text-[#111310]"
+                            : "bg-[#F0F2EA] text-[#111310]"
+                        }`}
+                      >
                         {item.badge}
                       </span>
                     )}
@@ -166,8 +165,8 @@ export default function AppHeader({
             </nav>
 
             {statusBadge && (
-              <div className="hidden lg:flex items-center gap-1.5 text-[11px] font-medium text-[#777080] shrink-0 pl-4">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              <div className="hidden lg:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#111310] text-white text-[11px] font-semibold shrink-0 ml-4">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#C9F238] animate-pulse"></span>
                 <span>{statusBadge}</span>
               </div>
             )}
@@ -177,4 +176,3 @@ export default function AppHeader({
     </header>
   );
 }
-

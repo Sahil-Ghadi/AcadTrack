@@ -29,7 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       lang="en"
       className={`${jakartaSans.variable} ${inter.variable} ${geist.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col font-sans bg-[#FFF9F7] text-[#29232F] selection:bg-[#F0E5F7] selection:text-[#55368F]">
+      <body className="min-h-full flex flex-col font-sans bg-[#F5F6F1] text-[#111310] selection:bg-[#EDF9B8] selection:text-[#111310]">
         {children}
       </body>
     </html>

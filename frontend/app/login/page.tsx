@@ -14,33 +14,33 @@ const ROLE_CONFIG: Record<
   admin: {
     label: "Admin",
     defaultEmail: "admin@acadtrack.test",
-    placeholder: "e.g. admin@acadtrack.test or ID",
+    placeholder: "e.g. admin@acadtrack.test",
     redirectRole: "college_admin",
   },
   hod: {
     label: "HOD",
     defaultEmail: "hod.co@acadtrack.test",
-    placeholder: "e.g. hod.co@acadtrack.test or ID",
+    placeholder: "e.g. hod.co@acadtrack.test",
     redirectRole: "dept_admin",
   },
   faculty: {
     label: "Faculty",
     defaultEmail: "faculty1@acadtrack.test",
-    placeholder: "e.g. faculty1@acadtrack.test or ID",
+    placeholder: "e.g. faculty1@acadtrack.test",
     redirectRole: "faculty",
   },
   student: {
     label: "Student",
     defaultEmail: "sahil@acadtrack.test",
-    placeholder: "e.g. sahil@acadtrack.test or Roll No",
+    placeholder: "e.g. sahil@acadtrack.test",
     redirectRole: "student",
   },
 };
 
 export default function LoginPage() {
   const router = useRouter();
-  const [selectedRole, setSelectedRole] = useState<RoleOption>("admin");
-  const [email, setEmail] = useState("admin@acadtrack.test");
+  const [selectedRole, setSelectedRole] = useState<RoleOption>("student");
+  const [email, setEmail] = useState("sahil@acadtrack.test");
   const [password, setPassword] = useState("Password@123");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
@@ -73,7 +73,6 @@ export default function LoginPage() {
 
       setStoredAuth(data.token, data.user);
 
-      // Role-based redirects
       const roleRedirects: Record<string, string> = {
         college_admin: "/college-admin",
         dept_admin: "/dept-admin",
@@ -90,120 +89,116 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="min-h-screen w-full flex flex-col lg:flex-row bg-[#FFF9F7]">
-      {/* ================= LEFT HERO PANEL (~58% on desktop) ================= */}
-      <section className="relative w-full lg:w-[58%] min-h-[440px] lg:min-h-screen flex flex-col justify-between p-8 sm:p-12 lg:p-14 overflow-hidden select-none">
-        {/* Background Image Container with Multi-stop Gradient Overlay */}
-        <div className="absolute inset-0 z-0">
-          <img
-            alt="Warm contemporary university campus architecture with academic pavilions and lush courtyard"
-            className="w-full h-full object-cover object-center transform scale-105 duration-1000 ease-out"
-            src="/campus-hero.jpg"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#1d152b]/95 via-[#29232f]/60 to-[#29232f]/40 backdrop-blur-[0.5px]"></div>
-        </div>
-
-        {/* Top Header / Monogram Branding inside Hero */}
-        <header className="relative z-10 flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-xl bg-[#FFFDFB]/95 backdrop-blur-md shadow-md border border-white/20 flex items-center justify-center shrink-0">
-            <span className="font-bold text-lg tracking-tight text-[#55368F]">AT</span>
+    <main className="min-h-screen w-full flex flex-col lg:flex-row bg-[#F5F6F1]">
+      {/* ================= LEFT HERO PANEL (Obsidian + Electric Lime Glow) ================= */}
+      <section className="relative w-full lg:w-[54%] min-h-[360px] lg:min-h-screen flex flex-col justify-between p-8 sm:p-12 lg:p-14 overflow-hidden select-none acad-dark-card border-0">
+        <div className="relative z-10 flex items-center gap-3.5 animate-acad-enter">
+          <div className="w-11 h-11 rounded-full bg-[#C9F238] flex items-center justify-center shrink-0">
+            <span className="font-extrabold text-base tracking-tight text-[#111310]">AT</span>
           </div>
           <div className="flex flex-col">
             <span className="text-xl font-bold tracking-tight text-white leading-tight flex items-center gap-2">
               AcadTrack
-              <span className="text-[10px] font-semibold uppercase tracking-wider bg-white/20 text-[#FFFDFB] px-2 py-0.5 rounded-full border border-white/10 backdrop-blur-sm">
+              <span className="text-[10px] font-bold uppercase tracking-wider bg-[#23281E] text-[#C9F238] px-2.5 py-0.5 rounded-full border border-[#2A3023]">
                 v2.4
               </span>
             </span>
-            <span className="text-xs text-[#F3DDD0] font-medium tracking-wide">
+            <span className="text-xs text-[#8D9484] font-medium tracking-wide">
               Attendance &amp; Marks Management System
             </span>
           </div>
-        </header>
-
-        {/* Center-Lower Editorial Copy Area */}
-        <div className="relative z-10 my-auto py-12 lg:py-0 max-w-xl">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-white text-xs font-medium mb-6">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#9ee8b7] animate-pulse"></span>
-            Institutional Academic Workspace
-          </div>
-          <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-bold text-white tracking-tight leading-[1.18]">
-            Your academic journey, <span className="font-serif italic font-normal text-[#F3DDD0]">organised.</span>
-          </h1>
-          <p className="text-slate-200/95 text-base sm:text-lg font-normal leading-relaxed mt-4 max-w-lg">
-            One unified place to stay connected with your classes, attendance compliance, internal assessment marks, and institutional academic progress.
-          </p>
         </div>
 
-        {/* Bottom Institutional Footer Tagline */}
+        <div className="relative z-10 my-auto py-10 lg:py-0 max-w-xl animate-acad-enter" style={{ animationDelay: "80ms" }}>
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#23281E] border border-[#2A3023] text-[#C9F238] text-xs font-semibold mb-6">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#C9F238] animate-pulse"></span>
+            Institutional Academic Workspace
+          </div>
+          <h1 className="text-3xl sm:text-4xl lg:text-[46px] font-bold text-[#F7F9F2] tracking-tight leading-[1.12]">
+            Attendance, Marks &amp;{" "}
+            <span className="text-[#C9F238]">Eligibility.</span>
+          </h1>
+          <p className="text-[#8D9484] text-base sm:text-lg font-normal leading-relaxed mt-4 max-w-lg">
+            One unified portal for immutable lecture attendance, internal assessment scores, and live 75% exam clearance.
+          </p>
+
+          <div className="mt-8 grid grid-cols-3 gap-3 max-w-md">
+            <div className="p-3.5 rounded-2xl bg-[#181B15] border border-[#2A3023]">
+              <div className="text-xs text-[#8D9484]">Threshold</div>
+              <div className="text-xl font-bold text-[#C9F238] mt-0.5">75%</div>
+            </div>
+            <div className="p-3.5 rounded-2xl bg-[#181B15] border border-[#2A3023]">
+              <div className="text-xs text-[#8D9484]">Locking</div>
+              <div className="text-xl font-bold text-white mt-0.5">DB Guard</div>
+            </div>
+            <div className="p-3.5 rounded-2xl bg-[#181B15] border border-[#2A3023]">
+              <div className="text-xs text-[#8D9484]">Roles</div>
+              <div className="text-xl font-bold text-white mt-0.5">4 Portals</div>
+            </div>
+          </div>
+        </div>
+
         <footer className="relative z-10 pt-4">
-          <p className="text-slate-300/80 text-xs tracking-wider uppercase font-medium flex items-center gap-2">
+          <p className="text-[#8D9484] text-xs tracking-wider uppercase font-medium flex items-center gap-2">
             <span>© AcadTrack University Portal</span>
-            <span className="text-white/40">•</span>
-            <span>Designed for modern academic communities</span>
+            <span>•</span>
+            <span>PostgreSQL + Express + Next.js</span>
           </p>
         </footer>
       </section>
 
-      {/* ================= RIGHT AUTHENTICATION PANEL (~42% on desktop) ================= */}
-      <section className="w-full lg:w-[42%] bg-[#FFF9F7] flex items-center justify-center p-6 sm:p-10 lg:p-12 relative">
-        <div className="max-w-[440px] w-full mx-auto">
-          {/* Welcome Greeting Block */}
-          <header className="mb-6">
-            <h2 className="text-2xl sm:text-3xl font-bold text-[#29232F] tracking-tight">
-              Welcome back
+      {/* ================= RIGHT AUTHENTICATION PANEL (Minimalistic Light) ================= */}
+      <section className="w-full lg:w-[46%] bg-[#F5F6F1] flex items-center justify-center p-6 sm:p-10 lg:p-12 relative">
+        <div className="max-w-[420px] w-full mx-auto animate-acad-enter" style={{ animationDelay: "120ms" }}>
+          <header className="mb-7">
+            <h2 className="text-3xl font-bold text-[#111310] tracking-tight">
+              Sign in
             </h2>
-            <p className="text-sm text-[#777080] mt-1.5 font-normal">
-              Sign in to continue to your AcadTrack workspace.
+            <p className="text-sm text-[#72796B] mt-1.5 font-medium">
+              Choose your role or enter institutional credentials.
             </p>
           </header>
 
-          {/* Role Selector Component */}
+          {/* Pill Role Selector matching Mobile Login */}
           <div className="mb-6">
-            <label className="block text-xs uppercase font-bold tracking-wider text-[#777080] mb-2">
-              Select Account Role
-            </label>
             <div
               aria-label="Account Role Selector"
-              className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 bg-white rounded-2xl border border-[#EAE2EA] shadow-xs"
+              className="grid grid-cols-4 gap-1 p-1.5 bg-white rounded-full border border-[#E7EAE0] shadow-xs"
               role="radiogroup"
             >
-              {(["admin", "hod", "faculty", "student"] as RoleOption[]).map((r) => {
+              {(["student", "faculty", "hod", "admin"] as RoleOption[]).map((r) => {
                 const isSelected = selectedRole === r;
                 return (
                   <button
                     key={r}
                     type="button"
                     onClick={() => handleRoleSelect(r)}
-                    className={`relative flex items-center justify-center py-2 px-2 rounded-xl text-xs font-semibold cursor-pointer transition-all duration-150 select-none ${isSelected
-                      ? "bg-[#7150B5] text-white shadow-sm"
-                      : "text-[#777080] hover:text-[#29232F] hover:bg-[#F0E5F7]/50"
-                      }`}
+                    className={`py-2 px-2 rounded-full text-xs font-bold cursor-pointer transition-all duration-200 select-none ${
+                      isSelected
+                        ? "bg-[#111310] text-[#C9F238] shadow-xs"
+                        : "text-[#72796B] hover:text-[#111310]"
+                    }`}
                   >
-                    <span className="truncate">{ROLE_CONFIG[r].label}</span>
+                    {ROLE_CONFIG[r].label}
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Error Message */}
           {error && (
-            <div className="mb-5 p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs font-medium text-red-800 flex items-start gap-2">
-              <span className="font-bold text-red-600">!</span>
-              <div className="flex-1">{error}</div>
+            <div className="mb-5 p-3.5 rounded-2xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700">
+              {error}
             </div>
           )}
 
-          {/* Form */}
-          <form onSubmit={handleLogin} className="space-y-4.5">
-            {/* Field 1: Institutional ID or Email */}
+          <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-[#29232F] mb-1.5" htmlFor="identifier">
-                Institutional ID / Email Address
+              <label className="block text-xs font-semibold text-[#111310] mb-1.5" htmlFor="identifier">
+                Email Address
               </label>
-              <div className="relative rounded-xl shadow-xs">
-                <div className="pointer-events-none absolute inset-y-0 left-0 pl-3.5 flex items-center text-[#777080]">
+              <div className="relative">
+                <div className="pointer-events-none absolute inset-y-0 left-0 pl-4 flex items-center text-[#72796B]">
                   <Mail className="h-4 w-4" />
                 </div>
                 <input
@@ -214,23 +209,22 @@ export default function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder={ROLE_CONFIG[selectedRole].placeholder}
-                  className="block w-full rounded-xl border border-[#EAE2EA] bg-white pl-10 pr-4 py-2.5 text-sm text-[#29232F] placeholder:text-[#777080]/60 focus:border-[#7150B5] focus:ring-2 focus:ring-[#7150B5]/20 transition-all outline-none"
+                  className="block w-full rounded-2xl border border-[#E7EAE0] bg-white pl-11 pr-4 py-3 text-sm text-[#111310] placeholder:text-[#72796B]/60 focus:border-[#111310] focus:ring-2 focus:ring-[#C9F238]/60 transition-all outline-none"
                 />
               </div>
             </div>
 
-            {/* Field 2: Password */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-xs font-semibold text-[#29232F]" htmlFor="password">
-                  Confidential Password
+                <label className="block text-xs font-semibold text-[#111310]" htmlFor="password">
+                  Password
                 </label>
-                <span className="text-[11px] font-medium text-[#7150B5] select-none">
-                  Default: Password@123
+                <span className="text-[11px] font-semibold text-[#72796B]">
+                  Demo: Password@123
                 </span>
               </div>
-              <div className="relative rounded-xl shadow-xs">
-                <div className="pointer-events-none absolute inset-y-0 left-0 pl-3.5 flex items-center text-[#777080]">
+              <div className="relative">
+                <div className="pointer-events-none absolute inset-y-0 left-0 pl-4 flex items-center text-[#72796B]">
                   <Lock className="h-4 w-4" />
                 </div>
                 <input
@@ -240,13 +234,13 @@ export default function LoginPage() {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter your account password"
-                  className="block w-full rounded-xl border border-[#EAE2EA] bg-white pl-10 pr-10 py-2.5 text-sm text-[#29232F] placeholder:text-[#777080]/60 focus:border-[#7150B5] focus:ring-2 focus:ring-[#7150B5]/20 transition-all outline-none"
+                  placeholder="Enter password"
+                  className="block w-full rounded-2xl border border-[#E7EAE0] bg-white pl-11 pr-11 py-3 text-sm text-[#111310] placeholder:text-[#72796B]/60 focus:border-[#111310] focus:ring-2 focus:ring-[#C9F238]/60 transition-all outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-[#777080] hover:text-[#29232F] focus:outline-none transition-colors"
+                  className="absolute inset-y-0 right-0 pr-4 flex items-center text-[#72796B] hover:text-[#111310] transition-colors cursor-pointer"
                   aria-label="Toggle password visibility"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -254,7 +248,6 @@ export default function LoginPage() {
               </div>
             </div>
 
-            {/* Remember Me */}
             <div className="flex items-center pt-0.5">
               <input
                 id="remember-me"
@@ -262,80 +255,39 @@ export default function LoginPage() {
                 type="checkbox"
                 checked={rememberMe}
                 onChange={(e) => setRememberMe(e.target.checked)}
-                className="h-4 w-4 rounded border-[#EAE2EA] text-[#7150B5] focus:ring-[#7150B5]/30 cursor-pointer"
+                className="h-4 w-4 rounded border-[#E7EAE0] accent-[#111310] cursor-pointer"
               />
               <label
                 htmlFor="remember-me"
-                className="ml-2.5 block text-xs font-medium text-[#29232F] select-none cursor-pointer"
+                className="ml-2.5 block text-xs font-medium text-[#111310] select-none cursor-pointer"
               >
-                Remember my workstation session
+                Keep me signed in
               </label>
             </div>
 
-            {/* Submit Button */}
             <div className="pt-2">
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full flex items-center justify-center gap-2 bg-[#7150B5] hover:bg-[#55368F] active:scale-[0.99] disabled:opacity-60 text-white font-semibold text-sm py-3 px-5 rounded-xl shadow-sm hover:shadow transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-[#7150B5] focus:ring-offset-2 cursor-pointer"
+                className="w-full flex items-center justify-between bg-[#111310] hover:bg-[#1e221b] active:scale-[0.99] disabled:opacity-60 text-white font-bold text-sm p-2 pr-5 rounded-full shadow-sm transition-all duration-150 cursor-pointer"
               >
-                {loading ? (
-                  <>
+                <span className="w-10 h-10 rounded-full bg-[#C9F238] text-[#111310] flex items-center justify-center shrink-0">
+                  {loading ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Signing in...</span>
-                  </>
-                ) : (
-                  <>
-                    <span>Sign in to AcadTrack</span>
+                  ) : (
                     <ArrowRight className="w-4 h-4" />
-                  </>
-                )}
+                  )}
+                </span>
+                <span>{loading ? "Signing in..." : "Sign In to AcadTrack"}</span>
+                <span className="text-[11px] text-[#8D9484] font-semibold">JWT</span>
               </button>
             </div>
 
-            {/* Security Assurance Note */}
-            <div className="flex items-center justify-center gap-1.5 pt-2 text-[11px] text-[#777080] text-center">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#7150B5]" />
-              <span>Protected by institutional encryption &amp; role-based access control</span>
+            <div className="flex items-center justify-center gap-1.5 pt-2 text-[11px] text-[#72796B] text-center">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#111310]" />
+              <span>Role-based institutional access control</span>
             </div>
           </form>
-
-          {/* Quick Demo Fill Helper */}
-          <div className="mt-7 pt-5 border-t border-[#EAE2EA] text-center">
-            <p className="text-xs text-[#777080] font-medium mb-2.5">
-              Quick Test Accounts for Verification:
-            </p>
-            <div className="flex flex-wrap justify-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => handleRoleSelect("admin")}
-                className="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-white border border-[#EAE2EA] text-[#777080] hover:text-[#55368F] hover:border-[#7150B5]/30 transition"
-              >
-                Admin (admin@acadtrack.test)
-              </button>
-              <button
-                type="button"
-                onClick={() => handleRoleSelect("hod")}
-                className="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-white border border-[#EAE2EA] text-[#777080] hover:text-[#55368F] hover:border-[#7150B5]/30 transition"
-              >
-                HOD (hod.co@acadtrack.test)
-              </button>
-              <button
-                type="button"
-                onClick={() => handleRoleSelect("faculty")}
-                className="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-white border border-[#EAE2EA] text-[#777080] hover:text-[#55368F] hover:border-[#7150B5]/30 transition"
-              >
-                Faculty (faculty1@acadtrack.test)
-              </button>
-              <button
-                type="button"
-                onClick={() => handleRoleSelect("student")}
-                className="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-white border border-[#EAE2EA] text-[#777080] hover:text-[#55368F] hover:border-[#7150B5]/30 transition"
-              >
-                Student (sahil@acadtrack.test)
-              </button>
-            </div>
-          </div>
         </div>
       </section>
     </main>

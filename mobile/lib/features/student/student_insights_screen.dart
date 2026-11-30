@@ -68,14 +68,17 @@ class _StudentInsightsScreenState extends State<StudentInsightsScreen> {
         ? 0.0
         : (r.eligibleSubjectsCount * 100.0 / r.subjects.length);
 
+    final isDark = AcadColors.isDark(context);
     return Container(
-      decoration: const BoxDecoration(
-        gradient: RadialGradient(
-          center: Alignment(0.6, -0.9),
-          radius: 1.1,
-          colors: [AcadColors.darkGlowTop, AcadColors.darkCanvas],
-        ),
-      ),
+      decoration: isDark
+          ? const BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment(0.6, -0.9),
+                radius: 1.1,
+                colors: [AcadColors.darkGlowTop, AcadColors.darkCanvas],
+              ),
+            )
+          : const BoxDecoration(color: AcadColors.canvasLight),
       child: SafeArea(
         bottom: false,
         child: ListView(
@@ -85,26 +88,21 @@ class _StudentInsightsScreenState extends State<StudentInsightsScreen> {
               children: [
                 CircleIconBtn(
                   icon: Icons.arrow_back_rounded,
-                  dark: true,
                   onTap: widget.onBack,
                 ),
-                const Expanded(
+                Expanded(
                   child: Center(
                     child: Text(
                       'Insights',
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w700,
-                        color: AcadColors.darkTextPrimary,
+                        color: AcadColors.textPrimary(context),
                       ),
                     ),
                   ),
                 ),
-                CircleIconBtn(
-                  icon: Icons.calendar_today_rounded,
-                  dark: true,
-                  onTap: () {},
-                ),
+                const DarkModeToggleBtn(),
               ],
             ),
             const SizedBox(height: 18),
@@ -113,9 +111,9 @@ class _StudentInsightsScreenState extends State<StudentInsightsScreen> {
             Container(
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                color: AcadColors.darkCard,
+                color: AcadColors.card(context),
                 borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: AcadColors.darkBorder),
+                border: Border.all(color: AcadColors.border(context)),
               ),
               child: Row(
                 children: ['Attendance', 'IT Marks', 'Clearance']
@@ -130,7 +128,9 @@ class _StudentInsightsScreenState extends State<StudentInsightsScreen> {
                         duration: const Duration(milliseconds: 200),
                         padding: const EdgeInsets.symmetric(vertical: 10),
                         decoration: BoxDecoration(
-                          color: active ? AcadColors.lime : Colors.transparent,
+                          color: active
+                              ? (isDark ? AcadColors.lime : AcadColors.obsidian)
+                              : Colors.transparent,
                           borderRadius: BorderRadius.circular(999),
                         ),
                         alignment: Alignment.center,
@@ -140,8 +140,10 @@ class _StudentInsightsScreenState extends State<StudentInsightsScreen> {
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                             color: active
-                                ? AcadColors.obsidian
-                                : AcadColors.darkTextMuted,
+                                ? (isDark
+                                    ? AcadColors.obsidian
+                                    : AcadColors.lime)
+                                : AcadColors.textMuted(context),
                           ),
                         ),
                       ),
@@ -154,11 +156,11 @@ class _StudentInsightsScreenState extends State<StudentInsightsScreen> {
 
             Text(
               '${widget.term?.label.toUpperCase() ?? 'ACTIVE TERM'} • ${r.student.rollNo}',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.9,
-                color: AcadColors.darkTextMuted,
+                color: AcadColors.textMuted(context),
               ),
             ),
             const SizedBox(height: 8),
@@ -169,21 +171,17 @@ class _StudentInsightsScreenState extends State<StudentInsightsScreen> {
                   _mode == 1
                       ? '${itPct.toStringAsFixed(1)}%'
                       : '${r.overallAttendancePct.toStringAsFixed(1)}%',
-                  style: AcadTheme.displayNum(
-                    context,
-                    size: 46,
-                    color: AcadColors.darkTextPrimary,
-                  ),
+                  style: AcadTheme.displayNum(context, size: 46),
                 ),
                 const SizedBox(width: 8),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 7),
                   child: Text(
                     _mode == 1 ? 'IT score avg' : 'overall',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w500,
-                      color: AcadColors.darkTextMuted,
+                      color: AcadColors.textMuted(context),
                     ),
                   ),
                 ),
@@ -196,24 +194,27 @@ class _StudentInsightsScreenState extends State<StudentInsightsScreen> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
-                  color: AcadColors.darkCardInner,
+                  color: AcadColors.card(context),
                   borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: AcadColors.darkBorder),
+                  border: Border.all(color: AcadColors.border(context)),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.trending_up_rounded,
-                        size: 14, color: AcadColors.lime),
+                    Icon(
+                      Icons.trending_up_rounded,
+                      size: 14,
+                      color: isDark ? AcadColors.lime : AcadColors.limeDeep,
+                    ),
                     const SizedBox(width: 6),
                     Text(
                       r.shortageSubjectsCount == 0
                           ? 'On pace for exam clearance (${r.threshold.toInt()}% min)'
                           : '${r.shortageSubjectsCount} subject(s) need attendance recovery',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: AcadColors.darkTextPrimary,
+                        color: AcadColors.textPrimary(context),
                       ),
                     ),
                   ],
@@ -312,17 +313,17 @@ class _DarkMiniTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AcadColors.darkCard,
+        color: AcadColors.card(context),
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AcadColors.darkBorder),
+        border: Border.all(color: AcadColors.border(context)),
       ),
       child: Row(
         children: [
           Container(
             width: 38,
             height: 38,
-            decoration: const BoxDecoration(
-              color: AcadColors.darkCardInner,
+            decoration: BoxDecoration(
+              color: AcadColors.cardMuted(context),
               shape: BoxShape.circle,
             ),
             child: Icon(icon, size: 19, color: iconColor),
@@ -334,9 +335,9 @@ class _DarkMiniTile extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: AcadColors.darkTextMuted,
+                    color: AcadColors.textMuted(context),
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -345,17 +346,17 @@ class _DarkMiniTile extends StatelessWidget {
                     children: [
                       TextSpan(
                         text: value,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
-                          color: AcadColors.darkTextPrimary,
+                          color: AcadColors.textPrimary(context),
                         ),
                       ),
                       TextSpan(
                         text: ' $sub',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: AcadColors.darkTextMuted,
+                          color: AcadColors.textMuted(context),
                         ),
                       ),
                     ],

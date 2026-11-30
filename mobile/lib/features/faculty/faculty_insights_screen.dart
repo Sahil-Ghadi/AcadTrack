@@ -131,14 +131,17 @@ class _FacultyInsightsScreenState extends State<FacultyInsightsScreen> {
                 ),
               ]);
 
+    final isDark = AcadColors.isDark(context);
     return Container(
-      decoration: const BoxDecoration(
-        gradient: RadialGradient(
-          center: Alignment(0.6, -0.9),
-          radius: 1.1,
-          colors: [AcadColors.darkGlowTop, AcadColors.darkCanvas],
-        ),
-      ),
+      decoration: isDark
+          ? const BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment(0.6, -0.9),
+                radius: 1.1,
+                colors: [AcadColors.darkGlowTop, AcadColors.darkCanvas],
+              ),
+            )
+          : const BoxDecoration(color: AcadColors.canvasLight),
       child: SafeArea(
         bottom: false,
         child: ListView(
@@ -148,24 +151,24 @@ class _FacultyInsightsScreenState extends State<FacultyInsightsScreen> {
               children: [
                 CircleIconBtn(
                   icon: Icons.arrow_back_rounded,
-                  dark: true,
                   onTap: widget.onBack,
                 ),
-                const Expanded(
+                Expanded(
                   child: Center(
                     child: Text(
                       'Class Insights',
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w700,
-                        color: AcadColors.darkTextPrimary,
+                        color: AcadColors.textPrimary(context),
                       ),
                     ),
                   ),
                 ),
+                const DarkModeToggleBtn(),
+                const SizedBox(width: 8),
                 CircleIconBtn(
                   icon: Icons.download_rounded,
-                  dark: true,
                   onTap: _exportCsv,
                 ),
               ],
@@ -188,11 +191,14 @@ class _FacultyInsightsScreenState extends State<FacultyInsightsScreen> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       decoration: BoxDecoration(
-                        color: active ? AcadColors.lime : AcadColors.darkCard,
+                        color: active
+                            ? (isDark ? AcadColors.lime : AcadColors.obsidian)
+                            : AcadColors.card(context),
                         borderRadius: BorderRadius.circular(999),
                         border: Border.all(
-                          color:
-                              active ? AcadColors.lime : AcadColors.darkBorder,
+                          color: active
+                              ? (isDark ? AcadColors.lime : AcadColors.obsidian)
+                              : AcadColors.border(context),
                         ),
                       ),
                       alignment: Alignment.center,
@@ -202,8 +208,8 @@ class _FacultyInsightsScreenState extends State<FacultyInsightsScreen> {
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: active
-                              ? AcadColors.obsidian
-                              : AcadColors.darkTextMuted,
+                              ? (isDark ? AcadColors.obsidian : AcadColors.lime)
+                              : AcadColors.textMuted(context),
                         ),
                       ),
                     ),
@@ -215,9 +221,9 @@ class _FacultyInsightsScreenState extends State<FacultyInsightsScreen> {
             Container(
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                color: AcadColors.darkCard,
+                color: AcadColors.card(context),
                 borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: AcadColors.darkBorder),
+                border: Border.all(color: AcadColors.border(context)),
               ),
               child: Row(
                 children: ['Attendance Brackets', 'Marks Averages']
@@ -232,7 +238,9 @@ class _FacultyInsightsScreenState extends State<FacultyInsightsScreen> {
                         duration: const Duration(milliseconds: 180),
                         padding: const EdgeInsets.symmetric(vertical: 10),
                         decoration: BoxDecoration(
-                          color: active ? AcadColors.lime : Colors.transparent,
+                          color: active
+                              ? (isDark ? AcadColors.lime : AcadColors.obsidian)
+                              : Colors.transparent,
                           borderRadius: BorderRadius.circular(999),
                         ),
                         alignment: Alignment.center,
@@ -242,8 +250,10 @@ class _FacultyInsightsScreenState extends State<FacultyInsightsScreen> {
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
                             color: active
-                                ? AcadColors.obsidian
-                                : AcadColors.darkTextMuted,
+                                ? (isDark
+                                    ? AcadColors.obsidian
+                                    : AcadColors.lime)
+                                : AcadColors.textMuted(context),
                           ),
                         ),
                       ),
@@ -265,9 +275,9 @@ class _FacultyInsightsScreenState extends State<FacultyInsightsScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 48),
                 child: Column(
                   children: [
-                    const Text(
+                    Text(
                       'No class statistics available yet.',
-                      style: TextStyle(color: AcadColors.darkTextMuted),
+                      style: TextStyle(color: AcadColors.textMuted(context)),
                     ),
                     const SizedBox(height: 12),
                     if (_assignId != null)
@@ -279,13 +289,13 @@ class _FacultyInsightsScreenState extends State<FacultyInsightsScreen> {
                 ),
               )
             else ...[
-              const Text(
+              Text(
                 'CLASS ATTENDANCE AVERAGE',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.9,
-                  color: AcadColors.darkTextMuted,
+                  color: AcadColors.textMuted(context),
                 ),
               ),
               const SizedBox(height: 8),
@@ -294,20 +304,16 @@ class _FacultyInsightsScreenState extends State<FacultyInsightsScreen> {
                 children: [
                   Text(
                     '${s.averageAttendancePct.toStringAsFixed(1)}%',
-                    style: AcadTheme.displayNum(
-                      context,
-                      size: 46,
-                      color: AcadColors.darkTextPrimary,
-                    ),
+                    style: AcadTheme.displayNum(context, size: 46),
                   ),
                   const SizedBox(width: 8),
                   Padding(
                     padding: const EdgeInsets.only(bottom: 7),
                     child: Text(
                       '${s.eligibleCount}/${s.totalStudents} eligible',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
-                        color: AcadColors.darkTextMuted,
+                        color: AcadColors.textMuted(context),
                       ),
                     ),
                   ),
@@ -362,24 +368,26 @@ class _FacultyInsightsScreenState extends State<FacultyInsightsScreen> {
                     child: Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: AcadColors.darkCard,
+                        color: AcadColors.card(context),
                         borderRadius: BorderRadius.circular(22),
-                        border: Border.all(color: AcadColors.darkBorder),
+                        border: Border.all(color: AcadColors.border(context)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Eligible Students',
+                          Text('Eligible Students',
                               style: TextStyle(
                                   fontSize: 12,
-                                  color: AcadColors.darkTextMuted)),
+                                  color: AcadColors.textMuted(context))),
                           const SizedBox(height: 4),
                           Text(
                             '${s.eligibleCount}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.w700,
-                              color: AcadColors.lime,
+                              color: isDark
+                                  ? AcadColors.lime
+                                  : AcadColors.dotTeal,
                             ),
                           ),
                         ],
@@ -391,17 +399,17 @@ class _FacultyInsightsScreenState extends State<FacultyInsightsScreen> {
                     child: Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: AcadColors.darkCard,
+                        color: AcadColors.card(context),
                         borderRadius: BorderRadius.circular(22),
-                        border: Border.all(color: AcadColors.darkBorder),
+                        border: Border.all(color: AcadColors.border(context)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Below Threshold',
+                          Text('Below Threshold',
                               style: TextStyle(
                                   fontSize: 12,
-                                  color: AcadColors.darkTextMuted)),
+                                  color: AcadColors.textMuted(context))),
                           const SizedBox(height: 4),
                           Text(
                             '${s.belowThresholdCount}',

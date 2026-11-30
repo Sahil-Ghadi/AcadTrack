@@ -2,11 +2,174 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import '../theme/app_theme.dart';
 
+/// Smooth staggered fade + upward slide entrance for cards and sections.
+class FadeSlideIn extends StatefulWidget {
+  final Widget child;
+  final int delayMs;
+  final Duration duration;
+
+  const FadeSlideIn({
+    super.key,
+    required this.child,
+    this.delayMs = 0,
+    this.duration = const Duration(milliseconds: 380),
+  });
+
+  @override
+  State<FadeSlideIn> createState() => _FadeSlideInState();
+}
+
+class _FadeSlideInState extends State<FadeSlideIn> {
+  bool _visible = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.delayMs == 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() => _visible = true);
+      });
+    } else {
+      Future<void>.delayed(Duration(milliseconds: widget.delayMs), () {
+        if (mounted) setState(() => _visible = true);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedOpacity(
+      opacity: _visible ? 1 : 0,
+      duration: widget.duration,
+      curve: Curves.easeOutCubic,
+      child: AnimatedSlide(
+        offset: _visible ? Offset.zero : const Offset(0, 0.04),
+        duration: widget.duration,
+        curve: Curves.easeOutCubic,
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+/// Preserves tab state while smoothly cross-fading and gliding between tabs.
+class AnimatedTabStack extends StatefulWidget {
+  final int index;
+  final List<Widget> children;
+
+  const AnimatedTabStack({
+    super.key,
+    required this.index,
+    required this.children,
+  });
+
+  @override
+  State<AnimatedTabStack> createState() => _AnimatedTabStackState();
+}
+
+class _AnimatedTabStackState extends State<AnimatedTabStack> {
+  int? _fadingOutIndex;
+
+  @override
+  void didUpdateWidget(covariant AnimatedTabStack oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.index != widget.index) {
+      _fadingOutIndex = oldWidget.index;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: List.generate(widget.children.length, (i) {
+        final active = i == widget.index;
+        final isFadingOut = i == _fadingOutIndex && !active;
+        final offstage = !active && !isFadingOut;
+
+        return Offstage(
+          offstage: offstage,
+          child: IgnorePointer(
+            ignoring: !active,
+            child: AnimatedOpacity(
+              opacity: active ? 1.0 : 0.0,
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              onEnd: () {
+                if (!active && _fadingOutIndex == i && mounted) {
+                  setState(() => _fadingOutIndex = null);
+                }
+              },
+              child: AnimatedSlide(
+                offset: active ? Offset.zero : const Offset(0, 0.015),
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                child: TickerMode(
+                  enabled: active,
+                  child: widget.children[i],
+                ),
+              ),
+            ),
+          ),
+        );
+      }),
+    );
+  }
+}
+
+/// Subtle tactile spring press-down animation for cards and CTAs.
+class ScaleTap extends StatefulWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+
+  const ScaleTap({super.key, required this.child, this.onTap});
+
+  @override
+  State<ScaleTap> createState() => _ScaleTapState();
+}
+
+class _ScaleTapState extends State<ScaleTap> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.onTap == null) return widget.child;
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapUp: (_) => setState(() => _pressed = false),
+      onTapCancel: () => setState(() => _pressed = false),
+      onTap: widget.onTap,
+      child: AnimatedScale(
+        scale: _pressed ? 0.975 : 1.0,
+        duration: const Duration(milliseconds: 120),
+        curve: Curves.easeOutCubic,
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+/// Universal Dark/Light mode toggle button for app top bars.
+class DarkModeToggleBtn extends StatelessWidget {
+  final double size;
+  const DarkModeToggleBtn({super.key, this.size = 44});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = AcadColors.isDark(context);
+    return CircleIconBtn(
+      icon: isDark ? Icons.light_mode_rounded : Icons.dark_mode_outlined,
+      size: size,
+      onTap: () => AcadThemeScope.maybeOf(context)?.toggle(),
+    );
+  }
+}
+
 /// Circular icon button matching the reference header controls (44x44).
 class CircleIconBtn extends StatelessWidget {
   final IconData icon;
   final VoidCallback? onTap;
-  final bool dark;
+  final bool? dark;
   final Color? fillColor;
   final Color? iconColor;
   final double size;
@@ -15,7 +178,7 @@ class CircleIconBtn extends StatelessWidget {
     super.key,
     required this.icon,
     this.onTap,
-    this.dark = false,
+    this.dark,
     this.fillColor,
     this.iconColor,
     this.size = 44,
@@ -23,11 +186,12 @@ class CircleIconBtn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = dark ?? AcadColors.isDark(context);
     final bg = fillColor ??
-        (dark ? AcadColors.darkCard : AcadColors.cardLight);
+        (isDark ? AcadColors.darkCard : AcadColors.cardLight);
     final fg = iconColor ??
-        (dark ? AcadColors.darkTextPrimary : AcadColors.inkPrimary);
-    final border = dark ? AcadColors.darkBorder : AcadColors.borderLight;
+        (isDark ? AcadColors.darkTextPrimary : AcadColors.inkPrimary);
+    final border = isDark ? AcadColors.darkBorder : AcadColors.borderLight;
 
     return Material(
       color: bg,
@@ -79,21 +243,22 @@ class GreetingHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AcadColors.isDark(context);
     return Row(
       children: [
         Container(
           width: 46,
           height: 46,
           decoration: BoxDecoration(
-            color: AcadColors.obsidian,
+            color: isDark ? AcadColors.lime : AcadColors.obsidian,
             shape: BoxShape.circle,
-            border: Border.all(color: AcadColors.borderLight, width: 1.5),
+            border: Border.all(color: AcadColors.border(context), width: 1.5),
           ),
           alignment: Alignment.center,
           child: Text(
             _initials,
-            style: const TextStyle(
-              color: AcadColors.lime,
+            style: TextStyle(
+              color: isDark ? AcadColors.obsidian : AcadColors.lime,
               fontWeight: FontWeight.w700,
               fontSize: 15,
               letterSpacing: -0.3,
@@ -112,10 +277,10 @@ class GreetingHeader extends StatelessWidget {
                       greeting,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w500,
-                        color: AcadColors.inkMuted,
+                        color: AcadColors.textMuted(context),
                       ),
                     ),
                   ),
@@ -125,16 +290,16 @@ class GreetingHeader extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 7, vertical: 2),
                       decoration: BoxDecoration(
-                        color: AcadColors.cardSoft,
+                        color: AcadColors.cardMuted(context),
                         borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: AcadColors.borderLight),
+                        border: Border.all(color: AcadColors.border(context)),
                       ),
                       child: Text(
                         roleBadge!,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w600,
-                          color: AcadColors.inkPrimary,
+                          color: AcadColors.textPrimary(context),
                         ),
                       ),
                     ),
@@ -146,26 +311,30 @@ class GreetingHeader extends StatelessWidget {
                 name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
                   letterSpacing: -0.4,
-                  color: AcadColors.inkPrimary,
+                  color: AcadColors.textPrimary(context),
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 6),
+        const DarkModeToggleBtn(size: 40),
+        const SizedBox(width: 6),
         CircleIconBtn(
           icon: limeIcon,
+          size: 40,
           fillColor: AcadColors.lime,
           iconColor: AcadColors.obsidian,
           onTap: onLimeTap,
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 6),
         CircleIconBtn(
           icon: menuIcon,
+          size: 40,
           onTap: onMenuTap,
         ),
       ],
@@ -208,7 +377,11 @@ class DayStripCalendar extends StatelessWidget {
               margin: const EdgeInsets.symmetric(horizontal: 2),
               padding: const EdgeInsets.symmetric(vertical: 10),
               decoration: BoxDecoration(
-                color: isSelected ? AcadColors.obsidian : Colors.transparent,
+                color: isSelected
+                    ? (AcadColors.isDark(context)
+                        ? AcadColors.lime
+                        : AcadColors.obsidian)
+                    : Colors.transparent,
                 borderRadius: BorderRadius.circular(22),
               ),
               child: Column(
@@ -220,8 +393,10 @@ class DayStripCalendar extends StatelessWidget {
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
                       color: isSelected
-                          ? AcadColors.darkTextMuted
-                          : AcadColors.inkSubtle,
+                          ? (AcadColors.isDark(context)
+                              ? AcadColors.obsidian
+                              : AcadColors.darkTextMuted)
+                          : AcadColors.textMuted(context),
                     ),
                   ),
                   const SizedBox(height: 5),
@@ -230,7 +405,11 @@ class DayStripCalendar extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 15.5,
                       fontWeight: FontWeight.w700,
-                      color: isSelected ? Colors.white : AcadColors.inkPrimary,
+                      color: isSelected
+                          ? (AcadColors.isDark(context)
+                              ? AcadColors.obsidian
+                              : Colors.white)
+                          : AcadColors.textPrimary(context),
                     ),
                   ),
                 ],
@@ -276,7 +455,7 @@ class HeroLimeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return ScaleTap(
       onTap: onTap,
       child: Container(
         width: double.infinity,
@@ -376,12 +555,17 @@ class HeroLimeCard extends StatelessWidget {
             const SizedBox(height: 16),
             ClipRRect(
               borderRadius: BorderRadius.circular(999),
-              child: LinearProgressIndicator(
-                value: progress.clamp(0.0, 1.0),
-                minHeight: 8,
-                backgroundColor: AcadColors.obsidian.withValues(alpha: 0.12),
-                valueColor:
-                    const AlwaysStoppedAnimation<Color>(AcadColors.obsidian),
+              child: TweenAnimationBuilder<double>(
+                tween: Tween<double>(begin: 0, end: progress.clamp(0.0, 1.0)),
+                duration: const Duration(milliseconds: 650),
+                curve: Curves.easeOutCubic,
+                builder: (context, val, _) => LinearProgressIndicator(
+                  value: val,
+                  minHeight: 8,
+                  backgroundColor: AcadColors.obsidian.withValues(alpha: 0.12),
+                  valueColor:
+                      const AlwaysStoppedAnimation<Color>(AcadColors.obsidian),
+                ),
               ),
             ),
             const SizedBox(height: 16),
@@ -441,12 +625,13 @@ class CompactStatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AcadColors.isDark(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       decoration: BoxDecoration(
-        color: AcadColors.cardLight,
+        color: AcadColors.card(context),
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AcadColors.borderLight),
+        border: Border.all(color: AcadColors.border(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -455,10 +640,10 @@ class CompactStatCard extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w500,
-              color: AcadColors.inkMuted,
+              color: AcadColors.textMuted(context),
             ),
           ),
           const SizedBox(height: 6),
@@ -471,19 +656,21 @@ class CompactStatCard extends StatelessWidget {
                 children: [
                   TextSpan(
                     text: value,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 19,
                       fontWeight: FontWeight.w700,
-                      color: AcadColors.inkPrimary,
+                      color: AcadColors.textPrimary(context),
                       letterSpacing: -0.5,
                     ),
                   ),
                   TextSpan(
                     text: ' $target',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w500,
-                      color: AcadColors.inkSubtle,
+                      color: isDark
+                          ? AcadColors.darkTextMuted
+                          : AcadColors.inkSubtle,
                     ),
                   ),
                 ],
@@ -496,7 +683,7 @@ class CompactStatCard extends StatelessWidget {
             child: LinearProgressIndicator(
               value: progress.clamp(0.0, 1.0),
               minHeight: 5,
-              backgroundColor: AcadColors.cardSoft,
+              backgroundColor: AcadColors.cardMuted(context),
               valueColor: AlwaysStoppedAnimation<Color>(barColor),
             ),
           ),
@@ -523,7 +710,7 @@ class DarkCoachBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return ScaleTap(
       onTap: onTap,
       child: Container(
         width: double.infinity,
@@ -624,26 +811,22 @@ class NavTabItem {
   const NavTabItem({required this.label, required this.icon});
 }
 
-/// Floating dark pill bottom bar with active lime pill & center crisp white '+' button.
+/// Floating white pill bottom bar with a dark active pill (icon + label) and clean inactive icons.
 class FloatingPillNavBar extends StatelessWidget {
-  final List<NavTabItem> tabs; // Expects 4 tabs (2 left of '+', 2 right of '+')
+  final List<NavTabItem> tabs;
   final int currentIndex;
   final ValueChanged<int> onSelectTab;
-  final VoidCallback onCenterPlusTap;
 
   const FloatingPillNavBar({
     super.key,
     required this.tabs,
     required this.currentIndex,
     required this.onSelectTab,
-    required this.onCenterPlusTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final leftTabs = tabs.take(2).toList();
-    final rightTabs = tabs.skip(2).take(2).toList();
-
+    final isDark = AcadColors.isDark(context);
     Widget buildTab(int idx, NavTabItem item) {
       final active = idx == currentIndex;
       return GestureDetector(
@@ -653,11 +836,13 @@ class FloatingPillNavBar extends StatelessWidget {
           duration: const Duration(milliseconds: 220),
           curve: Curves.easeOutCubic,
           padding: EdgeInsets.symmetric(
-            horizontal: active ? 14 : 10,
-            vertical: 10,
+            horizontal: active ? 18 : 14,
+            vertical: 12,
           ),
           decoration: BoxDecoration(
-            color: active ? AcadColors.lime : Colors.transparent,
+            color: active
+                ? (isDark ? AcadColors.lime : const Color(0xFF0E1B13))
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(999),
           ),
           child: Row(
@@ -665,17 +850,21 @@ class FloatingPillNavBar extends StatelessWidget {
             children: [
               Icon(
                 item.icon,
-                size: 20,
-                color: active ? AcadColors.obsidian : AcadColors.darkTextMuted,
+                size: 21,
+                color: active
+                    ? (isDark ? AcadColors.obsidian : Colors.white)
+                    : (isDark
+                        ? AcadColors.darkTextMuted
+                        : const Color(0xFF2D332D)),
               ),
               if (active) ...[
-                const SizedBox(width: 6),
+                const SizedBox(width: 8),
                 Text(
                   item.label,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: AcadColors.obsidian,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: isDark ? AcadColors.obsidian : Colors.white,
                   ),
                 ),
               ],
@@ -686,41 +875,24 @@ class FloatingPillNavBar extends StatelessWidget {
     }
 
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
       decoration: BoxDecoration(
-        color: AcadColors.navObsidian,
-        borderRadius: BorderRadius.circular(36),
+        color: isDark ? AcadColors.darkCard : Colors.white,
+        borderRadius: BorderRadius.circular(40),
+        border: Border.all(color: AcadColors.border(context)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.20),
+            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.08),
             blurRadius: 24,
-            offset: const Offset(0, 10),
+            offset: const Offset(0, 8),
           ),
         ],
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          for (var i = 0; i < leftTabs.length; i++) buildTab(i, leftTabs[i]),
-          GestureDetector(
-            onTap: onCenterPlusTap,
-            child: Container(
-              width: 44,
-              height: 44,
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.add_rounded,
-                size: 24,
-                color: AcadColors.obsidian,
-              ),
-            ),
-          ),
-          for (var i = 0; i < rightTabs.length; i++)
-            buildTab(i + leftTabs.length, rightTabs[i]),
+          for (var i = 0; i < tabs.length; i++) buildTab(i, tabs[i]),
         ],
       ),
     );
@@ -773,14 +945,15 @@ class _InteractiveDarkBarChartState extends State<InteractiveDarkBarChart> {
   @override
   Widget build(BuildContext context) {
     final safeMax = widget.maxValue <= 0 ? 100.0 : widget.maxValue;
+    final isDark = AcadColors.isDark(context);
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AcadColors.darkCard,
+        color: AcadColors.card(context),
         borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: AcadColors.darkBorder),
+        border: Border.all(color: AcadColors.border(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -790,30 +963,30 @@ class _InteractiveDarkBarChartState extends State<InteractiveDarkBarChart> {
             children: [
               Text(
                 widget.title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
-                  color: AcadColors.darkTextPrimary,
+                  color: AcadColors.textPrimary(context),
                 ),
               ),
               Text(
                 widget.subtitle,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
-                  color: AcadColors.darkTextMuted,
+                  color: AcadColors.textMuted(context),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 18),
           if (widget.data.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 32),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 32),
               child: Center(
                 child: Text(
                   'No chart data available',
-                  style: TextStyle(color: AcadColors.darkTextMuted),
+                  style: TextStyle(color: AcadColors.textMuted(context)),
                 ),
               ),
             )
@@ -833,33 +1006,50 @@ class _InteractiveDarkBarChartState extends State<InteractiveDarkBarChart> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
-                          if (selected)
-                            Container(
-                              margin: const EdgeInsets.only(bottom: 8),
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Text(
-                                d.tooltipText,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: AcadColors.obsidian,
+                          AnimatedScale(
+                            scale: selected ? 1.0 : 0.7,
+                            duration: const Duration(milliseconds: 200),
+                            curve: Curves.easeOutBack,
+                            child: AnimatedOpacity(
+                              opacity: selected ? 1.0 : 0.0,
+                              duration: const Duration(milliseconds: 180),
+                              child: Container(
+                                margin: const EdgeInsets.only(bottom: 8),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: isDark
+                                      ? Colors.white
+                                      : AcadColors.obsidian,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  d.tooltipText,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: isDark
+                                        ? AcadColors.obsidian
+                                        : Colors.white,
+                                  ),
                                 ),
                               ),
-                            )
-                          else
-                            const SizedBox(height: 25),
+                            ),
+                          ),
                           Expanded(
                             child: Align(
                               alignment: Alignment.bottomCenter,
-                              child: FractionallySizedBox(
-                                heightFactor: ratio,
+                              child: TweenAnimationBuilder<double>(
+                                tween: Tween<double>(begin: 0.12, end: ratio),
+                                duration: Duration(milliseconds: 450 + i * 55),
+                                curve: Curves.easeOutCubic,
+                                builder: (context, animRatio, child) =>
+                                    FractionallySizedBox(
+                                  heightFactor: animRatio,
+                                  child: child,
+                                ),
                                 child: AnimatedContainer(
                                   duration: const Duration(milliseconds: 240),
                                   width: 24,
@@ -877,7 +1067,9 @@ class _InteractiveDarkBarChartState extends State<InteractiveDarkBarChart> {
                                         : null,
                                     color: selected
                                         ? null
-                                        : const Color(0xFF33382E),
+                                        : (isDark
+                                            ? const Color(0xFF33382E)
+                                            : const Color(0xFFE6EAD9)),
                                   ),
                                 ),
                               ),
@@ -893,8 +1085,8 @@ class _InteractiveDarkBarChartState extends State<InteractiveDarkBarChart> {
                               fontWeight:
                                   selected ? FontWeight.w700 : FontWeight.w500,
                               color: selected
-                                  ? AcadColors.darkTextPrimary
-                                  : AcadColors.darkTextMuted,
+                                  ? AcadColors.textPrimary(context)
+                                  : AcadColors.textMuted(context),
                             ),
                           ),
                         ],
@@ -927,31 +1119,42 @@ class CircularRingGauge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AcadColors.isDark(context);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
       decoration: BoxDecoration(
-        color: AcadColors.darkCard,
+        color: AcadColors.card(context),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AcadColors.darkBorder),
+        border: Border.all(color: AcadColors.border(context)),
       ),
       child: Column(
         children: [
           SizedBox(
             width: 66,
             height: 66,
-            child: CustomPaint(
-              painter: _RingPainter(
-                fraction: (percent / 100.0).clamp(0.0, 1.0),
-                color: color,
-                trackColor: const Color(0xFF282E22),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween<double>(
+                begin: 0,
+                end: (percent / 100.0).clamp(0.0, 1.0),
+              ),
+              duration: const Duration(milliseconds: 700),
+              curve: Curves.easeOutCubic,
+              builder: (context, val, child) => CustomPaint(
+                painter: _RingPainter(
+                  fraction: val,
+                  color: color,
+                  trackColor:
+                      isDark ? const Color(0xFF282E22) : AcadColors.cardSoft,
+                ),
+                child: child,
               ),
               child: Center(
                 child: Text(
                   centerText,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: AcadColors.darkTextPrimary,
+                    color: AcadColors.textPrimary(context),
                   ),
                 ),
               ),
@@ -962,10 +1165,10 @@ class CircularRingGauge extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w500,
-              color: AcadColors.darkTextMuted,
+              color: AcadColors.textMuted(context),
             ),
           ),
         ],

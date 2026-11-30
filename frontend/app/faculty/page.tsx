@@ -432,7 +432,7 @@ export default function FacultyDashboard() {
     : "AY 2026-27 • Active Term";
 
   return (
-    <div className="min-h-screen bg-[#FFF9F7] flex flex-col font-sans selection:bg-[#F0E5F7] selection:text-[#55368F]">
+    <div className="min-h-screen bg-[#F5F6F1] animate-acad-enter flex flex-col font-sans selection:bg-[#EDF9B8] selection:text-[#0E1B13]">
       {/* ================= SHARED APPLICATION HEADER & HORIZONTAL NAV (NO SIDEBAR) ================= */}
       <AppHeader
         activeTab={activeTab}
@@ -452,13 +452,13 @@ export default function FacultyDashboard() {
 
       <main className="w-full flex-1 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {/* Top Breadcrumb Context */}
-        <div className="flex items-center justify-between text-xs text-[#777080] mb-4">
+        <div className="flex items-center justify-between text-xs text-[#72796B] mb-4">
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 font-medium text-[#7150B5]">
+            <span className="inline-flex items-center gap-1.5 font-medium text-[#111310]">
               <Users className="w-4 h-4" /> Faculty Portal
             </span>
             <span>/</span>
-            <span className="text-[#29232F] font-semibold">
+            <span className="text-[#111310] font-semibold">
               {activeTab === "lectures"
                 ? "Today's Lectures & Attendance"
                 : activeTab === "marks"
@@ -466,13 +466,13 @@ export default function FacultyDashboard() {
                 : "Course Analytics & Reports"}
             </span>
             <span>/</span>
-            <span className="px-2 py-0.5 rounded-md bg-[#F0E5F7] text-[#55368F] font-semibold text-[11px]">
+            <span className="px-2 py-0.5 rounded-md bg-[#EDF9B8] text-[#0E1B13] font-semibold text-[11px]">
               {user?.email || "Faculty Workspace"}
             </span>
           </div>
           <div className="hidden sm:flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-            <span className="text-xs font-medium text-[#777080]">Trigger Attendance Immutability Enabled</span>
+            <span className="text-xs font-medium text-[#72796B]">Trigger Attendance Immutability Enabled</span>
           </div>
         </div>
 
@@ -487,7 +487,7 @@ export default function FacultyDashboard() {
               {currentUser?.role === "student" && (
                 <a
                   href="/student"
-                  className="px-3 py-1.5 rounded-lg bg-[#7150B5] text-white hover:bg-[#55368F] transition text-xs font-medium"
+                  className="px-3 py-1.5 rounded-lg bg-[#111310] text-white hover:bg-[#0E1B13] transition text-xs font-medium"
                 >
                   Go to Student Portal
                 </a>
@@ -495,14 +495,14 @@ export default function FacultyDashboard() {
               {currentUser?.role === "dept_admin" && (
                 <a
                   href="/dept-admin"
-                  className="px-3 py-1.5 rounded-lg bg-[#7150B5] text-white hover:bg-[#55368F] transition text-xs font-medium"
+                  className="px-3 py-1.5 rounded-lg bg-[#111310] text-white hover:bg-[#0E1B13] transition text-xs font-medium"
                 >
                   Go to HOD Dashboard
                 </a>
               )}
               <a
                 href="/login"
-                className="px-3 py-1.5 rounded-lg bg-white border border-[#EAE2EA] text-[#29232F] hover:bg-neutral-50 transition text-xs font-medium"
+                className="px-3 py-1.5 rounded-lg bg-white border border-[#E7EAE0] text-[#111310] hover:bg-neutral-50 transition text-xs font-medium"
               >
                 Sign In as Faculty
               </a>
@@ -543,41 +543,41 @@ export default function FacultyDashboard() {
 
         {/* ================= TAB 1: TODAY'S LECTURES & ATTENDANCE ================= */}
         {activeTab === "lectures" && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start animate-acad-tab">
             {/* Left Column: Scheduled Lectures Navigator */}
             <div className="lg:col-span-4 space-y-4">
-              <div className="bg-white p-5 rounded-2xl border border-[#EAE2EA] shadow-xs">
-                <label className="block text-[11px] font-bold text-[#777080] uppercase tracking-wider mb-2">
+              <div className="bg-white p-5 rounded-2xl border border-[#E7EAE0] shadow-xs acad-card-hover">
+                <label className="block text-[11px] font-bold text-[#72796B] uppercase tracking-wider mb-2">
                   Session Date Selector
                 </label>
                 <input
                   type="date"
                   value={selectedDate}
                   onChange={(e) => setSelectedDate(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-[#EAE2EA] rounded-xl text-xs font-bold text-[#29232F] outline-none focus:border-[#7150B5] bg-[#FFF9F7]"
+                  className="w-full px-3.5 py-2.5 border border-[#E7EAE0] rounded-xl text-xs font-bold text-[#111310] outline-none focus:border-[#111310] bg-[#F5F6F1]"
                 />
               </div>
 
               {/* Lecture List */}
-              <div className="bg-white rounded-2xl border border-[#EAE2EA] shadow-xs overflow-hidden">
-                <div className="p-4 border-b border-[#EAE2EA] flex items-center justify-between">
-                  <h3 className="font-bold text-xs uppercase tracking-wider text-[#777080]">
+              <div className="bg-white rounded-2xl border border-[#E7EAE0] shadow-xs acad-card-hover overflow-hidden">
+                <div className="p-4 border-b border-[#E7EAE0] flex items-center justify-between">
+                  <h3 className="font-bold text-xs uppercase tracking-wider text-[#72796B]">
                     Scheduled Lectures ({lectures.length})
                   </h3>
-                  <span className="text-[11px] font-semibold text-[#7150B5] bg-[#F0E5F7] px-2 py-0.5 rounded-full">
+                  <span className="text-[11px] font-semibold text-[#111310] bg-[#EDF9B8] px-2 py-0.5 rounded-full">
                     {selectedDate}
                   </span>
                 </div>
 
-                <div className="divide-y divide-[#EAE2EA]/70">
+                <div className="divide-y divide-[#E7EAE0]/70">
                   {loadingLectures ? (
-                    <div className="p-8 text-center text-xs text-[#777080] flex items-center justify-center gap-2">
-                      <Loader2 className="w-4 h-4 animate-spin text-[#7150B5]" />
+                    <div className="p-8 text-center text-xs text-[#72796B] flex items-center justify-center gap-2">
+                      <Loader2 className="w-4 h-4 animate-spin text-[#111310]" />
                       <span>Loading scheduled sessions...</span>
                     </div>
                   ) : lectures.length === 0 ? (
-                    <div className="p-8 text-center text-xs text-[#777080] space-y-1">
-                      <p className="font-semibold text-[#29232F]">No lectures scheduled</p>
+                    <div className="p-8 text-center text-xs text-[#72796B] space-y-1">
+                      <p className="font-semibold text-[#111310]">No lectures scheduled</p>
                       <p className="text-[11px]">There are no recurring timetable slots allocated to you on this date.</p>
                     </div>
                   ) : (
@@ -590,31 +590,31 @@ export default function FacultyDashboard() {
                           onClick={() => selectSession(lec)}
                           className={`w-full p-4 text-left transition flex items-center justify-between ${
                             isSelected
-                              ? "bg-[#F0E5F7]/60 border-l-4 border-[#7150B5]"
-                              : "hover:bg-[#FFF9F7]/70"
+                              ? "bg-[#EDF9B8]/60 border-l-4 border-[#111310]"
+                              : "hover:bg-[#F5F6F1]/70"
                           }`}
                         >
                           <div>
                             <div className="flex items-center gap-2">
-                              <span className="font-mono font-bold text-xs text-[#7150B5]">
+                              <span className="font-mono font-bold text-xs text-[#111310]">
                                 {lec.subject_code}
                               </span>
-                              <span className="text-xs font-semibold text-[#29232F]">
+                              <span className="text-xs font-semibold text-[#111310]">
                                 Period {lec.period_no}
                               </span>
                             </div>
-                            <p className="text-xs text-[#29232F] font-medium truncate mt-0.5">
+                            <p className="text-xs text-[#111310] font-medium truncate mt-0.5">
                               {lec.subject_name}
                             </p>
-                            <p className="text-[11px] text-[#777080] mt-1">
+                            <p className="text-[11px] text-[#72796B] mt-1">
                               Sec {lec.section_name} {lec.lab_group_name && `(${lec.lab_group_name})`} &bull; Room {lec.room}
                             </p>
                           </div>
 
                           <div className="flex flex-col items-end gap-1.5 shrink-0 ml-2">
                             {lec.is_locked ? (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-purple-800 bg-[#F0E5F7] px-2 py-0.5 rounded-full border border-purple-200">
-                                <Lock className="w-3 h-3 text-[#7150B5]" /> Locked
+                              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-purple-800 bg-[#EDF9B8] px-2 py-0.5 rounded-full border border-purple-200">
+                                <Lock className="w-3 h-3 text-[#111310]" /> Locked
                               </span>
                             ) : lec.status === "cancelled" ? (
                               <span className="text-[10px] font-bold text-red-700 bg-red-50 px-2 py-0.5 rounded-full border border-red-200">
@@ -625,7 +625,7 @@ export default function FacultyDashboard() {
                                 <Unlock className="w-3 h-3 text-emerald-600" /> Open
                               </span>
                             )}
-                            <ChevronRight className="w-4 h-4 text-[#777080]" />
+                            <ChevronRight className="w-4 h-4 text-[#72796B]" />
                           </div>
                         </button>
                       );
@@ -638,23 +638,23 @@ export default function FacultyDashboard() {
             {/* Right Column: Attendance Register & Student Roll */}
             <div className="lg:col-span-8">
               {selectedSession ? (
-                <div className="bg-white rounded-2xl border border-[#EAE2EA] shadow-xs overflow-hidden">
+                <div className="bg-white rounded-2xl border border-[#E7EAE0] shadow-xs acad-card-hover overflow-hidden">
                   {/* Session Header */}
-                  <div className="p-6 border-b border-[#EAE2EA] bg-[#FFFDFB]">
+                  <div className="p-6 border-b border-[#E7EAE0] bg-[#FFFFFF]">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-mono font-bold text-[#7150B5] bg-[#F0E5F7] px-2 py-0.5 rounded-md border border-[#7150B5]/20">
+                          <span className="text-xs font-mono font-bold text-[#111310] bg-[#EDF9B8] px-2 py-0.5 rounded-md border border-[#111310]/20">
                             {selectedSession.subject_code}
                           </span>
-                          <h2 className="text-base sm:text-lg font-bold text-[#29232F]">
+                          <h2 className="text-base sm:text-lg font-bold text-[#111310]">
                             {selectedSession.subject_name}
                           </h2>
                         </div>
-                        <p className="text-xs text-[#777080] mt-1">
-                          Period <strong className="text-[#29232F]">{selectedSession.period_no}</strong> ({selectedSession.start_time} - {selectedSession.end_time}) &bull; Room{" "}
-                          <strong className="text-[#29232F]">{selectedSession.room}</strong> &bull; Section{" "}
-                          <strong className="text-[#29232F]">{selectedSession.section_name}</strong>
+                        <p className="text-xs text-[#72796B] mt-1">
+                          Period <strong className="text-[#111310]">{selectedSession.period_no}</strong> ({selectedSession.start_time} - {selectedSession.end_time}) &bull; Room{" "}
+                          <strong className="text-[#111310]">{selectedSession.room}</strong> &bull; Section{" "}
+                          <strong className="text-[#111310]">{selectedSession.section_name}</strong>
                           {selectedSession.lab_group_name && (
                             <>
                               {" "}&bull; Lab Group{" "}
@@ -669,8 +669,8 @@ export default function FacultyDashboard() {
                       {/* Lock Status Pill */}
                       <div>
                         {selectedSession.is_locked ? (
-                          <div className="bg-[#F0E5F7] border border-[#7150B5]/30 text-[#55368F] px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-2xs">
-                            <Lock className="w-4 h-4 text-[#7150B5]" /> Locked &amp; Held
+                          <div className="bg-[#EDF9B8] border border-[#111310]/30 text-[#0E1B13] px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-2xs">
+                            <Lock className="w-4 h-4 text-[#111310]" /> Locked &amp; Held
                           </div>
                         ) : (
                           <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-2xs">
@@ -682,7 +682,7 @@ export default function FacultyDashboard() {
 
                     {/* Quick Controls Bar */}
                     {!selectedSession.is_locked && (
-                      <div className="mt-5 pt-4 border-t border-[#EAE2EA] flex flex-wrap items-center justify-between gap-3">
+                      <div className="mt-5 pt-4 border-t border-[#E7EAE0] flex flex-wrap items-center justify-between gap-3">
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
@@ -705,7 +705,7 @@ export default function FacultyDashboard() {
                             type="button"
                             onClick={() => submitAttendance(false)}
                             disabled={submittingAttendance}
-                            className="px-4 py-1.5 bg-[#FFF9F7] hover:bg-[#F0E5F7]/50 border border-[#EAE2EA] text-[#29232F] rounded-xl text-xs font-bold transition disabled:opacity-50"
+                            className="px-4 py-1.5 bg-[#F5F6F1] hover:bg-[#EDF9B8]/50 border border-[#E7EAE0] text-[#111310] rounded-xl text-xs font-bold transition disabled:opacity-50"
                           >
                             Save Draft
                           </button>
@@ -717,7 +717,7 @@ export default function FacultyDashboard() {
                               }
                             }}
                             disabled={submittingAttendance}
-                            className="px-4 py-1.5 bg-[#7150B5] hover:bg-[#55368F] text-white rounded-xl text-xs font-bold transition disabled:opacity-50 flex items-center gap-1.5 shadow-xs"
+                            className="px-4 py-1.5 bg-[#111310] hover:bg-[#0E1B13] text-white rounded-xl text-xs font-bold transition disabled:opacity-50 flex items-center gap-1.5 shadow-xs"
                           >
                             <Lock className="w-3.5 h-3.5" /> Lock Attendance
                           </button>
@@ -726,25 +726,25 @@ export default function FacultyDashboard() {
                     )}
 
                     {/* Bulk CSV Operations Bar */}
-                    <div className="mt-4 pt-3 border-t border-[#EAE2EA] flex flex-wrap items-center justify-between gap-3">
-                      <span className="text-xs font-semibold text-[#777080]">CSV Bulk Operations:</span>
+                    <div className="mt-4 pt-3 border-t border-[#E7EAE0] flex flex-wrap items-center justify-between gap-3">
+                      <span className="text-xs font-semibold text-[#72796B]">CSV Bulk Operations:</span>
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
                           onClick={handleDownloadAttendanceTemplate}
                           disabled={downloadingAttendanceTemplate}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#EAE2EA] bg-white text-[#29232F] hover:bg-[#FFF9F7] text-xs font-semibold transition disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#E7EAE0] bg-white text-[#111310] hover:bg-[#F5F6F1] text-xs font-semibold transition disabled:opacity-50"
                         >
-                          {downloadingAttendanceTemplate ? <Loader2 className="w-3.5 h-3.5 animate-spin text-[#7150B5]" /> : <Download className="w-3.5 h-3.5 text-[#7150B5]" />}
+                          {downloadingAttendanceTemplate ? <Loader2 className="w-3.5 h-3.5 animate-spin text-[#111310]" /> : <Download className="w-3.5 h-3.5 text-[#111310]" />}
                           Download Attendance Template
                         </button>
                         <button
                           type="button"
                           onClick={() => setShowAttendanceImportModal(true)}
                           disabled={selectedSession.is_locked || selectedSession.status === "cancelled"}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F0E5F7] border border-[#7150B5]/20 text-[#55368F] hover:bg-[#F0E5F7]/80 text-xs font-bold transition disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#EDF9B8] border border-[#111310]/20 text-[#0E1B13] hover:bg-[#EDF9B8]/80 text-xs font-bold transition disabled:opacity-50"
                         >
-                          <Upload className="w-3.5 h-3.5 text-[#7150B5]" />
+                          <Upload className="w-3.5 h-3.5 text-[#111310]" />
                           Import Attendance CSV
                         </button>
                       </div>
@@ -754,10 +754,10 @@ export default function FacultyDashboard() {
                   {/* Student Roll List */}
                   <div className="p-6">
                     <div className="flex items-center justify-between mb-3 text-xs">
-                      <span className="font-bold uppercase tracking-wider text-[#777080]">
+                      <span className="font-bold uppercase tracking-wider text-[#72796B]">
                         Enrolled Students ({sessionStudents.length})
                       </span>
-                      <span className="text-[#777080]">
+                      <span className="text-[#72796B]">
                         Present:{" "}
                         <strong className="text-emerald-700">
                           {Object.values(attendanceMap).filter((v) => v === "present").length}
@@ -770,12 +770,12 @@ export default function FacultyDashboard() {
                     </div>
 
                     {loadingStudents ? (
-                      <div className="py-12 text-center text-xs text-[#777080]">
-                        <Loader2 className="w-6 h-6 animate-spin mx-auto text-[#7150B5] mb-2" />
+                      <div className="py-12 text-center text-xs text-[#72796B]">
+                        <Loader2 className="w-6 h-6 animate-spin mx-auto text-[#111310] mb-2" />
                         Loading student roll...
                       </div>
                     ) : (
-                      <div className="divide-y divide-[#EAE2EA] border border-[#EAE2EA] rounded-2xl overflow-hidden bg-white">
+                      <div className="divide-y divide-[#E7EAE0] border border-[#E7EAE0] rounded-2xl overflow-hidden bg-white">
                         {sessionStudents.map((st) => {
                           const isPresent = attendanceMap[st.id] === "present";
                           return (
@@ -787,13 +787,13 @@ export default function FacultyDashboard() {
                               } ${selectedSession.is_locked ? "cursor-default" : ""}`}
                             >
                               <div className="flex items-center gap-3">
-                                <span className="font-mono text-xs font-bold text-[#7150B5] bg-[#F0E5F7] px-2 py-0.5 rounded-md">
+                                <span className="font-mono text-xs font-bold text-[#111310] bg-[#EDF9B8] px-2 py-0.5 rounded-md">
                                   {st.roll_no}
                                 </span>
                                 <div>
-                                  <p className="text-xs font-bold text-[#29232F]">{st.full_name}</p>
+                                  <p className="text-xs font-bold text-[#111310]">{st.full_name}</p>
                                   {st.lab_group_name && (
-                                    <span className="text-[10px] text-[#777080] font-medium">
+                                    <span className="text-[10px] text-[#72796B] font-medium">
                                       {st.lab_group_name}
                                     </span>
                                   )}
@@ -827,18 +827,18 @@ export default function FacultyDashboard() {
                   </div>
                 </div>
               ) : lectures.length === 0 ? (
-                <div className="bg-white rounded-2xl border border-[#EAE2EA] p-12 text-center text-[#777080]">
-                  <Calendar className="w-12 h-12 mx-auto text-[#777080]/40 mb-3" />
-                  <p className="text-base font-bold text-[#29232F]">No Lectures on {selectedDate}</p>
-                  <p className="text-xs text-[#777080] mt-1 max-w-sm mx-auto">
+                <div className="bg-white rounded-2xl border border-[#E7EAE0] p-12 text-center text-[#72796B]">
+                  <Calendar className="w-12 h-12 mx-auto text-[#72796B]/40 mb-3" />
+                  <p className="text-base font-bold text-[#111310]">No Lectures on {selectedDate}</p>
+                  <p className="text-xs text-[#72796B] mt-1 max-w-sm mx-auto">
                     You have no teaching sessions or laboratory batches scheduled on this date in the active academic term.
                   </p>
                 </div>
               ) : (
-                <div className="bg-white rounded-2xl border border-[#EAE2EA] p-12 text-center text-[#777080]">
-                  <Calendar className="w-12 h-12 mx-auto text-[#777080]/40 mb-3" />
-                  <p className="text-base font-bold text-[#29232F]">Select a Lecture</p>
-                  <p className="text-xs text-[#777080] mt-1">
+                <div className="bg-white rounded-2xl border border-[#E7EAE0] p-12 text-center text-[#72796B]">
+                  <Calendar className="w-12 h-12 mx-auto text-[#72796B]/40 mb-3" />
+                  <p className="text-base font-bold text-[#111310]">Select a Lecture</p>
+                  <p className="text-xs text-[#72796B] mt-1">
                     Choose a session from the list on the left to mark or review attendance.
                   </p>
                 </div>
@@ -849,11 +849,11 @@ export default function FacultyDashboard() {
 
         {/* ================= TAB 2: INTERNAL MARKS ENTRY ================= */}
         {activeTab === "marks" && (
-          <div className="bg-white rounded-2xl border border-[#EAE2EA] shadow-xs p-6 sm:p-8 space-y-6">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-[#EAE2EA]">
+          <div className="bg-white rounded-2xl border border-[#E7EAE0] shadow-xs acad-card-hover p-6 sm:p-8 space-y-6 animate-acad-tab">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-[#E7EAE0]">
               <div>
-                <h2 className="text-xl font-bold text-[#29232F]">Internal Assessment Marks Entry</h2>
-                <p className="text-xs text-[#777080] mt-1">
+                <h2 className="text-xl font-bold text-[#111310]">Internal Assessment Marks Entry</h2>
+                <p className="text-xs text-[#72796B] mt-1">
                   Enter IT1, IT2, IT3, and Assignment scores with database trigger-enforced max marks validation.
                 </p>
               </div>
@@ -863,7 +863,7 @@ export default function FacultyDashboard() {
                 <select
                   value={selectedAssignId || ""}
                   onChange={(e) => setSelectedAssignId(Number(e.target.value))}
-                  className="px-3.5 py-2 border border-[#EAE2EA] rounded-xl text-xs font-bold text-[#29232F] bg-[#FFF9F7] outline-none focus:border-[#7150B5]"
+                  className="px-3.5 py-2 border border-[#E7EAE0] rounded-xl text-xs font-bold text-[#111310] bg-[#F5F6F1] outline-none focus:border-[#111310]"
                 >
                   {assignments.map((a) => (
                     <option key={a.id} value={a.id}>
@@ -876,7 +876,7 @@ export default function FacultyDashboard() {
                 <select
                   value={marksComponent}
                   onChange={(e) => setMarksComponent(e.target.value as any)}
-                  className="px-3.5 py-2 border border-[#EAE2EA] rounded-xl text-xs font-bold text-[#7150B5] bg-[#F0E5F7] outline-none focus:border-[#7150B5]"
+                  className="px-3.5 py-2 border border-[#E7EAE0] rounded-xl text-xs font-bold text-[#111310] bg-[#EDF9B8] outline-none focus:border-[#111310]"
                 >
                   <option value="IT1">IT1 (Test 1)</option>
                   <option value="IT2">IT2 (Test 2)</option>
@@ -889,9 +889,9 @@ export default function FacultyDashboard() {
                   type="button"
                   onClick={handleDownloadMarksTemplate}
                   disabled={!selectedAssignId || downloadingMarksTemplate}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#EAE2EA] text-[#29232F] hover:bg-[#FFF9F7] text-xs font-semibold transition disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#E7EAE0] text-[#111310] hover:bg-[#F5F6F1] text-xs font-semibold transition disabled:opacity-50"
                 >
-                  {downloadingMarksTemplate ? <Loader2 className="w-3.5 h-3.5 animate-spin text-[#7150B5]" /> : <Download className="w-3.5 h-3.5 text-[#7150B5]" />}
+                  {downloadingMarksTemplate ? <Loader2 className="w-3.5 h-3.5 animate-spin text-[#111310]" /> : <Download className="w-3.5 h-3.5 text-[#111310]" />}
                   Download Template
                 </button>
 
@@ -899,9 +899,9 @@ export default function FacultyDashboard() {
                   type="button"
                   onClick={() => setShowMarksImportModal(true)}
                   disabled={!selectedAssignId}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F0E5F7] border border-[#7150B5]/20 text-[#55368F] hover:bg-[#F0E5F7]/80 text-xs font-bold transition disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#EDF9B8] border border-[#111310]/20 text-[#0E1B13] hover:bg-[#EDF9B8]/80 text-xs font-bold transition disabled:opacity-50"
                 >
-                  <Upload className="w-3.5 h-3.5 text-[#7150B5]" />
+                  <Upload className="w-3.5 h-3.5 text-[#111310]" />
                   Import Marks CSV
                 </button>
 
@@ -910,7 +910,7 @@ export default function FacultyDashboard() {
                   type="button"
                   onClick={handleSaveMarks}
                   disabled={savingMarks}
-                  className="px-4 py-2 bg-[#7150B5] hover:bg-[#55368F] disabled:opacity-50 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-xs"
+                  className="px-4 py-2 bg-[#111310] hover:bg-[#0E1B13] disabled:opacity-50 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-xs"
                 >
                   {savingMarks ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                   Save All Marks
@@ -919,7 +919,7 @@ export default function FacultyDashboard() {
             </div>
 
             {currentAssignMeta && (
-              <div className="p-4 rounded-2xl bg-[#FFF9F7] border border-[#EAE2EA] flex flex-wrap items-center justify-between text-xs text-[#29232F] gap-4">
+              <div className="p-4 rounded-2xl bg-[#F5F6F1] border border-[#E7EAE0] flex flex-wrap items-center justify-between text-xs text-[#111310] gap-4">
                 <span>
                   <strong>Subject:</strong> {currentAssignMeta.subject_code} - {currentAssignMeta.subject_name}
                 </span>
@@ -936,31 +936,31 @@ export default function FacultyDashboard() {
             )}
 
             {/* Marks Entry Table */}
-            <div className="overflow-x-auto border border-[#EAE2EA] rounded-2xl">
-              <table className="min-w-full divide-y divide-[#EAE2EA] text-xs">
-                <thead className="bg-[#FFF9F7]">
+            <div className="overflow-x-auto border border-[#E7EAE0] rounded-2xl">
+              <table className="min-w-full divide-y divide-[#E7EAE0] text-xs">
+                <thead className="bg-[#F5F6F1]">
                   <tr>
-                    <th className="px-5 py-3 text-left font-bold text-[#777080] uppercase tracking-wider">
+                    <th className="px-5 py-3 text-left font-bold text-[#72796B] uppercase tracking-wider">
                       Roll No
                     </th>
-                    <th className="px-5 py-3 text-left font-bold text-[#777080] uppercase tracking-wider">
+                    <th className="px-5 py-3 text-left font-bold text-[#72796B] uppercase tracking-wider">
                       Student Name
                     </th>
-                    <th className="px-4 py-3 text-center font-bold text-[#777080] uppercase tracking-wider">
+                    <th className="px-4 py-3 text-center font-bold text-[#72796B] uppercase tracking-wider">
                       IT 1 (/{currentAssignMeta?.max_it_marks ?? 20})
                     </th>
-                    <th className="px-4 py-3 text-center font-bold text-[#777080] uppercase tracking-wider">
+                    <th className="px-4 py-3 text-center font-bold text-[#72796B] uppercase tracking-wider">
                       IT 2 (/{currentAssignMeta?.max_it_marks ?? 20})
                     </th>
-                    <th className="px-4 py-3 text-center font-bold text-[#777080] uppercase tracking-wider">
+                    <th className="px-4 py-3 text-center font-bold text-[#72796B] uppercase tracking-wider">
                       IT 3 (/{currentAssignMeta?.max_it_marks ?? 20})
                     </th>
-                    <th className="px-4 py-3 text-center font-bold text-[#777080] uppercase tracking-wider">
+                    <th className="px-4 py-3 text-center font-bold text-[#72796B] uppercase tracking-wider">
                       Assignment (/{currentAssignMeta?.max_assignment_marks ?? 10})
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#EAE2EA]/70 bg-white">
+                <tbody className="divide-y divide-[#E7EAE0]/70 bg-white">
                   {marksStudents.map((st) => {
                     const m = marksData[st.student_id] || { it1: "", it2: "", it3: "", assignment: "" };
                     const maxIt = Number(currentAssignMeta?.max_it_marks ?? 20);
@@ -972,9 +972,9 @@ export default function FacultyDashboard() {
                     const assignErr = m.assignment !== "" && Number(m.assignment) > maxAssign;
 
                     return (
-                      <tr key={st.student_id} className="hover:bg-[#FFF9F7]/70 transition-colors">
-                        <td className="px-5 py-3 font-mono font-bold text-[#7150B5]">{st.roll_no}</td>
-                        <td className="px-5 py-3 font-semibold text-[#29232F]">{st.full_name}</td>
+                      <tr key={st.student_id} className="hover:bg-[#F5F6F1]/70 transition-colors">
+                        <td className="px-5 py-3 font-mono font-bold text-[#111310]">{st.roll_no}</td>
+                        <td className="px-5 py-3 font-semibold text-[#111310]">{st.full_name}</td>
                         <td className="px-4 py-2 text-center">
                           <input
                             type="number"
@@ -987,7 +987,7 @@ export default function FacultyDashboard() {
                             className={`w-20 px-2 py-1 border text-center rounded-lg font-bold text-xs outline-none transition ${
                               it1Err
                                 ? "border-red-500 bg-red-50 text-red-700"
-                                : "border-[#EAE2EA] focus:border-[#7150B5]"
+                                : "border-[#E7EAE0] focus:border-[#111310]"
                             }`}
                           />
                         </td>
@@ -1003,7 +1003,7 @@ export default function FacultyDashboard() {
                             className={`w-20 px-2 py-1 border text-center rounded-lg font-bold text-xs outline-none transition ${
                               it2Err
                                 ? "border-red-500 bg-red-50 text-red-700"
-                                : "border-[#EAE2EA] focus:border-[#7150B5]"
+                                : "border-[#E7EAE0] focus:border-[#111310]"
                             }`}
                           />
                         </td>
@@ -1019,7 +1019,7 @@ export default function FacultyDashboard() {
                             className={`w-20 px-2 py-1 border text-center rounded-lg font-bold text-xs outline-none transition ${
                               it3Err
                                 ? "border-red-500 bg-red-50 text-red-700"
-                                : "border-[#EAE2EA] focus:border-[#7150B5]"
+                                : "border-[#E7EAE0] focus:border-[#111310]"
                             }`}
                           />
                         </td>
@@ -1035,7 +1035,7 @@ export default function FacultyDashboard() {
                             className={`w-20 px-2 py-1 border text-center rounded-lg font-bold text-xs outline-none transition ${
                               assignErr
                                 ? "border-red-500 bg-red-50 text-red-700"
-                                : "border-[#EAE2EA] focus:border-[#7150B5]"
+                                : "border-[#E7EAE0] focus:border-[#111310]"
                             }`}
                           />
                         </td>
@@ -1050,11 +1050,11 @@ export default function FacultyDashboard() {
 
         {/* ================= TAB 3: CLASS STATISTICS & REPORTS ================= */}
         {activeTab === "stats" && (
-          <div className="space-y-6">
-            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#EAE2EA] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-6 animate-acad-tab">
+            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#E7EAE0] shadow-xs acad-card-hover flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h2 className="text-xl font-bold text-[#29232F]">Class Statistics &amp; Analytics</h2>
-                <p className="text-xs text-[#777080] mt-1">
+                <h2 className="text-xl font-bold text-[#111310]">Class Statistics &amp; Analytics</h2>
+                <p className="text-xs text-[#72796B] mt-1">
                   Attendance threshold compliance, internal marks distributions, and consolidated reporting.
                 </p>
               </div>
@@ -1063,7 +1063,7 @@ export default function FacultyDashboard() {
                 <select
                   value={statsAssignId || ""}
                   onChange={(e) => setStatsAssignId(Number(e.target.value))}
-                  className="px-3.5 py-2 border border-[#EAE2EA] rounded-xl text-xs font-bold text-[#29232F] bg-[#FFF9F7] outline-none focus:border-[#7150B5]"
+                  className="px-3.5 py-2 border border-[#E7EAE0] rounded-xl text-xs font-bold text-[#111310] bg-[#F5F6F1] outline-none focus:border-[#111310]"
                 >
                   {assignments.map((a) => (
                     <option key={a.id} value={a.id}>
@@ -1076,7 +1076,7 @@ export default function FacultyDashboard() {
                   type="button"
                   onClick={handleExportClassCsv}
                   disabled={!statsAssignId}
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-[#7150B5] hover:bg-[#55368F] text-white rounded-xl text-xs font-bold shadow-xs transition disabled:opacity-50"
+                  className="inline-flex items-center gap-2 px-4 py-2 bg-[#111310] hover:bg-[#0E1B13] text-white rounded-xl text-xs font-bold shadow-xs transition disabled:opacity-50"
                 >
                   <Download className="w-4 h-4" />
                   <span>Export Report CSV</span>
@@ -1085,63 +1085,63 @@ export default function FacultyDashboard() {
             </div>
 
             {loadingStats ? (
-              <div className="py-16 text-center text-xs text-[#777080] flex items-center justify-center gap-2">
-                <Loader2 className="w-5 h-5 animate-spin text-[#7150B5]" />
+              <div className="py-16 text-center text-xs text-[#72796B] flex items-center justify-center gap-2">
+                <Loader2 className="w-5 h-5 animate-spin text-[#111310]" />
                 <span>Loading class analytics...</span>
               </div>
             ) : !statsData ? (
-              <div className="p-8 text-center text-xs text-[#777080]">No statistics available.</div>
+              <div className="p-8 text-center text-xs text-[#72796B]">No statistics available.</div>
             ) : (
               <>
                 {/* Metric Summary Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-                  <div className="bg-white p-5 rounded-2xl border border-[#EAE2EA] shadow-xs">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#777080]">Total Students</p>
-                    <p className="text-3xl font-extrabold text-[#29232F] mt-2">{statsData.totalStudents}</p>
+                  <div className="bg-white p-5 rounded-2xl border border-[#E7EAE0] shadow-xs acad-card-hover">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#72796B]">Total Students</p>
+                    <p className="text-3xl font-extrabold text-[#111310] mt-2">{statsData.totalStudents}</p>
                   </div>
 
-                  <div className="bg-white p-5 rounded-2xl border border-[#EAE2EA] shadow-xs">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#777080]">Average Attendance</p>
-                    <p className="text-3xl font-extrabold text-[#7150B5] mt-2">{statsData.averageAttendancePct}%</p>
+                  <div className="bg-white p-5 rounded-2xl border border-[#E7EAE0] shadow-xs acad-card-hover">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#72796B]">Average Attendance</p>
+                    <p className="text-3xl font-extrabold text-[#111310] mt-2">{statsData.averageAttendancePct}%</p>
                   </div>
 
-                  <div className="bg-white p-5 rounded-2xl border border-[#EAE2EA] shadow-xs">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#777080]">Eligible (&ge;75%)</p>
+                  <div className="bg-white p-5 rounded-2xl border border-[#E7EAE0] shadow-xs acad-card-hover">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#72796B]">Eligible (&ge;75%)</p>
                     <p className="text-3xl font-extrabold text-emerald-700 mt-2">{statsData.eligibleCount}</p>
                   </div>
 
-                  <div className="bg-white p-5 rounded-2xl border border-[#EAE2EA] shadow-xs">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#777080]">Shortage (&lt;75%)</p>
+                  <div className="bg-white p-5 rounded-2xl border border-[#E7EAE0] shadow-xs acad-card-hover">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#72796B]">Shortage (&lt;75%)</p>
                     <p className="text-3xl font-extrabold text-[#D96F79] mt-2">{statsData.belowThresholdCount}</p>
                   </div>
                 </div>
 
                 {/* Chart & Component Averages */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                  <div className="lg:col-span-8 bg-white p-6 rounded-2xl border border-[#EAE2EA] shadow-xs">
-                    <h3 className="text-sm font-bold text-[#29232F] mb-4">Attendance Bracket Distribution</h3>
+                  <div className="lg:col-span-8 bg-white p-6 rounded-2xl border border-[#E7EAE0] shadow-xs">
+                    <h3 className="text-sm font-bold text-[#111310] mb-4">Attendance Bracket Distribution</h3>
                     <div className="h-64">
                       <ResponsiveContainer width="100%" height="100%">
                         <BarChart
                           data={[
                             { range: "< 50%", count: statsData.distribution.under50 ?? 0, color: "#D96F79" },
                             { range: "50-74%", count: statsData.distribution.fiftyTo75 ?? 0, color: "#E09F3E" },
-                            { range: "75-85%", count: statsData.distribution.seventyFiveTo85 ?? 0, color: "#7150B5" },
+                            { range: "75-85%", count: statsData.distribution.seventyFiveTo85 ?? 0, color: "#111310" },
                             { range: "> 85%", count: statsData.distribution.above85 ?? 0, color: "#279B78" },
                           ]}
                         >
-                          <XAxis dataKey="range" tick={{ fontSize: 11, fill: "#777080" }} />
-                          <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#777080" }} />
+                          <XAxis dataKey="range" tick={{ fontSize: 11, fill: "#72796B" }} />
+                          <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#72796B" }} />
                           <Tooltip
                             contentStyle={{
-                              backgroundColor: "#FFFDFB",
-                              borderColor: "#EAE2EA",
+                              backgroundColor: "#FFFFFF",
+                              borderColor: "#E7EAE0",
                               borderRadius: "0.75rem",
                               fontSize: "12px",
                             }}
                           />
                           <Bar dataKey="count" radius={[4, 4, 0, 0]}>
-                            {["#D96F79", "#E09F3E", "#7150B5", "#279B78"].map((c, i) => (
+                            {["#D96F79", "#E09F3E", "#111310", "#279B78"].map((c, i) => (
                               <Cell key={i} fill={c} />
                             ))}
                           </Bar>
@@ -1150,30 +1150,30 @@ export default function FacultyDashboard() {
                     </div>
                   </div>
 
-                  <div className="lg:col-span-4 bg-white p-6 rounded-2xl border border-[#EAE2EA] shadow-xs flex flex-col justify-between">
-                    <h3 className="text-sm font-bold text-[#29232F] mb-3">Assessment Averages</h3>
+                  <div className="lg:col-span-4 bg-white p-6 rounded-2xl border border-[#E7EAE0] shadow-xs flex flex-col justify-between">
+                    <h3 className="text-sm font-bold text-[#111310] mb-3">Assessment Averages</h3>
                     <div className="space-y-3">
-                      <div className="flex items-center justify-between p-3 rounded-xl bg-[#FFF9F7] border border-[#EAE2EA]">
-                        <span className="text-xs font-semibold text-[#777080]">IT 1 Average</span>
-                        <span className="text-sm font-bold text-[#29232F]">
+                      <div className="flex items-center justify-between p-3 rounded-xl bg-[#F5F6F1] border border-[#E7EAE0]">
+                        <span className="text-xs font-semibold text-[#72796B]">IT 1 Average</span>
+                        <span className="text-sm font-bold text-[#111310]">
                           {statsData.marksAverages.it1 !== null ? `${statsData.marksAverages.it1} / ${statsData.assignment?.max_it_marks ?? 20}` : "Pending"}
                         </span>
                       </div>
-                      <div className="flex items-center justify-between p-3 rounded-xl bg-[#FFF9F7] border border-[#EAE2EA]">
-                        <span className="text-xs font-semibold text-[#777080]">IT 2 Average</span>
-                        <span className="text-sm font-bold text-[#29232F]">
+                      <div className="flex items-center justify-between p-3 rounded-xl bg-[#F5F6F1] border border-[#E7EAE0]">
+                        <span className="text-xs font-semibold text-[#72796B]">IT 2 Average</span>
+                        <span className="text-sm font-bold text-[#111310]">
                           {statsData.marksAverages.it2 !== null ? `${statsData.marksAverages.it2} / ${statsData.assignment?.max_it_marks ?? 20}` : "Pending"}
                         </span>
                       </div>
-                      <div className="flex items-center justify-between p-3 rounded-xl bg-[#FFF9F7] border border-[#EAE2EA]">
-                        <span className="text-xs font-semibold text-[#777080]">IT 3 Average</span>
-                        <span className="text-sm font-bold text-[#29232F]">
+                      <div className="flex items-center justify-between p-3 rounded-xl bg-[#F5F6F1] border border-[#E7EAE0]">
+                        <span className="text-xs font-semibold text-[#72796B]">IT 3 Average</span>
+                        <span className="text-sm font-bold text-[#111310]">
                           {statsData.marksAverages.it3 !== null ? `${statsData.marksAverages.it3} / ${statsData.assignment?.max_it_marks ?? 20}` : "Pending"}
                         </span>
                       </div>
-                      <div className="flex items-center justify-between p-3 rounded-xl bg-[#FFF9F7] border border-[#EAE2EA]">
-                        <span className="text-xs font-semibold text-[#777080]">Assignment Average</span>
-                        <span className="text-sm font-bold text-[#29232F]">
+                      <div className="flex items-center justify-between p-3 rounded-xl bg-[#F5F6F1] border border-[#E7EAE0]">
+                        <span className="text-xs font-semibold text-[#72796B]">Assignment Average</span>
+                        <span className="text-sm font-bold text-[#111310]">
                           {statsData.marksAverages.assignment !== null ? `${statsData.marksAverages.assignment} / ${statsData.assignment?.max_assignment_marks ?? 10}` : "Pending"}
                         </span>
                       </div>
@@ -1182,11 +1182,11 @@ export default function FacultyDashboard() {
                 </div>
 
                 {/* Below-Threshold Students Table */}
-                <div className="bg-white rounded-2xl border border-[#EAE2EA] shadow-xs overflow-hidden">
-                  <div className="p-5 border-b border-[#EAE2EA] flex items-center justify-between">
+                <div className="bg-white rounded-2xl border border-[#E7EAE0] shadow-xs acad-card-hover overflow-hidden">
+                  <div className="p-5 border-b border-[#E7EAE0] flex items-center justify-between">
                     <div>
-                      <h3 className="text-sm font-bold text-[#29232F]">Students Below Attendance Threshold</h3>
-                      <p className="text-xs text-[#777080] mt-0.5">
+                      <h3 className="text-sm font-bold text-[#111310]">Students Below Attendance Threshold</h3>
+                      <p className="text-xs text-[#72796B] mt-0.5">
                         Students currently ineligible for exams in this subject
                       </p>
                     </div>
@@ -1200,21 +1200,21 @@ export default function FacultyDashboard() {
                     </div>
                   ) : (
                     <div className="overflow-x-auto">
-                      <table className="min-w-full divide-y divide-[#EAE2EA] text-xs">
-                        <thead className="bg-[#FFF9F7]">
+                      <table className="min-w-full divide-y divide-[#E7EAE0] text-xs">
+                        <thead className="bg-[#F5F6F1]">
                           <tr>
-                            <th className="px-5 py-3 text-left font-bold text-[#777080] uppercase">Roll No</th>
-                            <th className="px-5 py-3 text-left font-bold text-[#777080] uppercase">Student Name</th>
-                            <th className="px-4 py-3 text-center font-bold text-[#777080] uppercase">Lectures Attended</th>
-                            <th className="px-5 py-3 text-right font-bold text-[#777080] uppercase">Attendance %</th>
+                            <th className="px-5 py-3 text-left font-bold text-[#72796B] uppercase">Roll No</th>
+                            <th className="px-5 py-3 text-left font-bold text-[#72796B] uppercase">Student Name</th>
+                            <th className="px-4 py-3 text-center font-bold text-[#72796B] uppercase">Lectures Attended</th>
+                            <th className="px-5 py-3 text-right font-bold text-[#72796B] uppercase">Attendance %</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#EAE2EA]/70 bg-white">
+                        <tbody className="divide-y divide-[#E7EAE0]/70 bg-white">
                           {belowThresholdList.map((st) => (
-                            <tr key={st.student_id} className="hover:bg-[#FFF9F7]/60">
-                              <td className="px-5 py-3 font-mono font-bold text-[#29232F]">{st.roll_no}</td>
-                              <td className="px-5 py-3 font-semibold text-[#29232F]">{st.full_name}</td>
-                              <td className="px-4 py-3 text-center text-[#777080]">
+                            <tr key={st.student_id} className="hover:bg-[#F5F6F1]/60">
+                              <td className="px-5 py-3 font-mono font-bold text-[#111310]">{st.roll_no}</td>
+                              <td className="px-5 py-3 font-semibold text-[#111310]">{st.full_name}</td>
+                              <td className="px-4 py-3 text-center text-[#72796B]">
                                 {st.present_count} / {st.total_lectures}
                               </td>
                               <td className="px-5 py-3 text-right font-bold text-[#D96F79]">

@@ -101,7 +101,7 @@ export default function StudentDashboard() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#FFF9F7] flex flex-col">
+      <div className="min-h-screen bg-[#F5F6F1] animate-acad-enter flex flex-col">
         <AppHeader
           activeTab={activeTab}
           onTabChange={(k) => setActiveTab(k as any)}
@@ -113,10 +113,10 @@ export default function StudentDashboard() {
             { key: "attendance", label: "Attendance & Clearance", icon: Clock },
           ]}
         />
-        <div className="flex-1 flex flex-col items-center justify-center py-32 text-[#777080]">
-          <Loader2 className="w-9 h-9 animate-spin text-[#7150B5] mb-3" />
-          <p className="text-sm font-medium text-[#29232F]">Loading your academic records...</p>
-          <p className="text-xs text-[#777080] mt-1">Connecting to university records database</p>
+        <div className="flex-1 flex flex-col items-center justify-center py-32 text-[#72796B]">
+          <Loader2 className="w-9 h-9 animate-spin text-[#111310] mb-3" />
+          <p className="text-sm font-medium text-[#111310]">Loading your academic records...</p>
+          <p className="text-xs text-[#72796B] mt-1">Connecting to university records database</p>
         </div>
       </div>
     );
@@ -124,7 +124,7 @@ export default function StudentDashboard() {
 
   if (error || !data) {
     return (
-      <div className="min-h-screen bg-[#FFF9F7] flex flex-col">
+      <div className="min-h-screen bg-[#F5F6F1] animate-acad-enter flex flex-col">
         <AppHeader
           activeTab={activeTab}
           onTabChange={(k) => setActiveTab(k as any)}
@@ -242,7 +242,7 @@ export default function StudentDashboard() {
   });
 
   return (
-    <div className="min-h-screen bg-[#FFF9F7] text-[#29232F] flex flex-col font-sans">
+    <div className="min-h-screen bg-[#F5F6F1] animate-acad-enter text-[#111310] flex flex-col font-sans">
       {/* 2-tier Horizontal Application Header */}
       <AppHeader
         activeTab={activeTab}
@@ -258,13 +258,13 @@ export default function StudentDashboard() {
 
       <main className="w-full flex-1 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {/* Top Breadcrumb Context */}
-        <div className="flex items-center justify-between text-xs text-[#777080] mb-5">
+        <div className="flex items-center justify-between text-xs text-[#72796B] mb-5">
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 font-medium text-[#7150B5]">
+            <span className="inline-flex items-center gap-1.5 font-medium text-[#111310]">
               <GraduationCap className="w-4 h-4" /> Student Portal
             </span>
             <span>/</span>
-            <span className="text-[#29232F] font-semibold">
+            <span className="text-[#111310] font-semibold">
               {activeTab === "overview"
                 ? "Academic Progress & Enrolled Courses"
                 : activeTab === "marks"
@@ -272,28 +272,28 @@ export default function StudentDashboard() {
                 : "Attendance Breakdown & Statutory Standing"}
             </span>
             <span>/</span>
-            <span className="px-2 py-0.5 rounded-md bg-[#F0E5F7] text-[#55368F] font-semibold text-[11px]">
+            <span className="px-2 py-0.5 rounded-md bg-[#EDF9B8] text-[#0E1B13] font-semibold text-[11px]">
               {student.roll_no}
             </span>
           </div>
           <div className="hidden sm:flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span className="text-xs font-medium text-[#777080]">Academic Records Synced</span>
+            <span className="text-xs font-medium text-[#72796B]">Academic Records Synced</span>
           </div>
         </div>
 
         {/* Ambient Decorative Student Standing Identity Banner */}
-        <div className="relative w-full overflow-hidden rounded-2xl bg-[#FFFDFB] border border-[#EAE2EA] p-6 lg:p-8 shadow-xs mb-8">
+        <div className="relative w-full overflow-hidden rounded-2xl bg-[#FFFFFF] border border-[#E7EAE0] p-6 lg:p-8 shadow-xs mb-8">
           {/* Subtle Decorative Ambient Scrims */}
-          <div className="absolute -right-16 -top-16 w-80 h-80 rounded-full bg-[#F0E5F7]/40 blur-3xl pointer-events-none" />
-          <div className="absolute -left-16 -bottom-16 w-72 h-72 rounded-full bg-[#F3DDD0]/50 blur-3xl pointer-events-none" />
+          <div className="absolute -right-16 -top-16 w-80 h-80 rounded-full bg-[#EDF9B8]/40 blur-3xl pointer-events-none" />
+          <div className="absolute -left-16 -bottom-16 w-72 h-72 rounded-full bg-[#F0F2EA]/50 blur-3xl pointer-events-none" />
 
           <div className="relative z-10 flex flex-col gap-6">
             {/* Top Identity Profile Line */}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
               <div className="flex items-start sm:items-center gap-4">
                 <div className="relative shrink-0">
-                  <div className="w-16 h-16 rounded-2xl bg-[#F3DDD0] text-[#55368F] flex items-center justify-center font-headline text-xl font-bold shadow-inner">
+                  <div className="w-16 h-16 rounded-2xl bg-[#F0F2EA] text-[#0E1B13] flex items-center justify-center font-headline text-xl font-bold shadow-inner">
                     {initials}
                   </div>
                   <div
@@ -306,16 +306,16 @@ export default function StudentDashboard() {
 
                 <div className="flex flex-col min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h1 className="text-2xl font-bold text-[#29232F] tracking-tight">{student.full_name}</h1>
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#F0E5F7] text-[#55368F] font-mono text-xs font-bold border border-[#EAE2EA]">
+                    <h1 className="text-2xl font-bold text-[#111310] tracking-tight">{student.full_name}</h1>
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#EDF9B8] text-[#0E1B13] font-mono text-xs font-bold border border-[#E7EAE0]">
                       Roll No: {student.roll_no}
                     </span>
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#FFF9F7] text-[#777080] font-medium text-xs border border-[#EAE2EA]">
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#F5F6F1] text-[#72796B] font-medium text-xs border border-[#E7EAE0]">
                       Section {student.section_name}
                       {student.lab_group_name ? ` • Lab ${student.lab_group_name}` : ""}
                     </span>
                   </div>
-                  <p className="text-xs sm:text-sm text-[#777080] mt-1 font-medium">
+                  <p className="text-xs sm:text-sm text-[#72796B] mt-1 font-medium">
                     {student.program_name} &bull; {student.department_name} &bull; Admitted {student.admission_year}
                   </p>
                 </div>
@@ -323,18 +323,18 @@ export default function StudentDashboard() {
 
               {/* Academic Progress Pill & Quick Actions */}
               <div className="flex flex-wrap items-center gap-2.5">
-                <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FFF9F7] border border-[#EAE2EA] text-[#777080] text-xs font-medium">
-                  <Calendar className="w-3.5 h-3.5 text-[#7150B5]" />
+                <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#F5F6F1] border border-[#E7EAE0] text-[#72796B] text-xs font-medium">
+                  <Calendar className="w-3.5 h-3.5 text-[#111310]" />
                   <span>
                     {termDisplay} &bull;{" "}
-                    <strong className="text-[#29232F] font-semibold">{subjects.length} Courses Enrolled</strong>
+                    <strong className="text-[#111310] font-semibold">{subjects.length} Courses Enrolled</strong>
                   </span>
                 </div>
                 <button
                   onClick={() => window.print()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-[#EAE2EA] hover:bg-[#FFF9F7] text-[#29232F] text-xs font-semibold shadow-2xs transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-[#E7EAE0] hover:bg-[#F5F6F1] text-[#111310] text-xs font-semibold shadow-2xs transition-colors"
                 >
-                  <Printer className="w-3.5 h-3.5 text-[#7150B5]" />
+                  <Printer className="w-3.5 h-3.5 text-[#111310]" />
                   <span>Print Grade Slip</span>
                 </button>
               </div>
@@ -343,10 +343,10 @@ export default function StudentDashboard() {
             {/* 3 Key Decision / Metric Answer Cards */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
               {/* Metric 1: Statutory Attendance */}
-              <div className="rounded-xl bg-white border border-[#EAE2EA] p-5 shadow-2xs flex flex-col justify-between relative overflow-hidden group hover:border-[#7150B5]/40 transition-all">
+              <div className="rounded-xl bg-white border border-[#E7EAE0] p-5 shadow-2xs flex flex-col justify-between relative overflow-hidden group hover:border-[#111310]/40 transition-all">
                 <div>
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#777080]">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#72796B]">
                       Statutory Attendance
                     </span>
                     {allEligible ? (
@@ -362,12 +362,12 @@ export default function StudentDashboard() {
                     )}
                   </div>
                   <div className="flex items-baseline gap-2.5 mb-2">
-                    <span className="text-3xl font-extrabold text-[#29232F] tracking-tight">{avgAttendance}%</span>
-                    <span className="text-xs text-[#777080] font-medium">
+                    <span className="text-3xl font-extrabold text-[#111310] tracking-tight">{avgAttendance}%</span>
+                    <span className="text-xs text-[#72796B] font-medium">
                       Across {subjects.length} registered courses
                     </span>
                   </div>
-                  <div className="w-full bg-[#F0E5F7]/60 rounded-full h-2 mb-3 overflow-hidden">
+                  <div className="w-full bg-[#EDF9B8]/60 rounded-full h-2 mb-3 overflow-hidden">
                     <div
                       className={`h-2 rounded-full transition-all duration-500 ${
                         numAvgAttendance >= defaultThreshold
@@ -380,7 +380,7 @@ export default function StudentDashboard() {
                     />
                   </div>
                 </div>
-                <div className="flex items-center justify-between text-xs text-[#777080] pt-2 border-t border-[#EAE2EA]/50">
+                <div className="flex items-center justify-between text-xs text-[#72796B] pt-2 border-t border-[#E7EAE0]/50">
                   <span>Statutory Req: {defaultThreshold}.0%</span>
                   {allEligible ? (
                     <span className="text-[#1E7D58] font-bold flex items-center gap-1">
@@ -395,14 +395,14 @@ export default function StudentDashboard() {
               </div>
 
               {/* Metric 2: Examination Clearance */}
-              <div className="rounded-xl bg-white border border-[#EAE2EA] p-5 shadow-2xs flex flex-col justify-between relative overflow-hidden group hover:border-[#7150B5]/40 transition-all">
+              <div className="rounded-xl bg-white border border-[#E7EAE0] p-5 shadow-2xs flex flex-col justify-between relative overflow-hidden group hover:border-[#111310]/40 transition-all">
                 <div>
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#777080]">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#72796B]">
                       Semester Exam Clearance
                     </span>
                     {allEligible ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F0E5F7] text-[#55368F] text-xs font-bold border border-[#D5C3E8]">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#EDF9B8] text-[#0E1B13] text-xs font-bold border border-[#D8EBA0]">
                         Clearance Granted
                       </span>
                     ) : (
@@ -414,24 +414,24 @@ export default function StudentDashboard() {
                   <div className="flex flex-col mb-2">
                     <div className="flex items-center gap-2">
                       <ShieldCheck
-                        className={`w-5 h-5 ${allEligible ? "text-[#7150B5]" : "text-amber-600"}`}
+                        className={`w-5 h-5 ${allEligible ? "text-[#111310]" : "text-amber-600"}`}
                       />
-                      <span className="text-lg font-bold text-[#29232F]">
+                      <span className="text-lg font-bold text-[#111310]">
                         {allEligible ? "Unrestricted Access" : "Conditionally Restricted"}
                       </span>
                     </div>
-                    <p className="text-xs text-[#777080] mt-1.5 line-clamp-2">
+                    <p className="text-xs text-[#72796B] mt-1.5 line-clamp-2">
                       {allEligible
                         ? "End-Term examination hall ticket criteria satisfied across all registered modules."
                         : `Attendance shortage detected in ${shortageSubjects.length} course(s). Requires faculty & HOD clearance.`}
                     </p>
                   </div>
                 </div>
-                <div className="pt-2 flex items-center justify-between text-xs border-t border-[#EAE2EA]/50 text-[#777080]">
-                  <span>Candidate Token: <strong className="font-mono text-[#29232F]">#{student.roll_no}</strong></span>
+                <div className="pt-2 flex items-center justify-between text-xs border-t border-[#E7EAE0]/50 text-[#72796B]">
+                  <span>Candidate Token: <strong className="font-mono text-[#111310]">#{student.roll_no}</strong></span>
                   <button
                     onClick={() => setActiveTab("attendance")}
-                    className="text-[#7150B5] hover:text-[#55368F] font-bold inline-flex items-center gap-0.5"
+                    className="text-[#111310] hover:text-[#0E1B13] font-bold inline-flex items-center gap-0.5"
                   >
                     View Clearance &rarr;
                   </button>
@@ -439,33 +439,33 @@ export default function StudentDashboard() {
               </div>
 
               {/* Metric 3: Internal Performance (CIE) */}
-              <div className="rounded-xl bg-white border border-[#EAE2EA] p-5 shadow-2xs flex flex-col justify-between relative overflow-hidden group hover:border-[#7150B5]/40 transition-all">
+              <div className="rounded-xl bg-white border border-[#E7EAE0] p-5 shadow-2xs flex flex-col justify-between relative overflow-hidden group hover:border-[#111310]/40 transition-all">
                 <div>
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#777080]">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#72796B]">
                       Internal Performance
                     </span>
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F3DDD0] text-[#55368F] text-xs font-bold border border-[#E8CABA]">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F0F2EA] text-[#0E1B13] text-xs font-bold border border-[#D8EBA0]">
                       CIE Benchmark
                     </span>
                   </div>
                   <div className="flex items-baseline gap-2.5 mb-2">
-                    <span className="text-3xl font-extrabold text-[#29232F] tracking-tight">
+                    <span className="text-3xl font-extrabold text-[#111310] tracking-tight">
                       {ciePercentage !== null ? `${ciePercentage}%` : "Evaluating"}
                     </span>
-                    <span className="text-xs text-[#7150B5] font-semibold">
+                    <span className="text-xs text-[#111310] font-semibold">
                       {totalCiePossible > 0 ? `${totalCieEarned} / ${totalCiePossible} Marks` : "Assessments In Progress"}
                     </span>
                   </div>
-                  <p className="text-xs text-[#777080] mb-2 line-clamp-2">
+                  <p className="text-xs text-[#72796B] mb-2 line-clamp-2">
                     Continuous Internal Evaluation benchmark across theory test cycles and laboratory practicals.
                   </p>
                 </div>
-                <div className="flex items-center justify-between text-xs text-[#777080] pt-2 border-t border-[#EAE2EA]/50">
-                  <span>Evaluations Recorded: <strong className="text-[#29232F]">{enteredComponents} components</strong></span>
+                <div className="flex items-center justify-between text-xs text-[#72796B] pt-2 border-t border-[#E7EAE0]/50">
+                  <span>Evaluations Recorded: <strong className="text-[#111310]">{enteredComponents} components</strong></span>
                   <button
                     onClick={() => setActiveTab("marks")}
-                    className="text-[#7150B5] hover:text-[#55368F] font-bold"
+                    className="text-[#111310] hover:text-[#0E1B13] font-bold"
                   >
                     Grade Details &rarr;
                   </button>
@@ -477,27 +477,27 @@ export default function StudentDashboard() {
 
         {/* TAB 1: OVERVIEW & ENROLLED COURSES */}
         {activeTab === "overview" && (
-          <div className="space-y-6">
+          <div className="space-y-6 animate-acad-tab">
             {/* Filter Bar */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#7150B5]"></span>
-                  <h2 className="text-lg font-bold text-[#29232F]">Registered Courses & Academic Standing</h2>
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#111310]"></span>
+                  <h2 className="text-lg font-bold text-[#111310]">Registered Courses & Academic Standing</h2>
                 </div>
-                <p className="text-xs text-[#777080] mt-0.5">
+                <p className="text-xs text-[#72796B] mt-0.5">
                   Detailed real-time metrics for {subjects.length} enrolled subjects in {termDisplay}
                 </p>
               </div>
 
               {/* Quick Filter Pills */}
-              <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[#F0E5F7]/50 border border-[#EAE2EA] self-start sm:self-auto">
+              <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[#EDF9B8]/50 border border-[#E7EAE0] self-start sm:self-auto">
                 <button
                   onClick={() => setCourseFilter("all")}
                   className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
                     courseFilter === "all"
-                      ? "bg-white text-[#7150B5] shadow-2xs border border-[#EAE2EA]"
-                      : "text-[#777080] hover:text-[#29232F]"
+                      ? "bg-white text-[#111310] shadow-2xs border border-[#E7EAE0]"
+                      : "text-[#72796B] hover:text-[#111310]"
                   }`}
                 >
                   All ({subjects.length})
@@ -506,8 +506,8 @@ export default function StudentDashboard() {
                   onClick={() => setCourseFilter("theory")}
                   className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
                     courseFilter === "theory"
-                      ? "bg-white text-[#7150B5] shadow-2xs border border-[#EAE2EA]"
-                      : "text-[#777080] hover:text-[#29232F]"
+                      ? "bg-white text-[#111310] shadow-2xs border border-[#E7EAE0]"
+                      : "text-[#72796B] hover:text-[#111310]"
                   }`}
                 >
                   Theory ({theoryCount})
@@ -516,8 +516,8 @@ export default function StudentDashboard() {
                   onClick={() => setCourseFilter("lab")}
                   className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
                     courseFilter === "lab"
-                      ? "bg-white text-[#7150B5] shadow-2xs border border-[#EAE2EA]"
-                      : "text-[#777080] hover:text-[#29232F]"
+                      ? "bg-white text-[#111310] shadow-2xs border border-[#E7EAE0]"
+                      : "text-[#72796B] hover:text-[#111310]"
                   }`}
                 >
                   Laboratory ({labCount})
@@ -577,28 +577,28 @@ export default function StudentDashboard() {
                 return (
                   <div
                     key={subj.subject_assignment_id}
-                    className="flex flex-col justify-between rounded-2xl bg-white border border-[#EAE2EA] p-6 shadow-xs hover:shadow-md transition-all group"
+                    className="flex flex-col justify-between rounded-2xl bg-white border border-[#E7EAE0] p-6 shadow-xs hover:shadow-md transition-all group"
                   >
                     <div>
                       {/* Course Header */}
                       <div className="flex items-start justify-between gap-3 mb-4">
                         <div className="flex flex-col min-w-0">
                           <div className="flex items-center gap-2 mb-1">
-                            <span className="px-2 py-0.5 rounded-md bg-[#F0E5F7] text-[#55368F] font-mono text-xs font-bold border border-[#EAE2EA]">
+                            <span className="px-2 py-0.5 rounded-md bg-[#EDF9B8] text-[#0E1B13] font-mono text-xs font-bold border border-[#E7EAE0]">
                               {subj.subject_code}
                             </span>
-                            <span className="text-xs text-[#777080] font-medium capitalize">
+                            <span className="text-xs text-[#72796B] font-medium capitalize">
                               {subj.subject_type === "lab" ? "Practical / Lab" : "Theory Course"}
                             </span>
                             {subj.is_elective && (
-                              <span className="px-2 py-0.5 rounded-md bg-[#F3DDD0] text-[#55368F] text-[11px] font-semibold border border-[#E8CABA]">
+                              <span className="px-2 py-0.5 rounded-md bg-[#F0F2EA] text-[#0E1B13] text-[11px] font-semibold border border-[#D8EBA0]">
                                 Elective
                               </span>
                             )}
                           </div>
-                          <h3 className="text-base font-bold text-[#29232F] truncate">{subj.subject_name}</h3>
-                          <span className="text-xs text-[#777080] mt-0.5 flex items-center gap-1.5">
-                            <UserIcon className="w-3.5 h-3.5 text-[#7150B5]" />
+                          <h3 className="text-base font-bold text-[#111310] truncate">{subj.subject_name}</h3>
+                          <span className="text-xs text-[#72796B] mt-0.5 flex items-center gap-1.5">
+                            <UserIcon className="w-3.5 h-3.5 text-[#111310]" />
                             Faculty: {subj.faculty_name}
                           </span>
                         </div>
@@ -618,25 +618,25 @@ export default function StudentDashboard() {
                       </div>
 
                       {/* Attendance Meter */}
-                      <div className="rounded-xl bg-[#FFF9F7] border border-[#EAE2EA] p-4 mb-4">
+                      <div className="rounded-xl bg-[#F5F6F1] border border-[#E7EAE0] p-4 mb-4">
                         <div className="flex items-center justify-between text-xs mb-2">
-                          <span className="text-[#777080] font-medium flex items-center gap-1.5">
-                            <Clock className="w-3.5 h-3.5 text-[#7150B5]" /> Attendance Record
+                          <span className="text-[#72796B] font-medium flex items-center gap-1.5">
+                            <Clock className="w-3.5 h-3.5 text-[#111310]" /> Attendance Record
                           </span>
-                          <span className="font-bold text-[#29232F]">
+                          <span className="font-bold text-[#111310]">
                             {subj.present_count ?? 0} / {subj.total_lectures ?? 0} Sessions{" "}
                             <span className={pct !== null && pct >= threshold ? "text-[#1E7D58]" : "text-[#B25E00]"}>
                               ({pct !== null ? `${pct}%` : "No sessions held"})
                             </span>
                           </span>
                         </div>
-                        <div className="w-full bg-[#F0E5F7]/80 rounded-full h-2.5 overflow-hidden">
+                        <div className="w-full bg-[#EDF9B8]/80 rounded-full h-2.5 overflow-hidden">
                           <div
                             className={`h-full transition-all duration-500 rounded-full ${barColor}`}
                             style={{ width: `${Math.min(pct ?? 0, 100)}%` }}
                           />
                         </div>
-                        <div className="flex justify-between items-center mt-2.5 text-[11px] text-[#777080]">
+                        <div className="flex justify-between items-center mt-2.5 text-[11px] text-[#72796B]">
                           <span>Threshold: {threshold}% ({Math.ceil((threshold / 100) * (subj.total_lectures || 0))} sessions)</span>
                           <span className={`font-semibold ${marginColor}`}>{marginText}</span>
                         </div>
@@ -644,47 +644,47 @@ export default function StudentDashboard() {
                     </div>
 
                     {/* Internal Marks Breakdown */}
-                    <div className="mt-2 pt-3 border-t border-[#EAE2EA]">
+                    <div className="mt-2 pt-3 border-t border-[#E7EAE0]">
                       <div className="flex items-center justify-between mb-2.5">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#777080] flex items-center gap-1.5">
-                          <FileText className="w-3.5 h-3.5 text-[#7150B5]" /> Continuous Assessment
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#72796B] flex items-center gap-1.5">
+                          <FileText className="w-3.5 h-3.5 text-[#111310]" /> Continuous Assessment
                         </span>
-                        <span className="text-xs font-semibold text-[#7150B5]">
+                        <span className="text-xs font-semibold text-[#111310]">
                           IT Max: {subj.max_it_marks} | Assign: {subj.max_assignment_marks}
                         </span>
                       </div>
 
                       <div className="grid grid-cols-4 gap-2 text-center">
-                        <div className="p-2.5 rounded-xl bg-[#FFF9F7] border border-[#EAE2EA] flex flex-col">
-                          <span className="text-[11px] font-semibold text-[#777080]">IT 1</span>
-                          <span className="text-sm font-bold text-[#29232F] mt-0.5">
+                        <div className="p-2.5 rounded-xl bg-[#F5F6F1] border border-[#E7EAE0] flex flex-col">
+                          <span className="text-[11px] font-semibold text-[#72796B]">IT 1</span>
+                          <span className="text-sm font-bold text-[#111310] mt-0.5">
                             {subj.it1 !== null ? subj.it1 : <span className="text-gray-300 font-normal italic">Pending</span>}
                           </span>
-                          <span className="text-[10px] text-[#777080]">/{subj.max_it_marks}</span>
+                          <span className="text-[10px] text-[#72796B]">/{subj.max_it_marks}</span>
                         </div>
 
-                        <div className="p-2.5 rounded-xl bg-[#FFF9F7] border border-[#EAE2EA] flex flex-col">
-                          <span className="text-[11px] font-semibold text-[#777080]">IT 2</span>
-                          <span className="text-sm font-bold text-[#29232F] mt-0.5">
+                        <div className="p-2.5 rounded-xl bg-[#F5F6F1] border border-[#E7EAE0] flex flex-col">
+                          <span className="text-[11px] font-semibold text-[#72796B]">IT 2</span>
+                          <span className="text-sm font-bold text-[#111310] mt-0.5">
                             {subj.it2 !== null ? subj.it2 : <span className="text-gray-300 font-normal italic">Pending</span>}
                           </span>
-                          <span className="text-[10px] text-[#777080]">/{subj.max_it_marks}</span>
+                          <span className="text-[10px] text-[#72796B]">/{subj.max_it_marks}</span>
                         </div>
 
-                        <div className="p-2.5 rounded-xl bg-[#FFF9F7] border border-[#EAE2EA] flex flex-col">
-                          <span className="text-[11px] font-semibold text-[#777080]">IT 3</span>
-                          <span className="text-sm font-bold text-[#29232F] mt-0.5">
+                        <div className="p-2.5 rounded-xl bg-[#F5F6F1] border border-[#E7EAE0] flex flex-col">
+                          <span className="text-[11px] font-semibold text-[#72796B]">IT 3</span>
+                          <span className="text-sm font-bold text-[#111310] mt-0.5">
                             {subj.it3 !== null ? subj.it3 : <span className="text-gray-300 font-normal italic">Pending</span>}
                           </span>
-                          <span className="text-[10px] text-[#777080]">/{subj.max_it_marks}</span>
+                          <span className="text-[10px] text-[#72796B]">/{subj.max_it_marks}</span>
                         </div>
 
-                        <div className="p-2.5 rounded-xl bg-[#FFF9F7] border border-[#EAE2EA] flex flex-col">
-                          <span className="text-[11px] font-semibold text-[#777080]">Assign.</span>
-                          <span className="text-sm font-bold text-[#29232F] mt-0.5">
+                        <div className="p-2.5 rounded-xl bg-[#F5F6F1] border border-[#E7EAE0] flex flex-col">
+                          <span className="text-[11px] font-semibold text-[#72796B]">Assign.</span>
+                          <span className="text-sm font-bold text-[#111310] mt-0.5">
                             {subj.assignment !== null ? subj.assignment : <span className="text-gray-300 font-normal italic">Pending</span>}
                           </span>
-                          <span className="text-[10px] text-[#777080]">/{subj.max_assignment_marks}</span>
+                          <span className="text-[10px] text-[#72796B]">/{subj.max_assignment_marks}</span>
                         </div>
                       </div>
                     </div>
@@ -696,132 +696,132 @@ export default function StudentDashboard() {
             {/* Bottom Support & Advisory Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 pt-2">
               {/* Card 1: Examination Advisory */}
-              <div className="rounded-2xl bg-white border border-[#EAE2EA] p-6 shadow-xs flex flex-col justify-between">
+              <div className="rounded-2xl bg-white border border-[#E7EAE0] p-6 shadow-xs flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-2">
-                      <ShieldCheck className="w-5 h-5 text-[#7150B5]" />
-                      <h3 className="text-sm font-bold text-[#29232F]">Hall Ticket Eligibility</h3>
+                      <ShieldCheck className="w-5 h-5 text-[#111310]" />
+                      <h3 className="text-sm font-bold text-[#111310]">Hall Ticket Eligibility</h3>
                     </div>
-                    <span className="px-2 py-0.5 rounded-full bg-[#F0E5F7] text-[#55368F] text-[11px] font-semibold">
+                    <span className="px-2 py-0.5 rounded-full bg-[#EDF9B8] text-[#0E1B13] text-[11px] font-semibold">
                       COE Verified
                     </span>
                   </div>
-                  <div className="p-3.5 rounded-xl bg-[#FFF9F7] border border-[#EAE2EA] mb-3 text-xs space-y-1.5">
+                  <div className="p-3.5 rounded-xl bg-[#F5F6F1] border border-[#E7EAE0] mb-3 text-xs space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-[#777080]">Candidate Reg No.</span>
-                      <span className="font-mono font-semibold text-[#29232F]">{student.roll_no}</span>
+                      <span className="text-[#72796B]">Candidate Reg No.</span>
+                      <span className="font-mono font-semibold text-[#111310]">{student.roll_no}</span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-[#777080]">Academic Program</span>
-                      <span className="font-semibold text-[#29232F]">{student.program_name}</span>
+                      <span className="text-[#72796B]">Academic Program</span>
+                      <span className="font-semibold text-[#111310]">{student.program_name}</span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-[#777080]">Eligible Modules</span>
+                      <span className="text-[#72796B]">Eligible Modules</span>
                       <span className="font-semibold text-[#1E7D58]">
                         {subjects.length - shortageCount} of {subjects.length} Cleared
                       </span>
                     </div>
                   </div>
-                  <p className="text-xs text-[#777080] leading-relaxed">
+                  <p className="text-xs text-[#72796B] leading-relaxed">
                     {allEligible
                       ? "All courses satisfy university statutory regulations. Your end-semester hall ticket is cleared for generation."
                       : "Attendance deficit in one or more subjects may prevent issuance of end-term hall ticket without approved condonation."}
                   </p>
                 </div>
-                <div className="mt-4 pt-4 border-t border-[#EAE2EA]">
+                <div className="mt-4 pt-4 border-t border-[#E7EAE0]">
                   <button
                     onClick={() => setShowCondonationModal(true)}
-                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#F0E5F7] hover:bg-[#EAE2EA] text-[#55368F] text-xs font-semibold transition-colors"
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#EDF9B8] hover:bg-[#E7EAE0] text-[#0E1B13] text-xs font-semibold transition-colors"
                   >
-                    <Info className="w-4 h-4 text-[#7150B5]" />
+                    <Info className="w-4 h-4 text-[#111310]" />
                     <span>Condonation Guidelines</span>
                   </button>
                 </div>
               </div>
 
               {/* Card 2: Academic Department & Section */}
-              <div className="rounded-2xl bg-white border border-[#EAE2EA] p-6 shadow-xs flex flex-col justify-between">
+              <div className="rounded-2xl bg-white border border-[#E7EAE0] p-6 shadow-xs flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-2">
-                      <BookOpen className="w-5 h-5 text-[#7150B5]" />
-                      <h3 className="text-sm font-bold text-[#29232F]">Curriculum Cohort</h3>
+                      <BookOpen className="w-5 h-5 text-[#111310]" />
+                      <h3 className="text-sm font-bold text-[#111310]">Curriculum Cohort</h3>
                     </div>
-                    <span className="px-2 py-0.5 rounded-full bg-[#F3DDD0] text-[#55368F] text-[11px] font-semibold">
+                    <span className="px-2 py-0.5 rounded-full bg-[#F0F2EA] text-[#0E1B13] text-[11px] font-semibold">
                       Department
                     </span>
                   </div>
-                  <div className="p-3.5 rounded-xl bg-[#FFF9F7] border border-[#EAE2EA] mb-3 text-xs space-y-2">
+                  <div className="p-3.5 rounded-xl bg-[#F5F6F1] border border-[#E7EAE0] mb-3 text-xs space-y-2">
                     <div>
-                      <p className="text-[11px] text-[#777080]">Department</p>
-                      <p className="font-semibold text-[#29232F]">{student.department_name}</p>
+                      <p className="text-[11px] text-[#72796B]">Department</p>
+                      <p className="font-semibold text-[#111310]">{student.department_name}</p>
                     </div>
                     <div className="grid grid-cols-2 gap-2 pt-1">
                       <div>
-                        <p className="text-[11px] text-[#777080]">Assigned Section</p>
-                        <p className="font-semibold text-[#29232F]">Section {student.section_name}</p>
+                        <p className="text-[11px] text-[#72796B]">Assigned Section</p>
+                        <p className="font-semibold text-[#111310]">Section {student.section_name}</p>
                       </div>
                       <div>
-                        <p className="text-[11px] text-[#777080]">Lab Group</p>
-                        <p className="font-semibold text-[#29232F]">
+                        <p className="text-[11px] text-[#72796B]">Lab Group</p>
+                        <p className="font-semibold text-[#111310]">
                           {student.lab_group_name ? `Group ${student.lab_group_name}` : "General"}
                         </p>
                       </div>
                     </div>
                   </div>
-                  <p className="text-xs text-[#777080] leading-relaxed">
+                  <p className="text-xs text-[#72796B] leading-relaxed">
                     Subject assignments, timetable schedules, and laboratory allocations are managed by your Department Head.
                   </p>
                 </div>
-                <div className="mt-4 pt-4 border-t border-[#EAE2EA]">
+                <div className="mt-4 pt-4 border-t border-[#E7EAE0]">
                   <button
                     onClick={() => setActiveTab("marks")}
-                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-[#EAE2EA] hover:bg-[#FFF9F7] text-[#29232F] text-xs font-semibold transition-colors"
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-[#E7EAE0] hover:bg-[#F5F6F1] text-[#111310] text-xs font-semibold transition-colors"
                   >
                     <span>View All Internal Marks</span>
-                    <ChevronRight className="w-4 h-4 text-[#777080]" />
+                    <ChevronRight className="w-4 h-4 text-[#72796B]" />
                   </button>
                 </div>
               </div>
 
               {/* Card 3: Quick Action & Self-Service Utility */}
-              <div className="rounded-2xl bg-white border border-[#EAE2EA] p-6 shadow-xs flex flex-col justify-between">
+              <div className="rounded-2xl bg-white border border-[#E7EAE0] p-6 shadow-xs flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-2">
-                      <FileSpreadsheet className="w-5 h-5 text-[#7150B5]" />
-                      <h3 className="text-sm font-bold text-[#29232F]">Student Self-Service</h3>
+                      <FileSpreadsheet className="w-5 h-5 text-[#111310]" />
+                      <h3 className="text-sm font-bold text-[#111310]">Student Self-Service</h3>
                     </div>
                     <span className="px-2 py-0.5 rounded-full bg-[#E5F7EE] text-[#1E7D58] text-[11px] font-semibold">
                       Online
                     </span>
                   </div>
-                  <p className="text-xs text-[#777080] mb-4 leading-relaxed">
+                  <p className="text-xs text-[#72796B] mb-4 leading-relaxed">
                     Official academic records are updated in real-time by your subject faculty after each session and internal test.
                   </p>
                   <div className="space-y-2">
                     <button
                       onClick={() => window.print()}
-                      className="w-full inline-flex items-center justify-between p-3 rounded-xl bg-[#FFF9F7] border border-[#EAE2EA] hover:border-[#7150B5]/40 text-xs font-semibold text-[#29232F] transition-all"
+                      className="w-full inline-flex items-center justify-between p-3 rounded-xl bg-[#F5F6F1] border border-[#E7EAE0] hover:border-[#111310]/40 text-xs font-semibold text-[#111310] transition-all"
                     >
                       <span className="flex items-center gap-2">
-                        <Printer className="w-4 h-4 text-[#7150B5]" /> Download Semester Grade Slip (.pdf)
+                        <Printer className="w-4 h-4 text-[#111310]" /> Download Semester Grade Slip (.pdf)
                       </span>
-                      <ChevronRight className="w-4 h-4 text-[#777080]" />
+                      <ChevronRight className="w-4 h-4 text-[#72796B]" />
                     </button>
                     <button
                       onClick={() => setActiveTab("attendance")}
-                      className="w-full inline-flex items-center justify-between p-3 rounded-xl bg-[#FFF9F7] border border-[#EAE2EA] hover:border-[#7150B5]/40 text-xs font-semibold text-[#29232F] transition-all"
+                      className="w-full inline-flex items-center justify-between p-3 rounded-xl bg-[#F5F6F1] border border-[#E7EAE0] hover:border-[#111310]/40 text-xs font-semibold text-[#111310] transition-all"
                     >
                       <span className="flex items-center gap-2">
-                        <Clock className="w-4 h-4 text-[#7150B5]" /> Full Attendance Clearance Audit
+                        <Clock className="w-4 h-4 text-[#111310]" /> Full Attendance Clearance Audit
                       </span>
-                      <ChevronRight className="w-4 h-4 text-[#777080]" />
+                      <ChevronRight className="w-4 h-4 text-[#72796B]" />
                     </button>
                   </div>
                 </div>
-                <div className="mt-4 pt-4 border-t border-[#EAE2EA] text-[11px] text-[#777080] text-center">
+                <div className="mt-4 pt-4 border-t border-[#E7EAE0] text-[11px] text-[#72796B] text-center">
                   University Academic ERP &bull; AcadTrack
                 </div>
               </div>
@@ -831,27 +831,27 @@ export default function StudentDashboard() {
 
         {/* TAB 2: INTERNAL MARKS BREAKDOWN */}
         {activeTab === "marks" && (
-          <div className="space-y-6">
+          <div className="space-y-6 animate-acad-tab">
             {/* Header info */}
-            <div className="bg-white border border-[#EAE2EA] rounded-2xl p-6 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div className="bg-white border border-[#E7EAE0] rounded-2xl p-6 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
               <div>
-                <h2 className="text-lg font-bold text-[#29232F] flex items-center gap-2">
-                  <Award className="w-5 h-5 text-[#7150B5]" /> Continuous Internal Evaluation (CIE) Marks
+                <h2 className="text-lg font-bold text-[#111310] flex items-center gap-2">
+                  <Award className="w-5 h-5 text-[#111310]" /> Continuous Internal Evaluation (CIE) Marks
                 </h2>
-                <p className="text-xs text-[#777080] mt-1">
+                <p className="text-xs text-[#72796B] mt-1">
                   Full assessment record across Internal Tests (IT1, IT2, IT3) and Coursework Assignments
                 </p>
               </div>
               <div className="flex items-center gap-3">
-                <div className="bg-[#FFF9F7] border border-[#EAE2EA] px-3.5 py-2 rounded-xl text-right">
-                  <p className="text-[10px] text-[#777080] font-semibold uppercase">Total CIE Aggregate</p>
-                  <p className="text-lg font-bold text-[#7150B5]">
-                    {totalCieEarned} <span className="text-xs text-[#777080] font-normal">/ {totalCiePossible}</span>
+                <div className="bg-[#F5F6F1] border border-[#E7EAE0] px-3.5 py-2 rounded-xl text-right">
+                  <p className="text-[10px] text-[#72796B] font-semibold uppercase">Total CIE Aggregate</p>
+                  <p className="text-lg font-bold text-[#111310]">
+                    {totalCieEarned} <span className="text-xs text-[#72796B] font-normal">/ {totalCiePossible}</span>
                   </p>
                 </div>
                 <button
                   onClick={() => window.print()}
-                  className="px-4 py-2 bg-[#7150B5] hover:bg-[#55368F] text-white text-xs font-semibold rounded-xl transition-colors shadow-2xs inline-flex items-center gap-1.5"
+                  className="px-4 py-2 bg-[#111310] hover:bg-[#0E1B13] text-white text-xs font-semibold rounded-xl transition-colors shadow-2xs inline-flex items-center gap-1.5"
                 >
                   <Printer className="w-3.5 h-3.5" />
                   <span>Print Marks</span>
@@ -860,11 +860,11 @@ export default function StudentDashboard() {
             </div>
 
             {/* Marks Table */}
-            <div className="bg-white border border-[#EAE2EA] rounded-2xl shadow-xs overflow-hidden">
+            <div className="bg-white border border-[#E7EAE0] rounded-2xl shadow-xs overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-[#FFF9F7] border-b border-[#EAE2EA] text-[#777080] uppercase tracking-wider font-semibold text-[11px]">
+                    <tr className="bg-[#F5F6F1] border-b border-[#E7EAE0] text-[#72796B] uppercase tracking-wider font-semibold text-[11px]">
                       <th className="py-3.5 px-4">Subject</th>
                       <th className="py-3.5 px-3">Type</th>
                       <th className="py-3.5 px-3">Faculty</th>
@@ -875,7 +875,7 @@ export default function StudentDashboard() {
                       <th className="py-3.5 px-4 text-right">Course Total</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EAE2EA]">
+                  <tbody className="divide-y divide-[#E7EAE0]">
                     {subjects.map((subj) => {
                       const totalEarned =
                         (subj.it1 || 0) + (subj.it2 || 0) + (subj.it3 || 0) + (subj.assignment || 0);
@@ -884,25 +884,25 @@ export default function StudentDashboard() {
                         subj.it1 !== null || subj.it2 !== null || subj.it3 !== null || subj.assignment !== null;
 
                       return (
-                        <tr key={subj.subject_assignment_id} className="hover:bg-[#FFF9F7]/70 transition-colors">
+                        <tr key={subj.subject_assignment_id} className="hover:bg-[#F5F6F1]/70 transition-colors">
                           <td className="py-4 px-4">
                             <div className="flex items-center gap-2">
-                              <span className="font-mono font-bold text-[#55368F] bg-[#F0E5F7] px-2 py-0.5 rounded border border-[#EAE2EA]">
+                              <span className="font-mono font-bold text-[#0E1B13] bg-[#EDF9B8] px-2 py-0.5 rounded border border-[#E7EAE0]">
                                 {subj.subject_code}
                               </span>
-                              <span className="font-bold text-[#29232F]">{subj.subject_name}</span>
+                              <span className="font-bold text-[#111310]">{subj.subject_name}</span>
                             </div>
                           </td>
                           <td className="py-4 px-3">
-                            <span className="capitalize px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#FFF9F7] text-[#777080] border border-[#EAE2EA]">
+                            <span className="capitalize px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#F5F6F1] text-[#72796B] border border-[#E7EAE0]">
                               {subj.subject_type}
                             </span>
                           </td>
-                          <td className="py-4 px-3 text-[#777080]">{subj.faculty_name}</td>
+                          <td className="py-4 px-3 text-[#72796B]">{subj.faculty_name}</td>
                           <td className="py-4 px-3 text-center">
                             {subj.it1 !== null ? (
-                              <span className="font-bold text-[#29232F]">
-                                {subj.it1} <span className="text-[#777080] font-normal text-[10px]">/{subj.max_it_marks}</span>
+                              <span className="font-bold text-[#111310]">
+                                {subj.it1} <span className="text-[#72796B] font-normal text-[10px]">/{subj.max_it_marks}</span>
                               </span>
                             ) : (
                               <span className="text-gray-300 italic">Pending</span>
@@ -910,8 +910,8 @@ export default function StudentDashboard() {
                           </td>
                           <td className="py-4 px-3 text-center">
                             {subj.it2 !== null ? (
-                              <span className="font-bold text-[#29232F]">
-                                {subj.it2} <span className="text-[#777080] font-normal text-[10px]">/{subj.max_it_marks}</span>
+                              <span className="font-bold text-[#111310]">
+                                {subj.it2} <span className="text-[#72796B] font-normal text-[10px]">/{subj.max_it_marks}</span>
                               </span>
                             ) : (
                               <span className="text-gray-300 italic">Pending</span>
@@ -919,8 +919,8 @@ export default function StudentDashboard() {
                           </td>
                           <td className="py-4 px-3 text-center">
                             {subj.it3 !== null ? (
-                              <span className="font-bold text-[#29232F]">
-                                {subj.it3} <span className="text-[#777080] font-normal text-[10px]">/{subj.max_it_marks}</span>
+                              <span className="font-bold text-[#111310]">
+                                {subj.it3} <span className="text-[#72796B] font-normal text-[10px]">/{subj.max_it_marks}</span>
                               </span>
                             ) : (
                               <span className="text-gray-300 italic">Pending</span>
@@ -928,9 +928,9 @@ export default function StudentDashboard() {
                           </td>
                           <td className="py-4 px-3 text-center">
                             {subj.assignment !== null ? (
-                              <span className="font-bold text-[#29232F]">
+                              <span className="font-bold text-[#111310]">
                                 {subj.assignment}{" "}
-                                <span className="text-[#777080] font-normal text-[10px]">/{subj.max_assignment_marks}</span>
+                                <span className="text-[#72796B] font-normal text-[10px]">/{subj.max_assignment_marks}</span>
                               </span>
                             ) : (
                               <span className="text-gray-300 italic">Pending</span>
@@ -938,9 +938,9 @@ export default function StudentDashboard() {
                           </td>
                           <td className="py-4 px-4 text-right">
                             {hasAnyMarks ? (
-                              <span className="font-bold text-[#7150B5]">
+                              <span className="font-bold text-[#111310]">
                                 {totalEarned}{" "}
-                                <span className="text-[#777080] font-normal text-[10px]">/ {totalMax}</span>
+                                <span className="text-[#72796B] font-normal text-[10px]">/ {totalMax}</span>
                               </span>
                             ) : (
                               <span className="text-gray-300 italic">Not Entered</span>
@@ -955,10 +955,10 @@ export default function StudentDashboard() {
             </div>
 
             {/* Assessment Regulations Note */}
-            <div className="bg-[#FFF9F7] border border-[#EAE2EA] rounded-2xl p-5 flex items-start gap-3 text-xs text-[#777080]">
-              <Info className="w-5 h-5 text-[#7150B5] shrink-0 mt-0.5" />
+            <div className="bg-[#F5F6F1] border border-[#E7EAE0] rounded-2xl p-5 flex items-start gap-3 text-xs text-[#72796B]">
+              <Info className="w-5 h-5 text-[#111310] shrink-0 mt-0.5" />
               <div>
-                <p className="font-bold text-[#29232F]">Continuous Assessment Regulations</p>
+                <p className="font-bold text-[#111310]">Continuous Assessment Regulations</p>
                 <p className="mt-1 leading-relaxed">
                   Internal tests (IT1, IT2, IT3) and Assignments are evaluated as per institutional academic council guidelines.
                   For queries regarding missing or disputed marks, please contact your respective course faculty member.
@@ -970,14 +970,14 @@ export default function StudentDashboard() {
 
         {/* TAB 3: ATTENDANCE BREAKDOWN & CLEARANCE */}
         {activeTab === "attendance" && (
-          <div className="space-y-6">
+          <div className="space-y-6 animate-acad-tab">
             {/* Header info */}
-            <div className="bg-white border border-[#EAE2EA] rounded-2xl p-6 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div className="bg-white border border-[#E7EAE0] rounded-2xl p-6 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
               <div>
-                <h2 className="text-lg font-bold text-[#29232F] flex items-center gap-2">
-                  <Clock className="w-5 h-5 text-[#7150B5]" /> Attendance Audit & Statutory Examination Standing
+                <h2 className="text-lg font-bold text-[#111310] flex items-center gap-2">
+                  <Clock className="w-5 h-5 text-[#111310]" /> Attendance Audit & Statutory Examination Standing
                 </h2>
-                <p className="text-xs text-[#777080] mt-1">
+                <p className="text-xs text-[#72796B] mt-1">
                   University attendance requirement: {defaultThreshold}% mandatory attendance in each course for final exam clearance.
                 </p>
               </div>
@@ -1001,7 +1001,7 @@ export default function StudentDashboard() {
                 </span>
                 <button
                   onClick={() => setShowCondonationModal(true)}
-                  className="px-3.5 py-1.5 rounded-xl bg-[#F0E5F7] text-[#55368F] text-xs font-semibold hover:bg-[#EAE2EA] transition-colors"
+                  className="px-3.5 py-1.5 rounded-xl bg-[#EDF9B8] text-[#0E1B13] text-xs font-semibold hover:bg-[#E7EAE0] transition-colors"
                 >
                   Leave / Condonation
                 </button>
@@ -1009,11 +1009,11 @@ export default function StudentDashboard() {
             </div>
 
             {/* Attendance Table */}
-            <div className="bg-white border border-[#EAE2EA] rounded-2xl shadow-xs overflow-hidden">
+            <div className="bg-white border border-[#E7EAE0] rounded-2xl shadow-xs overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-[#FFF9F7] border-b border-[#EAE2EA] text-[#777080] uppercase tracking-wider font-semibold text-[11px]">
+                    <tr className="bg-[#F5F6F1] border-b border-[#E7EAE0] text-[#72796B] uppercase tracking-wider font-semibold text-[11px]">
                       <th className="py-3.5 px-4">Subject</th>
                       <th className="py-3.5 px-3">Type</th>
                       <th className="py-3.5 px-3">Faculty</th>
@@ -1024,7 +1024,7 @@ export default function StudentDashboard() {
                       <th className="py-3.5 px-4 text-right">Clearance Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EAE2EA]">
+                  <tbody className="divide-y divide-[#E7EAE0]">
                     {subjects.map((subj) => {
                       const pct =
                         subj.attendance_pct !== null && subj.attendance_pct !== undefined
@@ -1034,25 +1034,25 @@ export default function StudentDashboard() {
                       const isEligible = subj.is_eligible ?? (pct !== null && pct >= threshold);
 
                       return (
-                        <tr key={subj.subject_assignment_id} className="hover:bg-[#FFF9F7]/70 transition-colors">
+                        <tr key={subj.subject_assignment_id} className="hover:bg-[#F5F6F1]/70 transition-colors">
                           <td className="py-4 px-4">
                             <div className="flex items-center gap-2">
-                              <span className="font-mono font-bold text-[#55368F] bg-[#F0E5F7] px-2 py-0.5 rounded border border-[#EAE2EA]">
+                              <span className="font-mono font-bold text-[#0E1B13] bg-[#EDF9B8] px-2 py-0.5 rounded border border-[#E7EAE0]">
                                 {subj.subject_code}
                               </span>
-                              <span className="font-bold text-[#29232F]">{subj.subject_name}</span>
+                              <span className="font-bold text-[#111310]">{subj.subject_name}</span>
                             </div>
                           </td>
                           <td className="py-4 px-3">
-                            <span className="capitalize px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#FFF9F7] text-[#777080] border border-[#EAE2EA]">
+                            <span className="capitalize px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#F5F6F1] text-[#72796B] border border-[#E7EAE0]">
                               {subj.subject_type}
                             </span>
                           </td>
-                          <td className="py-4 px-3 text-[#777080]">{subj.faculty_name}</td>
-                          <td className="py-4 px-3 text-center font-semibold text-[#29232F]">
+                          <td className="py-4 px-3 text-[#72796B]">{subj.faculty_name}</td>
+                          <td className="py-4 px-3 text-center font-semibold text-[#111310]">
                             {subj.total_lectures ?? 0}
                           </td>
-                          <td className="py-4 px-3 text-center font-semibold text-[#29232F]">
+                          <td className="py-4 px-3 text-center font-semibold text-[#111310]">
                             {subj.present_count ?? 0}
                           </td>
                           <td className="py-4 px-4 text-center">
@@ -1068,7 +1068,7 @@ export default function StudentDashboard() {
                               >
                                 {pct !== null ? `${pct}%` : "N/A"}
                               </span>
-                              <div className="w-16 bg-[#F0E5F7] rounded-full h-1.5 mt-1 overflow-hidden">
+                              <div className="w-16 bg-[#EDF9B8] rounded-full h-1.5 mt-1 overflow-hidden">
                                 <div
                                   className={`h-full rounded-full ${
                                     pct !== null && pct >= threshold ? "bg-[#279B78]" : "bg-[#E68A00]"
@@ -1078,7 +1078,7 @@ export default function StudentDashboard() {
                               </div>
                             </div>
                           </td>
-                          <td className="py-4 px-3 text-center font-medium text-[#777080]">{threshold}%</td>
+                          <td className="py-4 px-3 text-center font-medium text-[#72796B]">{threshold}%</td>
                           <td className="py-4 px-4 text-right">
                             {isEligible ? (
                               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#E5F7EE] text-[#1E7D58] font-bold text-xs border border-[#A7E5C8]">
@@ -1100,21 +1100,21 @@ export default function StudentDashboard() {
 
             {/* Attendance Rules Accordion / Guide */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="p-5 rounded-2xl bg-[#FFFDFB] border border-[#EAE2EA]">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-[#7150B5] mb-2 flex items-center gap-1.5">
+              <div className="p-5 rounded-2xl bg-[#FFFFFF] border border-[#E7EAE0]">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-[#111310] mb-2 flex items-center gap-1.5">
                   <ShieldCheck className="w-4 h-4" /> Examination Eligibility Criteria
                 </h4>
-                <p className="text-xs text-[#777080] leading-relaxed">
+                <p className="text-xs text-[#72796B] leading-relaxed">
                   Students must secure minimum {defaultThreshold}% attendance in every registered theory and laboratory subject.
                   Students falling between 65% - 74.9% due to medical or approved university duties may apply for condonation.
                 </p>
               </div>
 
-              <div className="p-5 rounded-2xl bg-[#FFFDFB] border border-[#EAE2EA]">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-[#7150B5] mb-2 flex items-center gap-1.5">
+              <div className="p-5 rounded-2xl bg-[#FFFFFF] border border-[#E7EAE0]">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-[#111310] mb-2 flex items-center gap-1.5">
                   <Clock className="w-4 h-4" /> Attendance Freeze & Review
                 </h4>
-                <p className="text-xs text-[#777080] leading-relaxed">
+                <p className="text-xs text-[#72796B] leading-relaxed">
                   Attendance is locked and submitted directly by subject faculty after each class slot. Discrepancies must be
                   reported to the course instructor within 48 hours of session recording.
                 </p>
@@ -1127,38 +1127,38 @@ export default function StudentDashboard() {
       {/* Condonation & Leave Guidelines Modal */}
       {showCondonationModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl border border-[#EAE2EA] flex flex-col space-y-4 animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between pb-3 border-b border-[#EAE2EA]">
+          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl border border-[#E7EAE0] flex flex-col space-y-4 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E7EAE0]">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-[#F0E5F7] text-[#55368F] flex items-center justify-center">
-                  <Info className="w-5 h-5 text-[#7150B5]" />
+                <div className="w-9 h-9 rounded-xl bg-[#EDF9B8] text-[#0E1B13] flex items-center justify-center">
+                  <Info className="w-5 h-5 text-[#111310]" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-[#29232F]">Attendance Condonation Guidelines</h3>
-                  <p className="text-[11px] text-[#777080]">Dean of Academic Affairs Official Regulations</p>
+                  <h3 className="text-sm font-bold text-[#111310]">Attendance Condonation Guidelines</h3>
+                  <p className="text-[11px] text-[#72796B]">Dean of Academic Affairs Official Regulations</p>
                 </div>
               </div>
               <button
                 onClick={() => setShowCondonationModal(false)}
-                className="p-1 rounded-lg text-[#777080] hover:bg-[#FFF9F7] transition-colors"
+                className="p-1 rounded-lg text-[#72796B] hover:bg-[#F5F6F1] transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="text-xs text-[#777080] space-y-3 leading-relaxed">
+            <div className="text-xs text-[#72796B] space-y-3 leading-relaxed">
               <p>
                 Under university statutory regulations, candidates with aggregate attendance below {defaultThreshold}%
                 may seek condonation on grounds of:
               </p>
-              <ul className="list-disc list-inside space-y-1 pl-1 text-[#29232F]">
+              <ul className="list-disc list-inside space-y-1 pl-1 text-[#111310]">
                 <li>Medical hospitalisation or medical leave with authorized medical officer certificate.</li>
                 <li>Participation in inter-university cultural, sports, or NCC / NSS authorized events.</li>
                 <li>University-sanctioned research project visits or conferences.</li>
               </ul>
-              <div className="p-3 rounded-xl bg-[#FFF9F7] border border-[#EAE2EA] text-[#29232F]">
-                <p className="font-semibold text-[#55368F] mb-1">Condonation Threshold Limit:</p>
-                <p className="text-[11px] text-[#777080]">
+              <div className="p-3 rounded-xl bg-[#F5F6F1] border border-[#E7EAE0] text-[#111310]">
+                <p className="font-semibold text-[#0E1B13] mb-1">Condonation Threshold Limit:</p>
+                <p className="text-[11px] text-[#72796B]">
                   Condonation cannot be granted if attendance is below 65% under any circumstances as mandated by the Academic Council.
                 </p>
               </div>
@@ -1167,10 +1167,10 @@ export default function StudentDashboard() {
               </p>
             </div>
 
-            <div className="pt-3 border-t border-[#EAE2EA] flex justify-end">
+            <div className="pt-3 border-t border-[#E7EAE0] flex justify-end">
               <button
                 onClick={() => setShowCondonationModal(false)}
-                className="px-4 py-2 bg-[#7150B5] hover:bg-[#55368F] text-white rounded-xl text-xs font-semibold transition-colors"
+                className="px-4 py-2 bg-[#111310] hover:bg-[#0E1B13] text-white rounded-xl text-xs font-semibold transition-colors"
               >
                 Understood
               </button>

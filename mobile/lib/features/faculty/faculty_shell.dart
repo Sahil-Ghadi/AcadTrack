@@ -89,133 +89,62 @@ class _FacultyShellState extends State<FacultyShell> {
     }
   }
 
-  void _openQuickActions() {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: AcadColors.cardLight,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Faculty Quick Actions',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 14),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const CircleIconBtn(
-                icon: Icons.edit_calendar_rounded,
-                fillColor: AcadColors.lime,
-                iconColor: AcadColors.obsidian,
-              ),
-              title: const Text('Pick Lecture Date',
-                  style: TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text('Currently viewing ${_fmtDate(_selectedDate)}'),
-              onTap: () {
-                Navigator.pop(ctx);
-                _pickDate();
-              },
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const CircleIconBtn(icon: Icons.grading_rounded),
-              title: const Text('Enter Internal Marks',
-                  style: TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: const Text('IT1, IT2, IT3 & Assignment entry'),
-              onTap: () {
-                Navigator.pop(ctx);
-                setState(() => _tabIndex = 1);
-              },
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const CircleIconBtn(icon: Icons.bar_chart_rounded),
-              title: const Text('Class Statistics & CSV',
-                  style: TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: const Text('Distribution & threshold breakdown'),
-              onTap: () {
-                Navigator.pop(ctx);
-                setState(() => _tabIndex = 2);
-              },
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const CircleIconBtn(icon: Icons.logout_rounded),
-              title: const Text('Sign Out',
-                  style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: AcadColors.dangerText)),
-              subtitle: Text(widget.api.user?.email ?? ''),
-              onTap: () {
-                Navigator.pop(ctx);
-                widget.api.logout();
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final isDark = _tabIndex == 2;
-    return Scaffold(
-      backgroundColor: isDark ? AcadColors.darkCanvas : AcadColors.canvasLight,
-      extendBody: true,
-      body: _loading
-          ? const Center(
-              child: CircularProgressIndicator(color: AcadColors.obsidian),
-            )
-          : _error != null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(_error!, textAlign: TextAlign.center),
-                        const SizedBox(height: 12),
-                        FilledButton(
-                          onPressed: _loadInitial,
-                          child: const Text('Retry'),
-                        ),
-                      ],
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
+      color: AcadColors.bg(context),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        extendBody: true,
+        body: _loading
+            ? const Center(
+                child: CircularProgressIndicator(color: AcadColors.obsidian),
+              )
+            : _error != null
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(_error!, textAlign: TextAlign.center),
+                          const SizedBox(height: 12),
+                          FilledButton(
+                            onPressed: _loadInitial,
+                            child: const Text('Retry'),
+                          ),
+                        ],
+                      ),
                     ),
+                  )
+                : AnimatedTabStack(
+                    index: _tabIndex,
+                    children: [
+                      _buildLecturesTab(),
+                      FacultyMarksScreen(
+                        api: widget.api,
+                        assignments: _assignments,
+                      ),
+                      FacultyInsightsScreen(
+                        api: widget.api,
+                        assignments: _assignments,
+                        onBack: () => setState(() => _tabIndex = 0),
+                      ),
+                      _buildAccountTab(),
+                    ],
                   ),
-                )
-              : IndexedStack(
-                  index: _tabIndex,
-                  children: [
-                    _buildLecturesTab(),
-                    FacultyMarksScreen(
-                      api: widget.api,
-                      assignments: _assignments,
-                    ),
-                    FacultyInsightsScreen(
-                      api: widget.api,
-                      assignments: _assignments,
-                      onBack: () => setState(() => _tabIndex = 0),
-                    ),
-                    _buildAccountTab(),
-                  ],
-                ),
-      bottomNavigationBar: FloatingPillNavBar(
-        currentIndex: _tabIndex,
-        onSelectTab: (i) => setState(() => _tabIndex = i),
-        onCenterPlusTap: _openQuickActions,
-        tabs: const [
-          NavTabItem(label: 'Lectures', icon: Icons.co_present_rounded),
-          NavTabItem(label: 'Marks', icon: Icons.grading_rounded),
-          NavTabItem(label: 'Insights', icon: Icons.bar_chart_rounded),
-          NavTabItem(label: 'Profile', icon: Icons.person_outline_rounded),
-        ],
+        bottomNavigationBar: FloatingPillNavBar(
+          currentIndex: _tabIndex,
+          onSelectTab: (i) => setState(() => _tabIndex = i),
+          tabs: const [
+            NavTabItem(label: 'Lectures', icon: Icons.home_outlined),
+            NavTabItem(label: 'Marks', icon: Icons.grading_outlined),
+            NavTabItem(label: 'Insights', icon: Icons.auto_awesome_outlined),
+            NavTabItem(label: 'Profile', icon: Icons.person_outline_rounded),
+          ],
+        ),
       ),
     );
   }

@@ -5,61 +5,146 @@
   --font-body: var(--font-inter), system-ui, sans-serif;
   --font-display: var(--font-jakarta), var(--font-geist), sans-serif;
 
-  /* Brand Palette - Peach, Cream & Lilac */
-  --color-brand-cream: #FFFDFB;
-  --color-brand-bg-light: #FFF9F7;
-  --color-brand-peach: #F3DDD0;
-  --color-brand-lilac-pale: #F0E5F7;
-  --color-brand-purple: #7150B5;
-  --color-brand-deep-purple: #55368F;
-  --color-brand-text-primary: #29232F;
-  --color-brand-text-secondary: #777080;
-  --color-brand-border-light: #EAE2EA;
+  /* AcadTrack Mobile-Matched Palette: Alabaster, Electric Lime & Obsidian */
+  --color-brand-cream: #FFFFFF;
+  --color-brand-bg-light: #F5F6F1;
+  --color-brand-peach: #F0F2EA;
+  --color-brand-lilac-pale: #EDF9B8;
+  --color-brand-purple: #111310;
+  --color-brand-deep-purple: #0E1B13;
+  --color-brand-text-primary: #111310;
+  --color-brand-text-secondary: #72796B;
+  --color-brand-border-light: #E7EAE0;
 
-  /* Stitch Design System Tokens */
-  --color-surface: #FFF9F7;
-  --color-surface-dim: #E2D6E6;
-  --color-surface-bright: #FFF7FE;
+  --color-surface: #F5F6F1;
   --color-surface-container-lowest: #FFFFFF;
-  --color-surface-container-low: #FCF0FF;
-  --color-surface-container: #F6EAFA;
-  --color-surface-container-high: #F0E4F4;
-  --color-surface-container-highest: #EBDFEF;
-
-  --color-primary: #7150B5;
-  --color-primary-container: #8163C5;
-  --color-on-primary: #FFFFFF;
-  --color-on-primary-container: #FFFBFF;
-  --color-primary-fixed: #E9DDFF;
-  --color-on-primary-fixed: #24005B;
-  --color-on-primary-fixed-variant: #513394;
-
-  --color-secondary: #695C53;
-  --color-secondary-container: #F2DFD3;
-  --color-secondary-fixed: #F2DFD3;
-  --color-on-secondary-fixed: #231A13;
-
-  --color-tertiary: #5F5873;
-  --color-tertiary-container: #78718C;
-  --color-tertiary-fixed: #E8DEFE;
-
-  --color-on-surface: #29232F;
-  --color-on-surface-variant: #494551;
-  --color-outline: #7A7583;
-  --color-outline-variant: #EAE2EA;
+  --color-primary: #111310;
+  --color-accent-lime: #C9F238;
+  --color-on-surface: #111310;
+  --color-outline-variant: #E7EAE0;
 }
 
 :root {
-  --background: #FFF9F7;
-  --foreground: #29232F;
+  --background: #F5F6F1;
+  --foreground: #111310;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background-color: #FFF9F7;
-  color: #29232F;
+  background-color: #F5F6F1;
+  color: #111310;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Signature Lime-Glow Hero Surface matching Mobile HeroLimeCard */
+.acad-hero-lime {
+  background: linear-gradient(135deg, #F6FBE3 0%, #EBFAAD 55%, #CEF342 100%);
+  border: 1px solid #D8EBA0;
+}
+
+/* Dark Obsidian Card matching Mobile Insights & Coach Cards */
+.acad-dark-card {
+  background: radial-gradient(circle at 80% 0%, #283315 0%, #111310 65%);
+  color: #F7F9F2;
+  border: 1px solid #2A3023;
+}
+
+/* Smooth Entrance & Micro-interaction Animations */
+@keyframes acadFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes acadTabIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.995);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes acadScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-acad-enter {
+  animation: acadFadeUp 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-acad-tab {
+  animation: acadTabIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-acad-scale {
+  animation: acadScaleIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.acad-stagger > * {
+  animation: acadFadeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.acad-stagger > *:nth-child(1) { animation-delay: 0ms; }
+.acad-stagger > *:nth-child(2) { animation-delay: 50ms; }
+.acad-stagger > *:nth-child(3) { animation-delay: 100ms; }
+.acad-stagger > *:nth-child(4) { animation-delay: 150ms; }
+.acad-stagger > *:nth-child(5) { animation-delay: 200ms; }
+.acad-stagger > *:nth-child(6) { animation-delay: 250ms; }
+
+.acad-card-hover {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.24s ease;
+}
+
+.acad-card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px -12px rgba(17, 19, 16, 0.14);
+  border-color: #D2D8C7;
+}
+
+button, a {
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-acad-enter,
+  .animate-acad-tab,
+  .animate-acad-scale,
+  .acad-stagger > * {
+    animation: none !important;
+  }
+  .acad-card-hover:hover,
+  button:active:not(:disabled) {
+    transform: none !important;
+  }
 }
 
 /* Hide scrollbar for clean horizontal nav scrolling */

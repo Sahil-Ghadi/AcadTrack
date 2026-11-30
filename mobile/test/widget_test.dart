@@ -293,7 +293,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('Login screen renders quick role pills and signs into Student flow',
+  testWidgets('Startup splash animates and transitions to minimalistic login',
       (WidgetTester tester) async {
     final api = ApiClient(
       httpClient: _createMockAcadTrackClient(),
@@ -302,6 +302,24 @@ void main() {
     await api.init();
 
     await tester.pumpWidget(AcadTrackApp(apiClient: api));
+    expect(find.text('ATTENDANCE • MARKS • ELIGIBILITY'), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 1400));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sign in'), findsOneWidget);
+  });
+
+  testWidgets('Login screen renders quick role pills and signs into Student flow',
+      (WidgetTester tester) async {
+    final api = ApiClient(
+      httpClient: _createMockAcadTrackClient(),
+      initialBaseUrl: 'http://localhost:5000',
+    );
+    await api.init();
+
+    await tester.pumpWidget(AcadTrackApp(apiClient: api, skipSplash: true));
     await tester.pumpAndSettle();
 
     expect(find.text('AcadTrack'), findsOneWidget);
@@ -316,8 +334,8 @@ void main() {
     await tester.pumpAndSettle();
 
     // Verify Student Today dashboard loaded
-    expect(find.text('Sahil Ghadi'), findsOneWidget);
-    expect(find.text('85.0%'), findsOneWidget);
+    expect(find.text('Sahil Ghadi'), findsWidgets);
+    expect(find.text('85.0%'), findsWidgets);
 
     // Scroll to Enrolled Subjects and open Subject Detail screen
     await tester.scrollUntilVisible(
@@ -325,8 +343,8 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Database Management Systems'), findsOneWidget);
-    await tester.tap(find.text('Database Management Systems'));
+    expect(find.text('Database Management Systems'), findsWidgets);
+    await tester.tap(find.text('Database Management Systems').first);
     await tester.pumpAndSettle();
 
     expect(find.text('What-If Attendance Simulator'), findsOneWidget);
@@ -335,10 +353,15 @@ void main() {
     // Navigate back & open Dark Insights tab (Right reference screen)
     await tester.tap(find.byIcon(Icons.arrow_back_rounded));
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.bar_chart_rounded));
+    await tester.tap(find.byIcon(Icons.auto_awesome_outlined));
     await tester.pumpAndSettle();
 
     expect(find.text('Subject Attendance'), findsOneWidget);
+
+    // Universal Dark Mode button at the top toggles Dark Mode across the app
+    await tester.tap(find.byIcon(Icons.dark_mode_outlined).first);
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.light_mode_rounded), findsWidgets);
   });
 
   testWidgets('Faculty login opens lectures and attendance sheet',
@@ -349,7 +372,7 @@ void main() {
     );
     await api.init();
 
-    await tester.pumpWidget(AcadTrackApp(apiClient: api));
+    await tester.pumpWidget(AcadTrackApp(apiClient: api, skipSplash: true));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Faculty'));
@@ -358,14 +381,14 @@ void main() {
     await tester.tap(find.text('Sign In to AcadTrack'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Dr. Meera Kulkarni'), findsOneWidget);
+    expect(find.text('Dr. Meera Kulkarni'), findsWidgets);
     await tester.scrollUntilVisible(
       find.text('Database Management Systems'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Database Management Systems'), findsOneWidget);
-    await tester.tap(find.text('Database Management Systems'));
+    expect(find.text('Database Management Systems'), findsWidgets);
+    await tester.tap(find.text('Database Management Systems').first);
     await tester.pumpAndSettle();
 
     expect(find.text('Submit & Lock Lecture'), findsOneWidget);
