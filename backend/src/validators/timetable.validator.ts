@@ -23,6 +23,7 @@ export const generateSessionsSchema = z.object({
   end_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD format required"),
   term_id: z.number().int().positive().optional(),
   slot_id: z.number().int().positive().optional(),
+  section_id: z.number().int().positive().optional(),
 });
 
 export const cancelSessionSchema = z.object({

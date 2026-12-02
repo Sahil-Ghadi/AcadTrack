@@ -14,6 +14,7 @@ export async function listSlots(
     departmentId?: number;
     facultyId?: number;
     userId?: number;
+    studentUserId?: number;
     sectionId?: number;
     dayOfWeek?: number;
   },
@@ -45,6 +46,11 @@ export async function listSlots(
         AND ($5::bigint IS NULL OR sa.section_id = $5)
         AND ($6::smallint IS NULL OR ts.day_of_week = $6)
         AND ($7::bigint IS NULL OR f.user_id = $7)
+        AND ($8::bigint IS NULL OR EXISTS (
+          SELECT 1 FROM student st
+          WHERE st.user_id = $8 AND st.section_id = sa.section_id
+            AND (sa.lab_group_id IS NULL OR sa.lab_group_id = st.lab_group_id)
+        ))
       ORDER BY ts.day_of_week, ts.period_no`,
     [
       collegeId,
@@ -54,6 +60,7 @@ export async function listSlots(
       options?.sectionId ?? null,
       options?.dayOfWeek ?? null,
       options?.userId ?? null,
+      options?.studentUserId ?? null,
     ],
   );
   return rows;
@@ -418,6 +425,7 @@ export async function exportSlotsCsv(
   options?: {
     termId?: number;
     departmentId?: number;
+    sectionId?: number;
   },
 ): Promise<string> {
   // If departmentId is specified, verify it strictly belongs to this authenticated college
@@ -462,8 +470,9 @@ export async function exportSlotsCsv(
       WHERE d.college_id = $1
         AND ($2::bigint IS NULL OR ts.term_id = $2)
         AND ($3::bigint IS NULL OR d.id = $3)
+        AND ($4::bigint IS NULL OR sa.section_id = $4)
       ORDER BY ts.day_of_week, ts.period_no, sec.name, lg.name NULLS FIRST`,
-    [collegeId, options?.termId ?? null, options?.departmentId ?? null],
+    [collegeId, options?.termId ?? null, options?.departmentId ?? null, options?.sectionId ?? null],
   );
 
   const dayNames: Record<number, string> = {
@@ -606,7 +615,9 @@ export async function generateLectureSessions(
     end_date: string;
     term_id?: number;
     slot_id?: number;
+    section_id?: number;
   },
+  departmentIdScope?: number,
 ) {
   const { rows } = await pool.query(
     `INSERT INTO lecture_session (timetable_slot_id, session_date)
@@ -619,6 +630,8 @@ export async function generateLectureSessions(
       WHERE dep.college_id = $3
         AND ($4::bigint IS NULL OR ts.term_id = $4)
         AND ($5::bigint IS NULL OR ts.id = $5)
+        AND ($6::bigint IS NULL OR sa.section_id = $6)
+        AND ($7::bigint IS NULL OR dep.id = $7)
         AND EXTRACT(ISODOW FROM d::date) = ts.day_of_week
      ON CONFLICT (timetable_slot_id, session_date) DO NOTHING
      RETURNING id, timetable_slot_id, session_date, status, is_locked`,
@@ -628,6 +641,8 @@ export async function generateLectureSessions(
       collegeId,
       data.term_id ?? null,
       data.slot_id ?? null,
+      data.section_id ?? null,
+      departmentIdScope ?? null,
     ],
   );
   return rows;

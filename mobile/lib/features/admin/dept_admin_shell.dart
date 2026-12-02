@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+
 import '../../core/models/acadtrack_models.dart';
 import '../../core/services/api_client.dart';
 import '../../core/theme/app_theme.dart';
@@ -19,6 +20,11 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
   DateTime _selectedDate = DateTime.now();
   int _curriculumMode = 0; // 0: Subjects, 1: Allocations
   int? _sectionFilterId;
+  int? _programFilterId;
+  int? _batchFilterId;
+  List<AcademicTerm> _terms = [];
+  List<ProgramItem> _programs = [];
+  List<BatchItem> _batches = [];
 
   AcademicTerm? _term;
   List<TimetableSlot> _slots = [];
@@ -43,23 +49,33 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
     });
     try {
       final results = await Future.wait([
-        widget.api.getCurrentTerm(),
+        widget.api.listAcademicTerms(),
         widget.api.listTimetableSlots(),
         widget.api.listSubjects(),
         widget.api.listSubjectAssignments(),
         widget.api.listFaculty(),
         widget.api.listSections(),
         widget.api.getDepartmentAnalytics(),
+        widget.api.listPrograms(),
+        widget.api.listBatches(),
       ]);
       if (!mounted) return;
       setState(() {
-        _term = results[0] as AcademicTerm?;
+        _terms = results[0] as List<AcademicTerm>;
+        final previousTermId = _term?.id;
+        _term =
+            _terms.where((term) => term.id == previousTermId).firstOrNull ??
+            _terms.where((term) => term.isCurrent).firstOrNull ??
+            _terms.firstOrNull;
         _slots = results[1] as List<TimetableSlot>;
         _subjects = results[2] as List<SubjectItem>;
         _assignments = results[3] as List<SubjectAssignmentItem>;
         _faculty = results[4] as List<FacultyItem>;
         _sections = results[5] as List<SectionItem>;
         _analytics = results[6] as List<DepartmentAnalytics>;
+        _programs = results[7] as List<ProgramItem>;
+        _batches = results[8] as List<BatchItem>;
+        _syncHierarchy();
       });
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
@@ -68,19 +84,113 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
     }
   }
 
+  int _yearFor(BatchItem batch) {
+    final start = int.tryParse(_term?.academicYear.split('-').first ?? '');
+    return start == null ? 0 : start - batch.startYear + 1;
+  }
+
+  String _yearLabel(BatchItem batch) {
+    final year = _yearFor(batch);
+    if (year < 1 || year > batch.endYear - batch.startYear) {
+      return '${batch.startYear}–${batch.endYear} cohort';
+    }
+    if (batch.programLevel == 'M.E.') return 'ME-$year';
+    const engineeringYears = ['FE', 'SE', 'TE', 'BE'];
+    return year <= engineeringYears.length
+        ? engineeringYears[year - 1]
+        : 'Year $year';
+  }
+
+  List<BatchItem> get _termBatches {
+    final batches = _batches.where((batch) {
+      final year = _yearFor(batch);
+      return year >= 1 && year <= batch.endYear - batch.startYear;
+    }).toList();
+    return batches..sort((a, b) => b.startYear.compareTo(a.startYear));
+  }
+
+  List<BatchItem> get _programBatches => _termBatches
+      .where((batch) => batch.programId == _programFilterId)
+      .toList();
+
+  List<SectionItem> get _batchSections =>
+      _sections.where((section) => section.batchId == _batchFilterId).toList();
+
+  void _syncHierarchy() {
+    final programs = _termBatches.map((batch) => batch.programId).toSet();
+    if (!programs.contains(_programFilterId)) {
+      _programFilterId = _programs
+          .where((p) => programs.contains(p.id))
+          .firstOrNull
+          ?.id;
+    }
+    if (!_programBatches.any((batch) => batch.id == _batchFilterId)) {
+      _batchFilterId = _programBatches.firstOrNull?.id;
+    }
+    if (!_batchSections.any((section) => section.id == _sectionFilterId)) {
+      _sectionFilterId = _batchSections.firstOrNull?.id;
+    }
+  }
+
+  String _sectionLabel(SectionItem section) {
+    final batch = _batches
+        .where((batch) => batch.id == section.batchId)
+        .firstOrNull;
+    return '${batch == null ? section.startYear : _yearLabel(batch)} – Section ${section.name}';
+  }
+
+  Widget _filter(
+    String label,
+    int? selected,
+    Iterable<(int, String)> choices,
+    ValueChanged<int> onSelect,
+  ) {
+    final items = [
+      for (final (id, text) in choices)
+        DropdownMenuItem(
+          value: id,
+          child: Text(text, overflow: TextOverflow.ellipsis),
+        ),
+    ];
+    return DropdownButtonFormField<int>(
+      key: ValueKey((label, selected)),
+      initialValue: selected,
+      isExpanded: true,
+      decoration: InputDecoration(labelText: label),
+      items: items,
+      onChanged: items.isEmpty
+          ? null
+          : (id) {
+              if (id == null) return;
+              setState(() {
+                onSelect(id);
+                _syncHierarchy();
+              });
+            },
+    );
+  }
+
   Future<void> _exportCsv() async {
     try {
-      final csv = await widget.api.exportTimetableCsv();
+      final term = _term;
+      final section = _sectionFilterId;
+      if (term == null || section == null) {
+        throw StateError('Select a timetable section first.');
+      }
+      final csv = await widget.api.exportTimetableCsv(
+        termId: term.id,
+        sectionId: section,
+      );
       if (!mounted) return;
       await showCsvExportModal(
         context,
-        title: 'Department Timetable CSV',
+        title: 'Selected Section Timetable CSV',
         csvContent: csv,
         onCopy: () {
           Clipboard.setData(ClipboardData(text: csv));
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Timetable CSV copied')),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('Timetable CSV copied')));
         },
       );
     } catch (e) {
@@ -92,13 +202,24 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
   }
 
   Future<void> _showAddSlotSheet() async {
-    if (_assignments.isEmpty) {
+    final assignments = _assignments
+        .where(
+          (assignment) =>
+              assignment.termId == _term?.id &&
+              assignment.sectionId == _sectionFilterId,
+        )
+        .toList();
+    if (assignments.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Create a subject assignment first.')),
+        const SnackBar(
+          content: Text(
+            'Create a subject assignment for the selected term and section first.',
+          ),
+        ),
       );
       return;
     }
-    int assignId = _assignments.first.id;
+    int assignId = assignments.first.id;
     int dow = _selectedDate.weekday.clamp(1, 6);
     int period = 1;
     final startCtrl = TextEditingController(text: '09:00');
@@ -117,26 +238,37 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) => Padding(
           padding: EdgeInsets.fromLTRB(
-              20, 20, 20, MediaQuery.of(ctx).viewInsets.bottom + 24),
+            20,
+            20,
+            20,
+            MediaQuery.of(ctx).viewInsets.bottom + 24,
+          ),
           child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Add Timetable Slot',
-                    style:
-                        TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                const Text(
+                  'Add Timetable Slot',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                ),
                 const SizedBox(height: 14),
                 DropdownButtonFormField<int>(
                   initialValue: assignId,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Subject Assignment'),
-                  items: _assignments
-                      .map((a) => DropdownMenuItem(
-                            value: a.id,
-                            child: Text('${a.shortTag} (${a.facultyName})',
-                                overflow: TextOverflow.ellipsis),
-                          ))
+                  decoration: const InputDecoration(
+                    labelText: 'Subject Assignment',
+                  ),
+                  items: assignments
+                      .map(
+                        (a) => DropdownMenuItem(
+                          value: a.id,
+                          child: Text(
+                            '${a.shortTag} (${a.facultyName})',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      )
                       .toList(),
                   onChanged: (v) => setS(() => assignId = v ?? assignId),
                 ),
@@ -166,7 +298,9 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
                         items: List.generate(
                           8,
                           (i) => DropdownMenuItem(
-                              value: i + 1, child: Text('Period ${i + 1}')),
+                            value: i + 1,
+                            child: Text('Period ${i + 1}'),
+                          ),
                         ),
                         onChanged: (v) => setS(() => period = v ?? period),
                       ),
@@ -179,14 +313,18 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
                     Expanded(
                       child: TextField(
                         controller: startCtrl,
-                        decoration: const InputDecoration(labelText: 'Start (HH:MM)'),
+                        decoration: const InputDecoration(
+                          labelText: 'Start (HH:MM)',
+                        ),
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: TextField(
                         controller: endCtrl,
-                        decoration: const InputDecoration(labelText: 'End (HH:MM)'),
+                        decoration: const InputDecoration(
+                          labelText: 'End (HH:MM)',
+                        ),
                       ),
                     ),
                   ],
@@ -207,9 +345,10 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
                     child: Text(
                       err!,
                       style: const TextStyle(
-                          color: AcadColors.dangerText,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 12.5),
+                        color: AcadColors.dangerText,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12.5,
+                      ),
                     ),
                   ),
                 ],
@@ -246,7 +385,9 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
                               setS(() => saving = false);
                             }
                           },
-                    child: Text(saving ? 'Checking clashes...' : 'Schedule Slot'),
+                    child: Text(
+                      saving ? 'Checking clashes...' : 'Schedule Slot',
+                    ),
                   ),
                 ),
               ],
@@ -383,7 +524,9 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
   }
 
   Future<void> _showAddAssignmentSheet() async {
-    if (_subjects.isEmpty || _faculty.isEmpty || _sections.isEmpty || _term == null) {
+    final termBatchIds = _termBatches.map((batch) => batch.id).toSet();
+    final sections = _sections.where((section) => termBatchIds.contains(section.batchId)).toList();
+    if (_subjects.isEmpty || _faculty.isEmpty || sections.isEmpty || _term == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
             content: Text('Requires subjects, faculty, sections, and active term.')),
@@ -392,7 +535,8 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
     }
     int subId = _subjects.first.id;
     int facId = _faculty.first.id;
-    int secId = _sections.first.id;
+    int secId = sections.any((section) => section.id == _sectionFilterId)
+        ? _sectionFilterId! : sections.first.id;
     bool saving = false;
     String? err;
 
@@ -439,10 +583,11 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
               DropdownButtonFormField<int>(
                 initialValue: secId,
                 decoration: const InputDecoration(labelText: 'Section'),
-                items: _sections
+                isExpanded: true,
+                items: sections
                     .map((s) => DropdownMenuItem(
                         value: s.id,
-                        child: Text('${s.departmentCode} Sec ${s.name}')))
+                        child: Text('${s.programName} · ${_sectionLabel(s)}', overflow: TextOverflow.ellipsis)))
                     .toList(),
                 onChanged: (v) => setS(() => secId = v ?? secId),
               ),
@@ -530,15 +675,16 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
   }
 
   Widget _buildTimetableTab() {
-    final dow = _selectedDate.weekday;
-    final daySlots = _slots.where((s) {
-      if (s.dayOfWeek != dow) return false;
-      if (_sectionFilterId != null && s.sectionId != _sectionFilterId) {
-        return false;
-      }
-      return true;
-    }).toList()
-      ..sort((a, b) => a.periodNo.compareTo(b.periodNo));
+    final visibleSlots = _slots
+        .where(
+          (slot) =>
+              slot.termId == _term?.id && slot.sectionId == _sectionFilterId,
+        )
+        .toList();
+    final daySlots = visibleSlots.where(
+      (slot) => slot.dayOfWeek == _selectedDate.weekday,
+    );
+    final programIds = _termBatches.map((batch) => batch.programId).toSet();
 
     final deptName = _analytics.isNotEmpty
         ? _analytics.first.departmentName
@@ -561,6 +707,45 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
               onMenuTap: _loadAll,
             ),
             const SizedBox(height: 16),
+            _filter(
+              'Academic Term',
+              _term?.id,
+              _terms.map((term) => (term.id, term.label)),
+              (id) => _term = _terms.firstWhere((term) => term.id == id),
+            ),
+            const SizedBox(height: 8),
+            _filter(
+              'Program',
+              _programFilterId,
+              _programs
+                  .where((p) => programIds.contains(p.id))
+                  .map((p) => (p.id, '${p.level} ${p.name}')),
+              (id) => _programFilterId = id,
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: _filter(
+                    'Year',
+                    _batchFilterId,
+                    _programBatches.map((b) => (b.id, _yearLabel(b))),
+                    (id) => _batchFilterId = id,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  flex: 2,
+                  child: _filter(
+                    'Section',
+                    _sectionFilterId,
+                    _batchSections.map((sec) => (sec.id, _sectionLabel(sec))),
+                    (id) => _sectionFilterId = id,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
             DayStripCalendar(
               selectedDate: _selectedDate,
               onSelectDate: (d) => setState(() => _selectedDate = d),
@@ -570,57 +755,31 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
               overline: 'Weekly Schedule',
               badgeText: _term?.label ?? 'Active Term',
               badgeIcon: Icons.calendar_month_rounded,
-              primaryValue: '${_slots.length}',
+              primaryValue: '${visibleSlots.length}',
               primaryUnit: 'slots',
               secondaryCaption: '${daySlots.length} on selected day',
-              progress: _slots.isEmpty ? 0 : (daySlots.length / _slots.length),
+              progress: visibleSlots.isEmpty
+                  ? 0
+                  : (daySlots.length / visibleSlots.length),
               footerStats: [
+                HeroFooterStat(label: 'Subjects', value: '${_subjects.length}'),
+                HeroFooterStat(label: 'Faculty', value: '${_faculty.length}'),
                 HeroFooterStat(
-                    label: 'Subjects', value: '${_subjects.length}'),
-                HeroFooterStat(
-                    label: 'Faculty', value: '${_faculty.length}'),
-                HeroFooterStat(
-                    label: 'Allocations', value: '${_assignments.length}'),
+                  label: 'Allocations',
+                  value: '${_assignments.length}',
+                ),
               ],
             ),
             const SizedBox(height: 14),
             DarkCoachBanner(
               tag: 'Clash Guard Active',
-              message:
-                  'Room, faculty, and section conflicts are blocked automatically in PostgreSQL. Tap to schedule a slot.',
+              message: 'Room, faculty, and section conflicts are blocked automatically in PostgreSQL. Tap to schedule a slot.',
               icon: Icons.shield_outlined,
               onTap: _showAddSlotSheet,
             ),
             const SizedBox(height: 18),
-            SizedBox(
-              height: 36,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                children: [
-                  _SectionChip(
-                    label: 'All Sections',
-                    active: _sectionFilterId == null,
-                    onTap: () => setState(() => _sectionFilterId = null),
-                  ),
-                  ..._sections.map((sec) => Padding(
-                        padding: const EdgeInsets.only(left: 8),
-                        child: _SectionChip(
-                          label: 'Sec ${sec.name}',
-                          active: _sectionFilterId == sec.id,
-                          onTap: () =>
-                              setState(() => _sectionFilterId = sec.id),
-                        ),
-                      )),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
             StructuredTimetableView(
-              slots: _sectionFilterId == null
-                  ? _slots
-                  : _slots
-                      .where((s) => s.sectionId == _sectionFilterId)
-                      .toList(),
+              slots: visibleSlots,
               initialDayOfWeek: _selectedDate.weekday,
               showSectionBadge: true,
               onDeleteSlot: (id) async {
@@ -921,8 +1080,10 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(18, 14, 18, 110),
         children: [
-          const Text('HOD Tools & Account',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+          const Text(
+            'HOD Tools & Account',
+            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+          ),
           const SizedBox(height: 16),
           ListTile(
             tileColor: AcadColors.cardLight,
@@ -935,24 +1096,46 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
               fillColor: AcadColors.lime,
               iconColor: AcadColors.obsidian,
             ),
-            title: const Text('Generate Lecture Sessions',
-                style: TextStyle(fontWeight: FontWeight.w700)),
-            subtitle: const Text('Materialize recurring sessions for a date range'),
+            title: const Text(
+              'Generate Lecture Sessions',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+            subtitle: const Text(
+              'Generate sessions for the selected timetable section and month',
+            ),
             onTap: () async {
-              final now = DateTime.now();
-              final s =
-                  '${now.year}-${now.month.toString().padLeft(2, '0')}-01';
-              final e =
-                  '${now.year}-${now.month.toString().padLeft(2, '0')}-28';
               try {
+                final term = _term;
+                final section = _sectionFilterId;
+                if (term == null || section == null) {
+                  throw StateError('Select a timetable section first.');
+                }
+                final termStart = DateTime.parse(term.startDate);
+                final termEnd = DateTime.parse(term.endDate);
+                final date =
+                    _selectedDate.isBefore(termStart) ||
+                        _selectedDate.isAfter(termEnd)
+                    ? termStart
+                    : _selectedDate;
+                final first = DateTime(date.year, date.month);
+                final last = DateTime(date.year, date.month + 1, 0);
                 final count = await widget.api.generateLectureSessions(
-                  startDate: s,
-                  endDate: e,
-                  termId: _term?.id,
+                  startDate: (first.isBefore(termStart) ? termStart : first)
+                      .toIso8601String()
+                      .split('T')
+                      .first,
+                  endDate: (last.isAfter(termEnd) ? termEnd : last)
+                      .toIso8601String()
+                      .split('T')
+                      .first,
+                  termId: term.id,
+                  sectionId: section,
                 );
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Generated $count lecture session(s)')),
+                    SnackBar(
+                      content: Text('Generated $count lecture session(s)'),
+                    ),
                   );
                 }
               } catch (err) {
@@ -971,8 +1154,10 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
               side: const BorderSide(color: AcadColors.borderLight),
             ),
             leading: const CircleIconBtn(icon: Icons.dns_outlined),
-            title: const Text('Backend API URL',
-                style: TextStyle(fontWeight: FontWeight.w700)),
+            title: const Text(
+              'Backend API URL',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
             subtitle: Text(widget.api.baseUrl),
             onTap: () => showServerConfigDialog(
               context,
@@ -992,51 +1177,17 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
               fillColor: AcadColors.dangerBg,
               iconColor: AcadColors.dangerText,
             ),
-            title: const Text('Sign Out',
-                style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: AcadColors.dangerText)),
+            title: const Text(
+              'Sign Out',
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: AcadColors.dangerText,
+              ),
+            ),
             subtitle: Text(widget.api.user?.email ?? ''),
             onTap: () => widget.api.logout(),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _SectionChip extends StatelessWidget {
-  final String label;
-  final bool active;
-  final VoidCallback onTap;
-  const _SectionChip({
-    required this.label,
-    required this.active,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(
-          color: active ? AcadColors.obsidian : AcadColors.cardLight,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: active ? AcadColors.obsidian : AcadColors.borderLight,
-          ),
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w700,
-            color: active ? AcadColors.lime : AcadColors.inkPrimary,
-          ),
-        ),
       ),
     );
   }

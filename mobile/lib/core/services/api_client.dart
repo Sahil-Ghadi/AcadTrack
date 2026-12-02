@@ -597,6 +597,7 @@ class ApiClient extends ChangeNotifier {
     required String startDate,
     required String endDate,
     int? termId,
+    int? sectionId,
   }) async {
     final data = await _request(
       'POST',
@@ -605,15 +606,23 @@ class ApiClient extends ChangeNotifier {
         'start_date': startDate,
         'end_date': endDate,
         'term_id': ?termId,
+        'section_id': ?sectionId,
       },
     ) as Map;
     return parseInt(data['count']);
   }
 
-  Future<String> exportTimetableCsv() async {
+  Future<String> exportTimetableCsv({int? termId, int? sectionId}) async {
+    final query = Uri(
+      queryParameters: {
+        if (termId != null) 'term_id': '$termId',
+        if (sectionId != null) 'section_id': '$sectionId',
+      },
+    ).query;
+    final suffix = query.isEmpty ? '' : '?$query';
     final text = await _request(
       'GET',
-      '/api/timetable/slots/export-csv',
+      '/api/timetable/slots/export-csv$suffix',
       expectText: true,
     );
     return text.toString();

@@ -381,127 +381,452 @@ class _StructuredTimetableViewState extends State<StructuredTimetableView> {
     );
   }
 
-  Widget _buildWeekGrid() {
-    if (widget.slots.isEmpty) {
+  Widget _buildWeekGrid() =>
+      _WeekGrid(key: const ValueKey('grid'), slots: widget.slots);
+}
+
+class _WeekGrid extends StatelessWidget {
+  const _WeekGrid({super.key, required this.slots});
+
+  final List<TimetableSlot> slots;
+
+  static const _headingStyle = TextStyle(
+    color: AcadColors.lime,
+    fontWeight: FontWeight.w700,
+    fontSize: 12,
+  );
+  static const _tileGap = 6.0;
+
+  static int _minutes(String time) {
+    final parts = time.split(':');
+    return int.parse(parts[0]) * 60 + int.parse(parts[1]);
+  }
+
+  static String _clock(int time) =>
+      '${(time ~/ 60).toString().padLeft(2, '0')}:${(time % 60).toString().padLeft(2, '0')}';
+
+  @override
+  Widget build(BuildContext context) {
+    if (slots.isEmpty) {
       return Container(
-        key: const ValueKey('grid-empty'),
         width: double.infinity,
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
-          color: AcadColors.cardLight,
+          color: AcadColors.card(context),
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: AcadColors.borderLight),
+          border: Border.all(color: AcadColors.border(context)),
         ),
-        child: const Text(
+        child: Text(
           'No timetable slots available.',
-          style: TextStyle(color: AcadColors.inkMuted),
+          style: TextStyle(color: AcadColors.textMuted(context)),
         ),
       );
     }
+    // The college day supplies hourly guides and breaks. Actual slot edges
+    // supplement those guides for schedules that use different times.
+    final boundaries = <int>{
+      540,
+      600,
+      660,
+      675,
+      735,
+      795,
+      840,
+      900,
+      960,
+      1020,
+      for (final slot in slots) ...[
+        _minutes(slot.startTime),
+        _minutes(slot.endTime),
+      ],
+    }.toList()..sort();
+    final offsets = <int, double>{boundaries.first: 0};
+    var width = 0.0;
+    for (var i = 1; i < boundaries.length; i++) {
+      width += (boundaries[i] - boundaries[i - 1]) * 1.8;
+      offsets[boundaries[i]] = width;
+    }
 
-    final periods = widget.slots.map((s) => s.periodNo).toSet().toList()
-      ..sort();
+    final days = <_GridDay>[];
+    final lastDay = slots.any((slot) => slot.dayOfWeek == 6) ? 6 : 5;
+    final textScale = MediaQuery.textScalerOf(context);
+    // Allow one subject line and two lines for the room and lab group.
+    final tileHeight =
+        12 + textScale.scale(11.5) * 1.4 + 2 * textScale.scale(10) * 1.4;
+    for (var day = 1; day <= lastDay; day++) {
+      final byTime = <(int, int), List<TimetableSlot>>{};
+      for (final slot in slots.where((slot) => slot.dayOfWeek == day)) {
+        byTime
+            .putIfAbsent((
+              _minutes(slot.startTime),
+              _minutes(slot.endTime),
+            ), () => [])
+            .add(slot);
+      }
+      final intervals = byTime.keys.toList()
+        ..sort(
+          (a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.compareTo(b.$2),
+        );
+      final laneEnds = <int>[];
+      final laneHeights = <double>[];
+      final blocks = <_GridBlock>[];
+      for (final interval in intervals) {
+        final sessions = byTime[interval]!;
+        final height =
+            (sessions.length * tileHeight + (sessions.length + 1) * _tileGap)
+                .clamp(74.0, double.infinity);
+        var lane = laneEnds.indexWhere((end) => end <= interval.$1);
+        if (lane < 0) {
+          lane = laneEnds.length;
+          laneEnds.add(interval.$2);
+          laneHeights.add(height);
+        } else {
+          laneEnds[lane] = interval.$2;
+          if (height > laneHeights[lane]) laneHeights[lane] = height;
+        }
+        blocks.add(_GridBlock(interval.$1, interval.$2, lane, sessions));
+      }
+      days.add(_GridDay(day, laneHeights.isEmpty ? [74] : laneHeights, blocks));
+    }
 
-    return Container(
-      key: const ValueKey('grid'),
-      decoration: BoxDecoration(
-        color: AcadColors.cardLight,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AcadColors.borderLight),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: DataTable(
-          headingRowColor:
-              WidgetStateProperty.all(AcadColors.obsidian),
-          headingTextStyle: const TextStyle(
-            color: AcadColors.lime,
-            fontWeight: FontWeight.w700,
-            fontSize: 12,
+    final headerHeight = 24 + textScale.scale(12) * 3;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Scroll for later periods · Tap a class for details',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        const SizedBox(height: 8),
+        Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: AcadColors.card(context),
+            border: Border.all(color: AcadColors.border(context)),
+            borderRadius: BorderRadius.circular(24),
           ),
-          columnSpacing: 14,
-          horizontalMargin: 14,
-          dataRowMinHeight: 58,
-          dataRowMaxHeight: 74,
-          columns: [
-            const DataColumn(label: Text('Period')),
-            for (final d in [1, 2, 3, 4, 5, 6])
-              DataColumn(label: Text(_dayShort[d])),
-          ],
-          rows: periods.map((p) {
-            final sampleSlot =
-                widget.slots.where((s) => s.periodNo == p).first;
-            return DataRow(
-              cells: [
-                DataCell(
-                  Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
+            children: [
+              ColoredBox(
+                color: AcadColors.cardMuted(context),
+                child: SizedBox(
+                  width: 56,
+                  child: Column(
                     children: [
-                      Text('P$p',
-                          style: const TextStyle(
-                              fontWeight: FontWeight.w800, fontSize: 12.5)),
-                      Text(sampleSlot.startTime,
-                          style: const TextStyle(
-                              fontSize: 10.5, color: AcadColors.inkMuted)),
+                      SizedBox(
+                        height: headerHeight,
+                        child: const ColoredBox(
+                          color: AcadColors.obsidian,
+                          child: Center(
+                            child: Text('Day', style: _headingStyle),
+                          ),
+                        ),
+                      ),
+                      for (final day in days)
+                        SizedBox(
+                          height: day.height,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              border: Border(
+                                right: BorderSide(
+                                  color: AcadColors.border(context),
+                                ),
+                                bottom: BorderSide(
+                                  color: AcadColors.border(context),
+                                ),
+                              ),
+                            ),
+                            child: Center(
+                              child: Text(
+                                const [
+                                  'Mon',
+                                  'Tue',
+                                  'Wed',
+                                  'Thu',
+                                  'Fri',
+                                  'Sat',
+                                ][day.number - 1],
+                                style: TextStyle(
+                                  color: AcadColors.textPrimary(context),
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ),
-                for (final d in [1, 2, 3, 4, 5, 6])
-                  DataCell(_buildGridCell(p, d)),
-              ],
-            );
-          }).toList(),
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: SizedBox(
+                    width: width,
+                    child: Column(
+                      children: [
+                        SizedBox(
+                          height: headerHeight,
+                          child: Row(
+                            children: [
+                              for (var i = 1; i < boundaries.length; i++)
+                                _column(
+                                  context,
+                                  boundaries[i - 1],
+                                  boundaries[i],
+                                  offsets,
+                                  header: true,
+                                ),
+                            ],
+                          ),
+                        ),
+                        for (final day in days)
+                          SizedBox(
+                            height: day.height,
+                            child: Stack(
+                              children: [
+                                Positioned.fill(
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      for (
+                                        var i = 1;
+                                        i < boundaries.length;
+                                        i++
+                                      )
+                                        _column(
+                                          context,
+                                          boundaries[i - 1],
+                                          boundaries[i],
+                                          offsets,
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                                for (final block in day.blocks)
+                                  Positioned(
+                                    left: offsets[block.start]!,
+                                    width:
+                                        offsets[block.end]! -
+                                        offsets[block.start]!,
+                                    top: day.laneHeights
+                                        .take(block.lane)
+                                        .fold<double>(0.0, (sum, h) => sum + h),
+                                    height: day.laneHeights[block.lane],
+                                    child: LayoutBuilder(
+                                      builder: (context, constraints) =>
+                                          Padding(
+                                            padding: EdgeInsets.symmetric(
+                                              horizontal:
+                                                  (constraints.maxWidth / 8)
+                                                      .clamp(0.0, 7.0),
+                                              vertical: _tileGap,
+                                            ),
+                                            child: Column(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.stretch,
+                                              children: [
+                                                for (final (index, slot)
+                                                    in block
+                                                        .sessions
+                                                        .indexed) ...[
+                                                  if (index != 0)
+                                                    const SizedBox(
+                                                      height: _tileGap,
+                                                    ),
+                                                  SizedBox(
+                                                    height: tileHeight,
+                                                    child: _tile(
+                                                      context,
+                                                      slot,
+                                                      block.sessions,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ],
+                                            ),
+                                          ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _column(
+    BuildContext context,
+    int start,
+    int end,
+    Map<int, double> offsets, {
+    bool header = false,
+  }) {
+    final isBreak =
+        (start >= 660 && end <= 675) || (start >= 795 && end <= 840);
+    final width = offsets[end]! - offsets[start]!;
+    final clock = '${_clock(start)}–${_clock(end)}';
+    return Container(
+      width: width,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: header
+            ? AcadColors.obsidian
+            : isBreak
+            ? AcadColors.cardMuted(context)
+            : null,
+        border: Border(
+          right: BorderSide(
+            color: header ? AcadColors.darkBorder : AcadColors.border(context),
+          ),
+          bottom: BorderSide(
+            color: header ? AcadColors.darkBorder : AcadColors.border(context),
+          ),
+        ),
+      ),
+      child: header && width >= 24
+          ? Tooltip(
+              message: isBreak ? 'Break · $clock' : clock,
+              child: isBreak && width < 60
+                  ? const Icon(
+                      Icons.coffee_outlined,
+                      size: 14,
+                      color: AcadColors.lime,
+                    )
+                  : Text(
+                      isBreak ? 'Lunch' : '${_clock(start)}\n${_clock(end)}',
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: _headingStyle,
+                    ),
+            )
+          : null,
+    );
+  }
+
+  Widget _tile(
+    BuildContext context,
+    TimetableSlot slot,
+    List<TimetableSlot> sessions,
+  ) {
+    final isLab = slot.subjectType == 'lab';
+    final dark = AcadColors.isDark(context);
+    final fill = dark
+        ? (isLab ? const Color(0xFF23364A) : const Color(0xFF313D1D))
+        : (isLab ? const Color(0xFFEAF2FF) : AcadColors.limeSoft);
+    final shape = BorderRadius.circular(12);
+    return Material(
+      color: fill,
+      borderRadius: shape,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _showDetails(context, sessions),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                slot.subjectCode,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  height: 1.4,
+                  fontWeight: FontWeight.w800,
+                  color: dark
+                      ? AcadColors.darkTextPrimary
+                      : AcadColors.obsidian,
+                ),
+              ),
+              Text(
+                '${slot.room}${slot.labGroupName == null ? '' : ' • Group ${slot.labGroupName}'}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 10,
+                  height: 1.4,
+                  fontWeight: FontWeight.w600,
+                  color: dark
+                      ? (isLab
+                            ? const Color(0xFFBCCFE5)
+                            : const Color(0xFFCFDAB1))
+                      : AcadColors.inkMuted,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildGridCell(int period, int day) {
-    final matches = widget.slots
-        .where((s) => s.periodNo == period && s.dayOfWeek == day)
-        .toList();
-    if (matches.isEmpty) {
-      return const Text('—', style: TextStyle(color: AcadColors.inkSubtle));
-    }
-    final first = matches.first;
-    final isLab = first.subjectType == 'lab';
-    return Container(
-      width: 96,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-      decoration: BoxDecoration(
-        color: isLab ? const Color(0xFFEAF2FF) : AcadColors.limeSoft,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            matches.length > 1
-                ? '${first.subjectCode} +${matches.length - 1}'
-                : first.subjectCode,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: 11.5,
-              color: AcadColors.obsidian,
+  void _showDetails(BuildContext context, List<TimetableSlot> sessions) {
+    final first = sessions.first;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: AcadColors.card(context),
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text(
+              '${first.dayName} · ${first.startTime}–${first.endTime}',
+              style: Theme.of(context).textTheme.titleLarge,
             ),
-          ),
-          Text(
-            '${first.room}${first.labGroupName != null ? ' • ${first.labGroupName}' : ''}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 10,
-              color: AcadColors.inkMuted,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
+            for (final slot in sessions)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text('${slot.subjectCode} · ${slot.subjectName}'),
+                subtitle: Text(
+                  [
+                    slot.facultyName,
+                    'Room ${slot.room}',
+                    'Section ${slot.sectionName}',
+                    if (slot.labGroupName != null)
+                      'Lab group ${slot.labGroupName}',
+                  ].join(' · '),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
+}
+
+class _GridDay {
+  const _GridDay(this.number, this.laneHeights, this.blocks);
+
+  final int number;
+  final List<double> laneHeights;
+  final List<_GridBlock> blocks;
+
+  double get height => laneHeights.fold(0.0, (sum, height) => sum + height);
+}
+
+class _GridBlock {
+  const _GridBlock(this.start, this.end, this.lane, this.sessions);
+
+  final int start;
+  final int end;
+  final int lane;
+  final List<TimetableSlot> sessions;
 }

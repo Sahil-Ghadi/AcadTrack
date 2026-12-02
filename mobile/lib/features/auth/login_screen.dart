@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../../core/services/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/reference_widgets.dart';
@@ -132,82 +133,123 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  Text(
-                    'AcadTrack',
-                    style: TextStyle(
-                      fontSize: 16.5,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.3,
-                      color: AcadColors.textPrimary(context),
+                  Expanded(
+                    child: Text(
+                      'AcadTrack',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 16.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.3,
+                        color: AcadColors.textPrimary(context),
+                      ),
                     ),
                   ),
-                  const Spacer(),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: AcadColors.card(context),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: AcadColors.border(context)),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 7,
-                          height: 7,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: _apiHealthy == null
-                                ? AcadColors.inkSubtle
-                                : (_apiHealthy!
-                                    ? AcadColors.dotTeal
-                                    : AcadColors.dotRed),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          _apiHealthy == true ? 'Online' : 'Server',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                            color: AcadColors.textMuted(context),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  const DarkModeToggleBtn(size: 48),
                   const SizedBox(width: 8),
-                  const DarkModeToggleBtn(size: 38),
-                  const SizedBox(width: 8),
-                  CircleIconBtn(
-                    icon: Icons.dns_outlined,
-                    size: 38,
-                    onTap: () async {
-                      await showServerConfigDialog(
-                        context,
-                        currentUrl: widget.api.baseUrl,
-                        onSave: (url) async {
-                          await widget.api.setBaseUrl(url);
-                          _checkHealth();
-                        },
-                      );
-                    },
+                  Tooltip(
+                    message: 'Server settings',
+                    child: CircleIconBtn(
+                      icon: Icons.dns_outlined,
+                      size: 48,
+                      onTap: () async {
+                        await showServerConfigDialog(
+                          context,
+                          currentUrl: widget.api.baseUrl,
+                          onSave: (url) async {
+                            await widget.api.setBaseUrl(url);
+                            _checkHealth();
+                          },
+                        );
+                      },
+                    ),
                   ),
                 ],
               ),
 
               Expanded(
-                child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 16),
                   child: SingleChildScrollView(
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
                     child: FadeSlideIn(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Sign in',
-                            style: AcadTheme.displayNum(context, size: 36)
-                                .copyWith(letterSpacing: -1.1),
+                          ExcludeSemantics(
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(20),
+                              child: Image.asset(
+                                'assets/campus-hero.jpg',
+                                height: 132,
+                                width: double.infinity,
+                                fit: BoxFit.cover,
+                                color: Colors.black.withValues(
+                                  alpha: isDark ? .25 : .06,
+                                ),
+                                colorBlendMode: BlendMode.darken,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Wrap(
+                            spacing: 12,
+                            runSpacing: 8,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                'Sign in',
+                                style: AcadTheme.displayNum(
+                                  context,
+                                  size: 36,
+                                ).copyWith(letterSpacing: -1.1),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AcadColors.card(context),
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(
+                                    color: AcadColors.border(context),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Container(
+                                      width: 7,
+                                      height: 7,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: _apiHealthy == null
+                                            ? AcadColors.inkSubtle
+                                            : (_apiHealthy!
+                                                  ? AcadColors.dotTeal
+                                                  : AcadColors.dotRed),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      switch (_apiHealthy) {
+                                        true => 'Online',
+                                        false => 'Offline',
+                                        null => 'Checking',
+                                      },
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: AcadColors.textMuted(context),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 6),
                           Text(
@@ -220,54 +262,10 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           const SizedBox(height: 26),
 
-                          // Compact single-row role selector pill
-                          Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: BoxDecoration(
-                              color: AcadColors.card(context),
-                              borderRadius: BorderRadius.circular(999),
-                              border:
-                                  Border.all(color: AcadColors.border(context)),
-                            ),
-                            child: Row(
-                              children: List.generate(_demos.length, (i) {
-                                final active = i == _selectedDemo;
-                                return Expanded(
-                                  child: GestureDetector(
-                                    onTap: () => _selectDemo(i),
-                                    child: AnimatedContainer(
-                                      duration:
-                                          const Duration(milliseconds: 200),
-                                      curve: Curves.easeOutCubic,
-                                      padding: const EdgeInsets.symmetric(
-                                          vertical: 9),
-                                      decoration: BoxDecoration(
-                                        color: active
-                                            ? (isDark
-                                                ? AcadColors.lime
-                                                : AcadColors.obsidian)
-                                            : Colors.transparent,
-                                        borderRadius:
-                                            BorderRadius.circular(999),
-                                      ),
-                                      alignment: Alignment.center,
-                                      child: Text(
-                                        _demos[i].label,
-                                        style: TextStyle(
-                                          fontSize: 12.5,
-                                          fontWeight: FontWeight.w700,
-                                          color: active
-                                              ? (isDark
-                                                  ? AcadColors.obsidian
-                                                  : AcadColors.lime)
-                                              : AcadColors.textMuted(context),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                );
-                              }),
-                            ),
+                          _LoginRolePicker(
+                            labels: [for (final demo in _demos) demo.label],
+                            selected: _selectedDemo,
+                            onSelected: _selectDemo,
                           ),
                           const SizedBox(height: 18),
 
@@ -276,22 +274,29 @@ class _LoginScreenState extends State<LoginScreen> {
                             keyboardType: TextInputType.emailAddress,
                             textInputAction: TextInputAction.next,
                             decoration: const InputDecoration(
-                              hintText: 'Email address',
-                              prefixIcon:
-                                  Icon(Icons.mail_outline_rounded, size: 19),
+                              labelText: 'Email address',
+                              prefixIcon: Icon(
+                                Icons.mail_outline_rounded,
+                                size: 19,
+                              ),
                             ),
                           ),
                           const SizedBox(height: 12),
                           TextField(
                             controller: _passCtrl,
                             obscureText: _obscure,
+                            textInputAction: TextInputAction.done,
                             onSubmitted: (_) => _submit(),
                             decoration: InputDecoration(
-                              hintText: 'Password',
+                              labelText: 'Password',
                               prefixIcon: const Icon(
-                                  Icons.lock_outline_rounded,
-                                  size: 19),
+                                Icons.lock_outline_rounded,
+                                size: 19,
+                              ),
                               suffixIcon: IconButton(
+                                tooltip: _obscure
+                                    ? 'Show password'
+                                    : 'Hide password',
                                 icon: Icon(
                                   _obscure
                                       ? Icons.visibility_off_outlined
@@ -326,53 +331,25 @@ class _LoginScreenState extends State<LoginScreen> {
 
                           const SizedBox(height: 22),
 
-                          GestureDetector(
-                            onTap: _loading ? null : _submit,
-                            child: Container(
-                              height: 54,
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 8),
-                              decoration: BoxDecoration(
-                                color: AcadColors.obsidian,
-                                borderRadius: BorderRadius.circular(999),
+                          SizedBox(
+                            width: double.infinity,
+                            child: FilledButton.icon(
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size(48, 48),
                               ),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 38,
-                                    height: 38,
-                                    decoration: const BoxDecoration(
-                                      color: AcadColors.lime,
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: _loading
-                                        ? const Padding(
-                                            padding: EdgeInsets.all(10),
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2.2,
-                                              color: AcadColors.obsidian,
-                                            ),
-                                          )
-                                        : const Icon(
-                                            Icons.arrow_forward_rounded,
-                                            size: 20,
-                                            color: AcadColors.obsidian,
-                                          ),
-                                  ),
-                                  const SizedBox(width: 14),
-                                  Expanded(
-                                    child: Text(
-                                      _loading
-                                          ? 'Signing in...'
-                                          : 'Sign In to AcadTrack',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 14.5,
-                                        fontWeight: FontWeight.w700,
+                              onPressed: _loading ? null : _submit,
+                              icon: _loading
+                                  ? const SizedBox.square(
+                                      dimension: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
                                       ),
-                                    ),
-                                  ),
-                                ],
+                                    )
+                                  : const Icon(Icons.arrow_forward_rounded),
+                              label: Text(
+                                _loading
+                                    ? 'Signing in…'
+                                    : 'Sign In to AcadTrack',
                               ),
                             ),
                           ),
@@ -384,6 +361,70 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LoginRolePicker extends StatelessWidget {
+  final List<String> labels;
+  final int selected;
+  final ValueChanged<int> onSelected;
+
+  const _LoginRolePicker({
+    required this.labels,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Material(
+      color: AcadColors.cardMuted(context),
+      borderRadius: BorderRadius.circular(14),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: Row(
+          children: [
+            for (final (index, label) in labels.indexed)
+              Expanded(
+                child: Semantics(
+                  selected: index == selected,
+                  button: true,
+                  child: InkWell(
+                    onTap: () => onSelected(index),
+                    borderRadius: BorderRadius.circular(10),
+                    child: Ink(
+                      decoration: BoxDecoration(
+                        color: index == selected ? colors.primary : null,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 8,
+                        ),
+                        child: Text(
+                          label,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.labelLarge
+                              ?.copyWith(
+                                color: index == selected
+                                    ? colors.onPrimary
+                                    : AcadColors.textMuted(context),
+                              ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );

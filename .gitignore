@@ -1,0 +1,15 @@
+
+# Local development credentials and configuration
+/demo_credentials.csv
+**/.env
+**/.env.*
+!**/.env.sample
+
+# Private reference data and database backups
+/acadtrack_role_import_suite/*.csv
+*.dump
+*.backup
+
+# Generated Android artifacts
+*.apk
+**/build/

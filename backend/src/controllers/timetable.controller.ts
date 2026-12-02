@@ -42,6 +42,7 @@ export async function listSlots(req: Request, res: Response) {
     departmentId: deptId,
     facultyId,
     userId,
+    studentUserId: req.user!.role === "student" ? req.user!.id : undefined,
     sectionId,
     dayOfWeek,
   });
@@ -66,6 +67,7 @@ export async function exportSlotsCsv(req: Request, res: Response) {
   const csv = await timetableService.exportSlotsCsv(collegeId(req), {
     departmentId: deptId,
     termId,
+    sectionId: req.query.section_id ? Number(req.query.section_id) : undefined,
   });
 
   res.setHeader("Content-Type", "text/csv; charset=utf-8");
@@ -138,7 +140,7 @@ export async function listLectureSessions(req: Request, res: Response) {
 export async function generateLectureSessions(req: Request, res: Response) {
   const parsed = generateSessionsSchema.safeParse(req.body);
   if (!parsed.success) throw parsed.error;
-  const rows = await timetableService.generateLectureSessions(collegeId(req), parsed.data);
+  const rows = await timetableService.generateLectureSessions(collegeId(req), parsed.data, scopedDeptId(req));
   res.status(201).json({
     message: `Generated ${rows.length} lecture session(s)`,
     count: rows.length,
