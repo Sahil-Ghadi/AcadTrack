@@ -1,9 +1,10 @@
 import pool from "../config/db";
+import { academicWrite, setAcademicActor } from "./academic-writes";
 import { calculateInternalMarks, internalScheme } from "../utils/internal-marks";
 
 // ======================== GET MARKS FOR AN ASSIGNMENT ========================
 
-export async function getAssignmentMarks(assignmentId: number, collegeId: number) {
+export async function getAssignmentMarks(assignmentId: number, collegeId: number, userId?: number) {
   // 1. Get assignment metadata
   const assignRes = await pool.query(
     `SELECT sa.id, sa.subject_id, sa.faculty_id, sa.section_id, sa.lab_group_id, sa.term_id,
@@ -20,8 +21,9 @@ export async function getAssignmentMarks(assignmentId: number, collegeId: number
        LEFT JOIN lab_group lg ON lg.id = sa.lab_group_id
        JOIN academic_term t   ON t.id = sa.term_id
        JOIN department d      ON d.id = su.department_id
-      WHERE sa.id = $1 AND d.college_id = $2`,
-    [assignmentId, collegeId],
+      WHERE sa.id = $1 AND d.college_id = $2
+        AND ($3::bigint IS NULL OR academic_write_allowed($3,d.college_id,d.id,f.user_id))`,
+    [assignmentId, collegeId, userId ?? null],
   );
 
   if (assignRes.rows.length === 0) return null;
@@ -68,66 +70,38 @@ export async function submitBulkMarks(
   assignmentId: number,
   collegeId: number,
   userId: number,
-  userRole: string,
+  _userRole: string,
   marks: Array<{
     student_id: number;
     component: "IT1" | "IT2" | "IT3" | "ASSIGNMENT";
     marks_obtained: number;
   }>,
 ) {
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-
-    // 1. Verify assignment exists & check faculty permission
-    const assignRes = await client.query(
-      `SELECT sa.id, sa.faculty_id, f.user_id AS faculty_user_id
-         FROM subject_assignment sa
-         JOIN subject su   ON su.id = sa.subject_id
-         JOIN faculty f    ON f.id = sa.faculty_id
-         JOIN department d ON d.id = su.department_id
-        WHERE sa.id = $1 AND d.college_id = $2`,
-      [assignmentId, collegeId],
+  return academicWrite(async (client) => {
+    const { rows: [assignment] } = await client.query(
+      `SELECT sa.faculty_id, academic_write_allowed($3,d.college_id,d.id,f.user_id) AS authorized
+       FROM subject_assignment sa JOIN subject su ON su.id=sa.subject_id
+       JOIN faculty f ON f.id=sa.faculty_id JOIN department d ON d.id=su.department_id
+       WHERE sa.id=$1 AND d.college_id=$2 FOR SHARE OF sa`,
+      [assignmentId, collegeId, userId],
     );
+    if (!assignment) throw Object.assign(new Error("Subject assignment not found"), { status: 404 });
+    if (!assignment.authorized) throw Object.assign(new Error("Assignment outside your scope"), { status: 403 });
+    await setAcademicActor(client, userId);
+    await client.query("SELECT pg_advisory_xact_lock_shared(771325, 1)");
 
-    if (assignRes.rows.length === 0) {
-      throw Object.assign(new Error("Subject assignment not found"), { status: 404 });
-    }
-
-    const assignment = assignRes.rows[0];
-
-    // Faculty can only enter marks for their own subject assignments
-    if (userRole === "faculty" && assignment.faculty_user_id !== userId) {
-      throw Object.assign(
-        new Error("Forbidden: You can only enter marks for your own assigned subjects"),
-        { status: 403 },
-      );
-    }
-
-    // 2. Bulk upsert marks in a single transaction
-    // Trigger trg_marks_guard will raise exception if marks_obtained > max mark
     for (const item of marks) {
       await client.query(
-        `INSERT INTO marks (student_id, subject_assignment_id, component, marks_obtained, entered_by, updated_at)
-         VALUES ($1, $2, $3, $4, $5, now())
+        `INSERT INTO marks (student_id, subject_assignment_id, component, marks_obtained, entered_by)
+         VALUES ($1, $2, $3, $4, $5)
          ON CONFLICT (student_id, subject_assignment_id, component)
-         DO UPDATE SET marks_obtained = EXCLUDED.marks_obtained,
-                       entered_by     = EXCLUDED.entered_by,
-                       updated_at     = now()`,
+         DO UPDATE SET marks_obtained=EXCLUDED.marks_obtained, entered_by=EXCLUDED.entered_by`,
         [item.student_id, assignmentId, item.component, item.marks_obtained, assignment.faculty_id],
       );
     }
-
-    await client.query("COMMIT");
-
     return {
       message: `Successfully saved marks for ${marks.length} record(s)`,
       savedCount: marks.length,
     };
-  } catch (err) {
-    await client.query("ROLLBACK");
-    throw err;
-  } finally {
-    client.release();
-  }
+  });
 }

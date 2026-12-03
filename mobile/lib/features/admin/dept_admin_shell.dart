@@ -1014,6 +1014,7 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
 
   Widget _buildInsightsTab() {
     final dept = _analytics.isNotEmpty ? _analytics.first : null;
+    final pendingAttendance = dept?.attendancePending ?? true;
     final total = (dept?.eligibleCount ?? 0) + (dept?.belowThresholdCount ?? 0);
     final eligiblePct =
         total == 0 ? 0.0 : ((dept?.eligibleCount ?? 0) * 100.0 / total);
@@ -1072,7 +1073,7 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
             ),
             const SizedBox(height: 8),
             Text(
-              '${(dept?.avgAttendancePct ?? 0).toStringAsFixed(1)}%',
+              pendingAttendance ? '—' : '${(dept?.avgAttendancePct ?? 0).toStringAsFixed(1)}%',
               style: AcadTheme.displayNum(context, size: 46),
             ),
             const SizedBox(height: 16),
@@ -1084,7 +1085,7 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
                   label: 'Avg%',
                   value: dept?.avgAttendancePct ?? 0,
                   tooltipText:
-                      '${(dept?.avgAttendancePct ?? 0).toStringAsFixed(0)}%',
+                      pendingAttendance ? 'Pending' : '${(dept?.avgAttendancePct ?? 0).toStringAsFixed(0)}%',
                 ),
                 BarChartDatum(
                   label: 'Elig%',
@@ -1110,7 +1111,7 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
                   child: CircularRingGauge(
                     percent: dept?.avgAttendancePct ?? 0,
                     centerText:
-                        '${(dept?.avgAttendancePct ?? 0).toStringAsFixed(0)}%',
+                        pendingAttendance ? 'Pending' : '${(dept?.avgAttendancePct ?? 0).toStringAsFixed(0)}%',
                     label: 'Attendance',
                     color: AcadColors.lime,
                   ),
@@ -1119,7 +1120,7 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
                 Expanded(
                   child: CircularRingGauge(
                     percent: eligiblePct,
-                    centerText: '${eligiblePct.toStringAsFixed(0)}%',
+                    centerText: total == 0 ? '—' : '${eligiblePct.toStringAsFixed(0)}%',
                     label: 'Eligible',
                     color: AcadColors.dotTeal,
                   ),

@@ -314,14 +314,15 @@ class _FacultyInsightsScreenState extends State<FacultyInsightsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    '${s.averageAttendancePct.toStringAsFixed(1)}%',
+                    s.pendingCount == s.totalStudents ? '—' : '${s.averageAttendancePct.toStringAsFixed(1)}%',
                     style: AcadTheme.displayNum(context, size: 46),
                   ),
                   const SizedBox(width: 8),
                   Padding(
                     padding: const EdgeInsets.only(bottom: 7),
                     child: Text(
-                      '${s.eligibleCount}/${s.totalStudents} eligible',
+                      '${s.eligibleCount}/${s.totalStudents} eligible'
+                      '${s.pendingCount > 0 ? ' · ${s.pendingCount} pending' : ''}',
                       style: TextStyle(
                         fontSize: 14,
                         color: AcadColors.textMuted(context),

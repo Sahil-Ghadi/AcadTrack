@@ -183,6 +183,8 @@ class StudentSubjectReport {
   final String facultyName;
   final int totalLectures;
   final int presentCount;
+  final int missingCount;
+  final bool attendancePending;
   final double attendancePct;
   final double attendanceThreshold;
   final bool isEligible;
@@ -208,6 +210,8 @@ class StudentSubjectReport {
     required this.facultyName,
     required this.totalLectures,
     required this.presentCount,
+    this.missingCount = 0,
+    this.attendancePending = false,
     required this.attendancePct,
     required this.attendanceThreshold,
     required this.isEligible,
@@ -223,9 +227,9 @@ class StudentSubjectReport {
     final total = parseInt(json['total_lectures']);
     final present = parseInt(json['present_count']);
     final threshold = parseDouble(json['attendance_threshold'], 75.0);
-    final pct = json['attendance_pct'] != null
-        ? parseDouble(json['attendance_pct'])
-        : (total > 0 ? (present * 100.0 / total) : 100.0);
+    final pct = parseNullableDouble(json['attendance_pct']);
+    final missing = parseInt(json['missing_count']);
+    final pending = pct == null || total == 0 || missing > 0;
 
     return StudentSubjectReport(
       subjectAssignmentId: parseInt(json['subject_assignment_id']),
@@ -242,11 +246,12 @@ class StudentSubjectReport {
       facultyName: (json['faculty_name'] ?? '').toString(),
       totalLectures: total,
       presentCount: present,
-      attendancePct: pct,
+      attendancePct: pct ?? 0,
+      attendancePending: pending,
+      missingCount: missing,
       attendanceThreshold: threshold,
-      isEligible: json['is_eligible'] != null
-          ? parseBool(json['is_eligible'])
-          : pct >= threshold,
+      isEligible: !pending && (json['is_eligible'] != null
+          ? parseBool(json['is_eligible']) : pct >= threshold),
       it1: parseNullableDouble(json['it1']),
       it2: parseNullableDouble(json['it2']),
       it3: parseNullableDouble(json['it3']),
@@ -256,7 +261,7 @@ class StudentSubjectReport {
     );
   }
 
-  int get missedLectures => (totalLectures - presentCount).clamp(0, 9999);
+  int get missedLectures => (totalLectures - presentCount - missingCount).clamp(0, 9999);
 }
 
 class StudentReport {
@@ -280,16 +285,16 @@ class StudentReport {
       subjects.fold(0, (sum, s) => sum + s.totalLectures);
   int get totalPresent =>
       subjects.fold(0, (sum, s) => sum + s.presentCount);
-  int get totalMissed => (totalLectures - totalPresent).clamp(0, 99999);
+  int get totalMissed => subjects.fold(0, (sum, s) => sum + s.missedLectures);
+
+  bool get attendancePending => !subjects.any((s) => !s.attendancePending);
+  int get pendingSubjectsCount => subjects.where((s) => s.attendancePending).length;
 
   double get overallAttendancePct {
-    if (totalLectures == 0) {
-      if (subjects.isEmpty) return 0;
-      final avg = subjects.map((s) => s.attendancePct).reduce((a, b) => a + b) /
-          subjects.length;
-      return avg;
-    }
-    return (totalPresent * 100.0) / totalLectures;
+    final assessed = subjects.where((s) => !s.attendancePending);
+    final held = assessed.fold(0, (sum, s) => sum + s.totalLectures);
+    final present = assessed.fold(0, (sum, s) => sum + s.presentCount);
+    return held == 0 ? 0 : present * 100.0 / held;
   }
 
   double? get internalMarksPct {
@@ -311,7 +316,7 @@ class StudentReport {
       subjects.where((s) => s.isEligible).length;
 
   int get shortageSubjectsCount =>
-      subjects.where((s) => !s.isEligible).length;
+      subjects.where((s) => !s.attendancePending && !s.isEligible).length;
 }
 
 class TimetableSlot {
@@ -629,6 +634,7 @@ class ClassStats {
   final int totalStudents;
   final int eligibleCount;
   final int belowThresholdCount;
+  final int pendingCount;
   final double averageAttendancePct;
   final int under50;
   final int fiftyTo75;
@@ -650,6 +656,7 @@ class ClassStats {
     required this.totalStudents,
     required this.eligibleCount,
     required this.belowThresholdCount,
+    this.pendingCount = 0,
     required this.averageAttendancePct,
     required this.under50,
     required this.fiftyTo75,
@@ -675,6 +682,7 @@ class ClassStats {
       totalStudents: parseInt(json['totalStudents']),
       eligibleCount: parseInt(json['eligibleCount']),
       belowThresholdCount: parseInt(json['belowThresholdCount']),
+      pendingCount: parseInt(json['pendingCount']),
       averageAttendancePct: parseDouble(json['averageAttendancePct']),
       under50: parseInt(dist['under50']),
       fiftyTo75: parseInt(dist['fiftyTo75']),
@@ -702,6 +710,8 @@ class DepartmentAnalytics {
   final int totalFaculty;
   final int totalSubjectAssignments;
   final double avgAttendancePct;
+  final bool attendancePending;
+  final int pendingStudents;
   final int belowThresholdCount;
   final int eligibleCount;
   final int assessedStudents;
@@ -715,6 +725,8 @@ class DepartmentAnalytics {
     required this.totalFaculty,
     required this.totalSubjectAssignments,
     required this.avgAttendancePct,
+    this.attendancePending = false,
+    this.pendingStudents = 0,
     required this.belowThresholdCount,
     required this.eligibleCount,
     required this.assessedStudents,
@@ -729,6 +741,8 @@ class DepartmentAnalytics {
       totalStudents: parseInt(json['total_students']),
       totalFaculty: parseInt(json['total_faculty']),
       totalSubjectAssignments: parseInt(json['total_subject_assignments']),
+      attendancePending: (json['avg_attendance_pct'] ?? json['average_attendance_pct']) == null,
+      pendingStudents: parseInt(json['pending_students']),
       avgAttendancePct: parseDouble(
           json['avg_attendance_pct'] ?? json['average_attendance_pct']),
       belowThresholdCount: parseInt(

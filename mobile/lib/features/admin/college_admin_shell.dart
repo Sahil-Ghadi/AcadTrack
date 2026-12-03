@@ -268,10 +268,10 @@ class _CollegeAdminShellState extends State<CollegeAdminShell> {
     final totalEligible = _analytics.fold(0, (sum, d) => sum + d.eligibleCount);
     final totalShortage =
         _analytics.fold(0, (sum, d) => sum + d.belowThresholdCount);
-    final avgAtt = _analytics.isEmpty
+    final assessed = _analytics.where((d) => !d.attendancePending).toList();
+    final avgAtt = assessed.isEmpty
         ? 0.0
-        : _analytics.map((d) => d.avgAttendancePct).reduce((a, b) => a + b) /
-            _analytics.length;
+        : assessed.fold<double>(0, (sum,d) => sum + d.avgAttendancePct) / assessed.length;
     final currentTerms = _terms.where((t) => t.isCurrent).toList();
     final activeTerm = currentTerms.isNotEmpty ? currentTerms.first : null;
 
@@ -301,7 +301,7 @@ class _CollegeAdminShellState extends State<CollegeAdminShell> {
               overline: 'Institution Attendance',
               badgeText: '${_threshold.toInt()}% Policy',
               badgeIcon: Icons.verified_user_rounded,
-              primaryValue: '${avgAtt.toStringAsFixed(1)}%',
+              primaryValue: assessed.isEmpty ? '—' : '${avgAtt.toStringAsFixed(1)}%',
               primaryUnit: 'campus avg',
               secondaryCaption: activeTerm?.label ?? 'Active Term',
               progress: avgAtt / 100.0,
@@ -379,7 +379,7 @@ class _CollegeAdminShellState extends State<CollegeAdminShell> {
                               bgColor: AcadColors.limeSoft),
                           const Spacer(),
                           PillBadge(
-                            text: '${d.avgAttendancePct.toStringAsFixed(1)}%',
+                            text: d.attendancePending ? 'Pending' : '${d.avgAttendancePct.toStringAsFixed(1)}%',
                             bgColor: AcadColors.lime,
                           ),
                         ],
@@ -571,10 +571,10 @@ class _CollegeAdminShellState extends State<CollegeAdminShell> {
   }
 
   Widget _buildInsightsTab() {
-    final avgAtt = _analytics.isEmpty
+    final assessed = _analytics.where((d) => !d.attendancePending).toList();
+    final avgAtt = assessed.isEmpty
         ? 0.0
-        : _analytics.map((d) => d.avgAttendancePct).reduce((a, b) => a + b) /
-            _analytics.length;
+        : assessed.fold<double>(0, (sum,d) => sum + d.avgAttendancePct) / assessed.length;
     final totalElig = _analytics.fold(0, (s, d) => s + d.eligibleCount);
     final totalShort = _analytics.fold(0, (s, d) => s + d.belowThresholdCount);
     final denom = totalElig + totalShort;
@@ -634,7 +634,7 @@ class _CollegeAdminShellState extends State<CollegeAdminShell> {
             ),
             const SizedBox(height: 8),
             Text(
-              '${avgAtt.toStringAsFixed(1)}%',
+              assessed.isEmpty ? '—' : '${avgAtt.toStringAsFixed(1)}%',
               style: AcadTheme.displayNum(context, size: 46),
             ),
             const SizedBox(height: 16),
@@ -646,7 +646,7 @@ class _CollegeAdminShellState extends State<CollegeAdminShell> {
                         label: d.departmentCode,
                         value: d.avgAttendancePct,
                         tooltipText:
-                            '${d.avgAttendancePct.toStringAsFixed(0)}%',
+                            d.attendancePending ? 'Pending' : '${d.avgAttendancePct.toStringAsFixed(0)}%',
                       ))
                   .toList(),
             ),
@@ -656,7 +656,7 @@ class _CollegeAdminShellState extends State<CollegeAdminShell> {
                 Expanded(
                   child: CircularRingGauge(
                     percent: avgAtt,
-                    centerText: '${avgAtt.toStringAsFixed(0)}%',
+                    centerText: assessed.isEmpty ? '—' : '${avgAtt.toStringAsFixed(0)}%',
                     label: 'Campus Avg',
                     color: AcadColors.lime,
                   ),

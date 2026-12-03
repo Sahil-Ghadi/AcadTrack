@@ -107,6 +107,10 @@ INSERT INTO elective_enrollment (student_id, subject_id, term_id)
 SELECT s.id, (SELECT id FROM subject WHERE code = 'CO5E1'), (SELECT id FROM academic_term WHERE is_current)
 FROM student s WHERE s.roll_no IN ('24B-CO-049', '24B-CO-045');
 
+-- These fixture rosters are explicitly known from the start of the demo term.
+UPDATE student_roster_history SET valid_from = (SELECT start_date FROM academic_term WHERE is_current);
+UPDATE elective_roster_history h SET valid_from = (SELECT start_date FROM academic_term t WHERE t.id = h.term_id);
+
 -- Weekly timetable (1 = Monday) ----------------------------------------
 INSERT INTO timetable_slot (subject_assignment_id, day_of_week, period_no, start_time, end_time, room)
 SELECT sa.id, v.dow, v.per, v.st::time, v.en::time, v.room

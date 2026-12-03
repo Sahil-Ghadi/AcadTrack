@@ -4,15 +4,17 @@
 -- Safe to re-run: it drops and recreates everything (development only!)
 -- =====================================================================
 
+\set ON_ERROR_STOP on
 BEGIN;
 
 DROP VIEW  IF EXISTS v_marks_summary, v_attendance_summary CASCADE;
-DROP TABLE IF EXISTS marks, attendance, lecture_session, timetable_slot,
+DROP TABLE IF EXISTS historical_session_roster, student_roster_history, elective_roster_history, marks, attendance, lecture_session, timetable_slot,
                      elective_enrollment, subject_assignment, subject,
                      faculty, student, app_user, settings, academic_term,
                      lab_group, section, batch, program, department, college CASCADE;
 DROP FUNCTION IF EXISTS trg_attendance_guard(), trg_lecture_session_guard(),
-                        trg_marks_guard(), trg_slot_fill(), trg_elective_guard() CASCADE;
+                        trg_marks_guard(), trg_slot_fill(), trg_elective_guard(),
+                        trg_timetable_slot_clash_guard() CASCADE;
 
 -- ---------------------------------------------------------------------
 -- 1. Institution hierarchy
@@ -437,3 +439,5 @@ FROM marks m
 GROUP BY m.student_id, m.subject_assignment_id;
 
 COMMIT;
+
+\ir migrations/003_academic_integrity.sql

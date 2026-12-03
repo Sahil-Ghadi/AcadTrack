@@ -1,5 +1,7 @@
 import bcrypt from "bcrypt";
 import pool from "../config/db";
+import type { Pool, PoolClient } from "pg";
+import { academicWrite, finalizeAttendance, lockAttendanceTarget, requireOpenAttendance, setAcademicActor } from "./academic-writes";
 import { parseCsv } from "../utils/csv/parser";
 import {
   type EntityType,
@@ -440,13 +442,14 @@ export async function loadMarksContext(
   collegeId: number,
   assignmentId: number,
   userId?: number,
-  userRole?: string,
+  _userRole?: string,
+  db: Pool | PoolClient = pool,
 ): Promise<MarksCache> {
-  const assignRes = await pool.query(
+  const assignRes = await db.query(
     `SELECT sa.id, sa.subject_id, sa.faculty_id, sa.section_id, sa.lab_group_id, sa.term_id,
             su.code AS subject_code, su.name AS subject_name, su.subject_type, su.is_elective,
             su.max_it_marks, su.max_assignment_marks,
-            f.user_id AS faculty_user_id, f.full_name AS faculty_name,
+            f.user_id AS faculty_user_id, academic_write_allowed($3,d.college_id,d.id,f.user_id) AS authorized, f.full_name AS faculty_name,
             sec.name AS section_name,
             lg.name AS lab_group_name
        FROM subject_assignment sa
@@ -456,7 +459,7 @@ export async function loadMarksContext(
        LEFT JOIN lab_group lg ON lg.id = sa.lab_group_id
        JOIN department d      ON d.id = su.department_id
       WHERE sa.id = $1 AND d.college_id = $2`,
-    [assignmentId, collegeId],
+    [assignmentId, collegeId, userId ?? null],
   );
 
   if (assignRes.rows.length === 0) {
@@ -465,38 +468,21 @@ export async function loadMarksContext(
 
   const assignment = assignRes.rows[0];
 
-  if (userRole === "faculty" && userId && assignment.faculty_user_id !== userId) {
+  if (userId && !assignment.authorized) {
     throw Object.assign(
       new Error("Forbidden: You can only import marks for your own assigned subjects"),
       { status: 403 },
     );
   }
 
-  const studentsRes = await pool.query(
+  const studentsRes = await db.query(
     `SELECT s.id AS student_id, LOWER(s.roll_no) AS roll_lower, s.roll_no AS raw_roll_no, s.full_name
-       FROM student s
-      WHERE s.section_id = $1
-        AND ($2::bigint IS NULL OR s.lab_group_id = $2)
-        AND (
-          $3::boolean = false
-          OR EXISTS (
-            SELECT 1 FROM elective_enrollment ee
-             WHERE ee.student_id = s.id
-               AND ee.subject_id = $4
-               AND ee.term_id = $5
-          )
-        )
+       FROM assignment_roster($1,CURRENT_DATE) r JOIN student s ON s.id=r.student_id
       ORDER BY s.roll_no ASC`,
-    [
-      assignment.section_id,
-      assignment.lab_group_id ?? null,
-      assignment.is_elective,
-      assignment.subject_id,
-      assignment.term_id,
-    ],
+    [assignment.id],
   );
 
-  const existingMarksRes = await pool.query(
+  const existingMarksRes = await db.query(
     `SELECT m.student_id, LOWER(s.roll_no) AS roll_lower, m.component, m.marks_obtained
        FROM marks m
        JOIN student s ON s.id = m.student_id
@@ -624,10 +610,11 @@ export async function loadAttendanceContext(
   collegeId: number,
   sessionId: number,
   userId?: number,
-  userRole?: string,
+  _userRole?: string,
   readOnly = false,
+  db: Pool | PoolClient = pool,
 ): Promise<AttendanceCache> {
-  const sessionRes = await pool.query(
+  const sessionRes = await db.query(
     `SELECT ls.id, ls.session_date, ls.status, ls.is_locked,
             ts.period_no, ts.start_time, ts.end_time,
             sa.id AS subject_assignment_id, sa.faculty_id, sa.term_id,
@@ -635,7 +622,7 @@ export async function loadAttendanceContext(
             sa.lab_group_id, lg.name AS lab_group_name,
             su.id AS subject_id, su.code AS subject_code, su.name AS subject_name,
             su.subject_type, su.is_elective,
-            f.user_id AS faculty_user_id, f.full_name AS faculty_name
+            f.user_id AS faculty_user_id, academic_write_allowed($3,d.college_id,d.id,f.user_id) AS authorized, f.full_name AS faculty_name
        FROM lecture_session ls
        JOIN timetable_slot ts     ON ts.id = ls.timetable_slot_id
        JOIN subject_assignment sa ON sa.id = ts.subject_assignment_id
@@ -645,7 +632,7 @@ export async function loadAttendanceContext(
        LEFT JOIN lab_group lg     ON lg.id = sa.lab_group_id
        JOIN department d          ON d.id = su.department_id
       WHERE ls.id = $1 AND d.college_id = $2`,
-    [sessionId, collegeId],
+    [sessionId, collegeId, userId ?? null],
   );
 
   if (sessionRes.rows.length === 0) {
@@ -654,7 +641,7 @@ export async function loadAttendanceContext(
 
   const session = sessionRes.rows[0];
 
-  if (userRole === "faculty" && userId && session.faculty_user_id !== userId) {
+  if (userId && !session.authorized) {
     throw Object.assign(
       new Error("Forbidden: You can only import attendance for your own lecture sessions"),
       { status: 403 },
@@ -675,31 +662,23 @@ export async function loadAttendanceContext(
     );
   }
 
-  const studentsRes = await pool.query(
+  const studentsRes = await db.query(
     `SELECT s.id AS student_id, LOWER(s.roll_no) AS roll_lower, s.roll_no AS raw_roll_no, s.full_name
-       FROM student s
-      WHERE s.section_id = $1
-        AND ($2::bigint IS NULL OR s.lab_group_id = $2)
-        AND (
-          $3::boolean = false
-          OR EXISTS (
-            SELECT 1 FROM elective_enrollment ee
-             WHERE ee.student_id = s.id
-               AND ee.subject_id = $4
-               AND ee.term_id = $5
-          )
-        )
-      ORDER BY s.roll_no ASC`,
-    [
-      session.section_id,
-      session.lab_group_id ?? null,
-      session.is_elective,
-      session.subject_id,
-      session.term_id,
-    ],
+       FROM lecture_session ls
+       LEFT JOIN historical_session_roster hr ON hr.session_id=ls.id
+       JOIN LATERAL (
+         SELECT r.student_id FROM assignment_roster($2,ls.session_date) r WHERE NOT ls.is_locked
+         UNION ALL
+         SELECT unnest(COALESCE(ls.roster_student_ids,hr.student_ids)) WHERE ls.is_locked
+         UNION ALL
+         SELECT a.student_id FROM attendance a WHERE a.lecture_session_id=ls.id AND ls.is_locked AND ls.roster_student_ids IS NULL AND hr.session_id IS NULL
+       ) roster ON true
+       JOIN student s ON s.id=roster.student_id
+       WHERE ls.id=$1 ORDER BY s.roll_no ASC`,
+    [sessionId, session.subject_assignment_id],
   );
 
-  const existingAttRes = await pool.query(
+  const existingAttRes = await db.query(
     `SELECT a.student_id, LOWER(s.roll_no) AS roll_lower, a.status
        FROM attendance a
        JOIN student s ON s.id = a.student_id
@@ -731,6 +710,12 @@ export async function loadAttendanceContext(
 /**
  * Validate and map an attendance row against the attendance cache.
  */
+function hasCompleteAttendance(cache: AttendanceCache, newRows: number) {
+  const existing = [...cache.existingAttendance.keys()];
+  return existing.every((roll) => cache.eligibleStudents.has(roll))
+    && existing.length + newRows === cache.eligibleStudents.size;
+}
+
 export function validateAttendanceRow(
   rawRow: Record<string, string>,
   rowNumber: number,
@@ -1036,7 +1021,7 @@ export async function loadTimetableContext(
        JOIN faculty f             ON f.id = ts.faculty_id
        JOIN section sec           ON sec.id = sa.section_id
        LEFT JOIN lab_group lg     ON lg.id = sa.lab_group_id
-      WHERE ts.term_id = $1`,
+      WHERE ts.term_id = $1 AND ts.retired_on IS NULL`,
     [currentTerm.id],
   );
 
@@ -1541,7 +1526,7 @@ export async function previewCsv(
     }
   });
 
-  if (attendanceCache && validRowCount + attendanceCache.existingAttendance.size !== attendanceCache.eligibleStudents.size) {
+  if (attendanceCache && !hasCompleteAttendance(attendanceCache, validRowCount)) {
     allErrors.push({ rowNumber: 0, error: "Include all unrecorded students before locking attendance." });
   }
   return {
@@ -1575,105 +1560,99 @@ export async function executeImport(
 ): Promise<ExecuteResult> {
   const { headers, rows, totalRows } = parseCsv(fileBuffer);
 
-  let instCache: InstitutionalCache | null = null;
-  let marksCache: MarksCache | null = null;
-  let attendanceCache: AttendanceCache | null = null;
-  let timetableCache: TimetableCache | null = null;
+  return academicWrite(async (client) => {
+    let importedCount = 0;
+    let instCache: InstitutionalCache | null = null;
+    let marksCache: MarksCache | null = null;
+    let attendanceCache: AttendanceCache | null = null;
+    let timetableCache: TimetableCache | null = null;
 
-  if (entityType === "student" || entityType === "faculty") {
-    instCache = await loadInstitutionalCache(collegeId);
-    verifyContextBelongsToCollege(context, instCache);
-  } else if (entityType === "marks") {
-    if (!context.assignmentId) {
-      throw Object.assign(new Error("assignment_id is required for marks import"), { status: 400 });
-    }
-    marksCache = await loadMarksContext(collegeId, context.assignmentId, context.userId, context.userRole);
-  } else if (entityType === "attendance") {
-    if (!context.sessionId) {
-      throw Object.assign(new Error("session_id is required for attendance import"), { status: 400 });
-    }
-    attendanceCache = await loadAttendanceContext(collegeId, context.sessionId, context.userId, context.userRole);
-  } else if (entityType === "timetable") {
-    if (!context.departmentId) {
-      throw Object.assign(new Error("department_id is required for timetable import"), { status: 400 });
-    }
-    timetableCache = await loadTimetableContext(collegeId, context.departmentId, context.termId, context.sectionId);
-  }
-
-  const seenKeys = new Set<string>();
-  const seenEmails = new Set<string>();
-  const batchSlots: TimetableSlotItem[] = [];
-  const validRecords: Array<{ rowNumber: number; mapped: any; raw: Record<string, string> }> = [];
-  const errors: RowError[] = [];
-  const failedRawRows: Array<{ rowNumber: number; raw: Record<string, string>; error: string }> = [];
-
-  rows.forEach((rawRow: Record<string, string>, idx: number) => {
-    const rowNumber = idx + 2;
-    let validation: { isValid: boolean; mappedData: any; errors: string[] };
-
-    if (entityType === "student") {
-      validation = validateStudentRow(rawRow, rowNumber, mappings, instCache!, context, seenKeys, seenEmails);
-    } else if (entityType === "faculty") {
-      validation = validateFacultyRow(rawRow, rowNumber, mappings, instCache!, context, seenKeys, seenEmails);
+    if (entityType === "student" || entityType === "faculty") {
+      instCache = await loadInstitutionalCache(collegeId);
+      verifyContextBelongsToCollege(context, instCache);
     } else if (entityType === "marks") {
-      validation = validateMarksRow(rawRow, rowNumber, mappings, marksCache!, context.component, seenKeys);
-    } else if (entityType === "attendance") {
-      validation = validateAttendanceRow(rawRow, rowNumber, mappings, attendanceCache!, seenKeys);
-    } else {
-      validation = validateTimetableRow(rawRow, rowNumber, mappings, timetableCache!, batchSlots, seenKeys);
-    }
-
-    if (validation.isValid && entityType === "marks" && validation.mappedData.entries.length === 0) return;
-    if (validation.isValid) {
-      validRecords.push({ rowNumber, mapped: validation.mappedData, raw: rawRow });
-    } else {
-      const errorMsg = validation.errors.join("; ");
-      failedRawRows.push({ rowNumber, raw: rawRow, error: errorMsg });
-      validation.errors.forEach((err) => {
-        errors.push({
-          rowNumber,
-          identifier:
-            validation.mappedData.roll_no ||
-            validation.mappedData.employee_code ||
-            validation.mappedData.subject_code ||
-            undefined,
-          error: err,
-        });
-      });
-    }
-  });
-
-  if (attendanceCache && validRecords.length + attendanceCache.existingAttendance.size !== attendanceCache.eligibleStudents.size) {
-    throw Object.assign(new Error("Include all unrecorded students before locking attendance."), { status: 422 });
-  }
-  // If strict mode is enabled (skipErrors = false) and errors exist, reject entire batch
-  if (context.skipErrors === false && errors.length > 0) {
-    throw Object.assign(
-      new Error(`Import aborted: ${errors.length} validation errors found and skip_errors is disabled`),
-      { status: 422, details: errors },
-    );
-  }
-
-  if (validRecords.length === 0) {
-    throw Object.assign(
-      new Error("No valid records found to import. Please review CSV errors."),
-      { status: 400, details: errors },
-    );
-  }
-
-  // Transactional insertion
-  const client = await pool.connect();
-  let importedCount = 0;
-
-  try {
-    await client.query("BEGIN");
-
-    if (entityType === "attendance") {
-      const session = await client.query("SELECT is_locked, status FROM lecture_session WHERE id=$1 FOR UPDATE", [context.sessionId]);
-      if (session.rows[0]?.is_locked || session.rows[0]?.status === "cancelled") {
-        throw Object.assign(new Error("Session is locked or cancelled"), { status: 409 });
+      if (!context.assignmentId) {
+        throw Object.assign(new Error("assignment_id is required for marks import"), { status: 400 });
       }
+      if (!context.userId) throw Object.assign(new Error("Academic actor required"), { status: 403 });
+      await setAcademicActor(client, context.userId);
+      await client.query("SELECT pg_advisory_xact_lock_shared(771325, 1)");
+      marksCache = await loadMarksContext(collegeId, context.assignmentId, context.userId, context.userRole, client);
+    } else if (entityType === "attendance") {
+      if (!context.sessionId) {
+        throw Object.assign(new Error("session_id is required for attendance import"), { status: 400 });
+      }
+      if (!context.userId) throw Object.assign(new Error("Academic actor required"), { status: 403 });
+      requireOpenAttendance(await lockAttendanceTarget(client, context.sessionId, collegeId, context.userId));
+      attendanceCache = await loadAttendanceContext(collegeId, context.sessionId, context.userId, context.userRole, false, client);
+    } else if (entityType === "timetable") {
+      if (!context.departmentId) {
+        throw Object.assign(new Error("department_id is required for timetable import"), { status: 400 });
+      }
+      timetableCache = await loadTimetableContext(collegeId, context.departmentId, context.termId, context.sectionId);
     }
+
+    const seenKeys = new Set<string>();
+    const seenEmails = new Set<string>();
+    const batchSlots: TimetableSlotItem[] = [];
+    const validRecords: Array<{ rowNumber: number; mapped: any; raw: Record<string, string> }> = [];
+    const errors: RowError[] = [];
+    const failedRawRows: Array<{ rowNumber: number; raw: Record<string, string>; error: string }> = [];
+
+    rows.forEach((rawRow: Record<string, string>, idx: number) => {
+      const rowNumber = idx + 2;
+      let validation: { isValid: boolean; mappedData: any; errors: string[] };
+
+      if (entityType === "student") {
+        validation = validateStudentRow(rawRow, rowNumber, mappings, instCache!, context, seenKeys, seenEmails);
+      } else if (entityType === "faculty") {
+        validation = validateFacultyRow(rawRow, rowNumber, mappings, instCache!, context, seenKeys, seenEmails);
+      } else if (entityType === "marks") {
+        validation = validateMarksRow(rawRow, rowNumber, mappings, marksCache!, context.component, seenKeys);
+      } else if (entityType === "attendance") {
+        validation = validateAttendanceRow(rawRow, rowNumber, mappings, attendanceCache!, seenKeys);
+      } else {
+        validation = validateTimetableRow(rawRow, rowNumber, mappings, timetableCache!, batchSlots, seenKeys);
+      }
+
+      if (validation.isValid && entityType === "marks" && validation.mappedData.entries.length === 0) return;
+      if (validation.isValid) {
+        validRecords.push({ rowNumber, mapped: validation.mappedData, raw: rawRow });
+      } else {
+        const errorMsg = validation.errors.join("; ");
+        failedRawRows.push({ rowNumber, raw: rawRow, error: errorMsg });
+        validation.errors.forEach((err) => {
+          errors.push({
+            rowNumber,
+            identifier:
+              validation.mappedData.roll_no ||
+              validation.mappedData.employee_code ||
+              validation.mappedData.subject_code ||
+              undefined,
+            error: err,
+          });
+        });
+      }
+    });
+
+    if (attendanceCache && !hasCompleteAttendance(attendanceCache, validRecords.length)) {
+      throw Object.assign(new Error("Include all unrecorded students before locking attendance."), { status: 422 });
+    }
+    // If strict mode is enabled (skipErrors = false) and errors exist, reject entire batch
+    if (context.skipErrors === false && errors.length > 0) {
+      throw Object.assign(
+        new Error(`Import aborted: ${errors.length} validation errors found and skip_errors is disabled`),
+        { status: 422, details: errors },
+      );
+    }
+
+    if (validRecords.length === 0) {
+      throw Object.assign(
+        new Error("No valid records found to import. Please review CSV errors."),
+        { status: 400, details: errors },
+      );
+    }
+
     if (entityType === "timetable") {
       await client.query("SELECT pg_advisory_xact_lock(hashtext('timetable_import_' || $1))", [collegeId]);
     }
@@ -1791,8 +1770,8 @@ export async function executeImport(
 
         // 2. Insert timetable slot (Triggers trg_slot_fill and trg_timetable_slot_clash_guard will validate)
         await client.query(
-          `INSERT INTO timetable_slot (subject_assignment_id, faculty_id, term_id, day_of_week, period_no, start_time, end_time, room)
-           VALUES ($1, $2, $3, $4, $5, $6::time, $7::time, $8)`,
+          `INSERT INTO timetable_slot (subject_assignment_id, faculty_id, term_id, day_of_week, period_no, start_time, end_time, room, effective_from)
+           VALUES ($1, $2, $3, $4, $5, $6::time, $7::time, $8, CURRENT_DATE)`,
           [
             assignmentId,
             item.faculty_id,
@@ -1808,48 +1787,29 @@ export async function executeImport(
       }
     }
 
-    // If attendance was imported, lock the lecture session and mark as held
-    if (entityType === "attendance" && context.sessionId && importedCount > 0) {
-      await client.query(
-        `UPDATE lecture_session
-            SET is_locked = true,
-                status = 'held',
-                locked_at = now(),
-                locked_by = $2
-          WHERE id = $1`,
-        [context.sessionId, context.userId || null],
-      );
+    if (entityType === "attendance" && context.sessionId && context.userId) {
+      await finalizeAttendance(client, context.sessionId, context.userId);
     }
 
-    await client.query("COMMIT");
-  } catch (err: any) {
-    await client.query("ROLLBACK");
-    throw Object.assign(
-      new Error(`Database error during bulk import: ${err.message || "Transaction rolled back"}`),
-      { status: err.status ?? 500 },
-    );
-  } finally {
-    client.release();
-  }
+    // Generate downloadable error CSV if any rows failed
+    let errorCsv: string | undefined;
+    if (failedRawRows.length > 0) {
+      const errorCsvHeaders = ["Row Number", ...headers, "Import Error"];
+      const errorCsvRows = failedRawRows.map((f) => [
+        f.rowNumber,
+        ...headers.map((h: string) => f.raw[h] ?? ""),
+        f.error,
+      ]);
+      errorCsv = serializeToCsv(errorCsvHeaders, errorCsvRows);
+    }
 
-  // Generate downloadable error CSV if any rows failed
-  let errorCsv: string | undefined;
-  if (failedRawRows.length > 0) {
-    const errorCsvHeaders = ["Row Number", ...headers, "Import Error"];
-    const errorCsvRows = failedRawRows.map((f) => [
-      f.rowNumber,
-      ...headers.map((h: string) => f.raw[h] ?? ""),
-      f.error,
-    ]);
-    errorCsv = serializeToCsv(errorCsvHeaders, errorCsvRows);
-  }
-
-  return {
-    totalRows,
-    importedCount,
-    skippedCount: totalRows - importedCount,
-    failedCount: failedRawRows.length,
-    errors,
-    errorCsv,
-  };
+    return {
+      totalRows,
+      importedCount,
+      skippedCount: totalRows - importedCount,
+      failedCount: failedRawRows.length,
+      errors,
+      errorCsv,
+    };
+  });
 }

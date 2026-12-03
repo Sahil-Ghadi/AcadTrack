@@ -20,6 +20,7 @@ export async function getSessionStudents(req: Request, res: Response) {
   const data = await attendanceService.getSessionStudents(
     Number(req.params.sessionId),
     collegeId(req),
+    req.user!.id,
   );
   if (!data) {
     res.status(404).json({ message: "Lecture session not found" });
@@ -48,7 +49,6 @@ export async function lockSession(req: Request, res: Response) {
     Number(req.params.sessionId),
     collegeId(req),
     req.user!.id,
-    req.user!.role,
   );
   res.json({ message: "Lecture session locked successfully", session: row });
 }

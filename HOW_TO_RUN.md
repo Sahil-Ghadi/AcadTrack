@@ -59,6 +59,27 @@ If you prefer to run both servers inside VS Code using terminal tabs:
 
 ---
 
+## Use the hosted PostgreSQL database
+
+Get the AcadTrack application database credentials from the project maintainer through your team's secret manager. Set these values in your private `backend/.env` alongside the Express `JWT_SECRET` and `JWT_EXPIRES_IN` settings.
+
+```dotenv
+DB_HOST=<Session pooler host from Supabase Connect>
+DB_PORT=5432
+DB_USER=acadtrack_app.<Supabase project ref>
+DB_PASSWORD=<application database role password>
+DB_NAME=postgres
+DB_SSL_MODE=verify-full
+DB_SSL_CA_FILE=/absolute/path/to/prod-ca-2021.crt
+DB_POOL_MAX=3
+```
+
+From `backend`, run `npm ci` on first setup and `npm run dev` to start Express. Open `http://localhost:5000/health` to check the API, then sign in with a hosted AcadTrack account to verify database access. Ask the maintainer for hosted account credentials. Flutter continues to connect to Express on port 5000. Supabase project passwords and database role credentials belong on the server only.
+
+Use the Session pooler on port 5432 for IPv4. Download the CA certificate from the Supabase Database settings. In Supabase, keep database SSL enforcement on and the Data API off. See [Supabase connection settings](https://supabase.com/docs/guides/database/connecting-to-postgres) and [Data API settings](https://supabase.com/docs/guides/api/securing-your-api#disable-the-data-api).
+
+For local fallback, restore your local `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, and `DB_NAME` values, set `DB_SSL_MODE=disable`, and restart Express.
+
 ## 🌐 Opening the Application
 
 Open your browser and navigate to:  
@@ -70,7 +91,8 @@ Open your browser and navigate to:
 
 ## 👤 What to Do in the App (Test Each Role)
 
-All demo accounts share the password: **`Password@123`**  
+The following quick-fill instructions are for the original local demo accounts. These accounts share the password **`Password@123`**.
+
 On the login page, you can click the colored quick-fill buttons to autofill any role in 1 click!
 
 ### 1. Test as Student (Your Account: Sahil Ghadi)

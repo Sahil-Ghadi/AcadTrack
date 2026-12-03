@@ -369,7 +369,23 @@ To enable configurable final exam maxima on an existing database:
 ```bash
 psql -U postgres -d acadtrack -f db/migrations/002_subject_final_exam_maximum.sql
 ```
-Fresh installations using `db/schema.sql` include both changes.
+Fresh installations using `db/schema.sql` include these changes and migration
+`003_academic_integrity.sql`.
+
+For an existing database, apply migration 003 with the database owner during a
+coordinated backend rollout. Restore and verify an application-schema backup in
+an isolated database first. Pause academic writes, apply the migration with
+`psql -X -v ON_ERROR_STOP=1 -f db/migrations/003_academic_integrity.sql`, then
+start the matching Express build before reopening writes. Older Express builds
+lack the transaction actor required by the restricted Supabase database role.
+
+Migration 003 captures roster changes prospectively and freezes the verified
+roster on finalization. Older finalized sessions retain their recorded outcomes.
+Use documented attendance rosters to reconcile `historical_session_roster`
+under the database-owner account. Each entry requires an evidence reference and
+all recorded participants. Missing outcomes stay pending. Resolve out-of-term
+sessions and uncertain timetable attribution separately before the hosted
+rollout.
 
 ---
 

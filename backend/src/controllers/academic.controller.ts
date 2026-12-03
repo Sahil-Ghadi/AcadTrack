@@ -171,13 +171,13 @@ export async function listElectiveEnrollments(req: Request, res: Response) {
 export async function enrollElective(req: Request, res: Response) {
   const parsed = createElectiveEnrollmentSchema.safeParse(req.body);
   if (!parsed.success) throw parsed.error;
-  const row = await academicService.enrollElective(parsed.data);
+  const row = await academicService.enrollElective(collegeId(req), req.user!.id, parsed.data);
   res.status(201).json(row);
 }
 
 export async function bulkEnrollElective(req: Request, res: Response) {
   const parsed = bulkElectiveEnrollmentSchema.safeParse(req.body);
   if (!parsed.success) throw parsed.error;
-  const rows = await academicService.bulkEnrollElective(parsed.data);
+  const rows = await academicService.bulkEnrollElective(collegeId(req), req.user!.id, parsed.data);
   res.status(201).json(rows);
 }

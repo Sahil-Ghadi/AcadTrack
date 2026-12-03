@@ -37,6 +37,7 @@ export async function getStudentOwnReport(userId: number, collegeId: number) {
             vas.attendance_pct,
             vas.attendance_threshold,
             vas.is_eligible,
+            vas.missing_count, vas.legacy_recorded_count, vas.legacy_present_count,
             vms.it1,
             vms.it2,
             vms.it3,
@@ -52,7 +53,7 @@ export async function getStudentOwnReport(userId: number, collegeId: number) {
               ON vms.student_id = $1 AND vms.subject_assignment_id = sa.id
       WHERE d.college_id = $2
         AND (sa.section_id = $3)
-        AND ($4::bigint IS NULL OR sa.lab_group_id IS NULL OR sa.lab_group_id = $4)
+        AND (sa.lab_group_id IS NULL OR sa.lab_group_id = $4)
         AND (
           su.is_elective = false
           OR EXISTS (
@@ -103,8 +104,8 @@ export async function getAssignmentReport(
     `SELECT s.id AS student_id, s.roll_no, s.full_name,
             COALESCE(vas.total_lectures, 0) AS total_lectures,
             COALESCE(vas.present_count, 0)  AS present_count,
-            COALESCE(vas.attendance_pct, 0) AS attendance_pct,
-            COALESCE(vas.is_eligible, false) AS is_eligible,
+            vas.attendance_pct, vas.is_eligible,
+            vas.missing_count, vas.legacy_recorded_count, vas.legacy_present_count,
             vms.it1, vms.it2, vms.it3, vms.assignment
        FROM student s
        LEFT JOIN v_attendance_summary vas
@@ -122,7 +123,7 @@ export async function getAssignmentReport(
              WHERE ee.student_id = s.id AND ee.subject_id = su.id AND ee.term_id = sa.term_id
           )
         )
-        AND ($2::boolean IS NULL OR $2 = false OR COALESCE(vas.is_eligible, false) = false)
+        AND ($2::boolean IS NULL OR $2 = false OR vas.is_eligible = false)
       ORDER BY s.roll_no`,
     [assignmentId, options?.belowThresholdOnly ?? null],
   );
@@ -148,7 +149,8 @@ export async function getClassStatistics(assignmentId: number, collegeId: number
       totalStudents: 0,
       eligibleCount: 0,
       belowThresholdCount: 0,
-      averageAttendancePct: 0,
+      pendingCount: 0,
+      averageAttendancePct: null,
       distribution: { under50: 0, fiftyTo75: 0, seventyFiveTo85: 0, above85: 0 },
       marksAverages: { it1: null, it2: null, it3: null, assignment: null, best_of_two_it: null, total_internal_marks: null },
     };
@@ -156,6 +158,8 @@ export async function getClassStatistics(assignmentId: number, collegeId: number
 
   let totalPct = 0;
   let eligibleCount = 0;
+  let belowThresholdCount = 0;
+  let assessed = 0;
   let under50 = 0;
   let fiftyTo75 = 0;
   let seventyFiveTo85 = 0;
@@ -169,14 +173,17 @@ export async function getClassStatistics(assignmentId: number, collegeId: number
   const internalTotals: number[] = [];
 
   for (const s of students) {
-    const pct = Number(s.attendance_pct);
-    totalPct += pct;
-    if (s.is_eligible) eligibleCount++;
-
-    if (pct < 50) under50++;
-    else if (pct < 75) fiftyTo75++;
-    else if (pct < 85) seventyFiveTo85++;
-    else above85++;
+    if (s.attendance_pct != null) {
+      const pct = Number(s.attendance_pct);
+      totalPct += pct;
+      assessed++;
+      if (s.is_eligible === true) eligibleCount++;
+      if (s.is_eligible === false) belowThresholdCount++;
+      if (pct < 50) under50++;
+      else if (pct < 75) fiftyTo75++;
+      else if (pct < 85) seventyFiveTo85++;
+      else above85++;
+    }
 
     if (s.it1 !== null && s.it1 !== undefined) it1List.push(Number(s.it1));
     if (s.it2 !== null && s.it2 !== undefined) it2List.push(Number(s.it2));
@@ -193,8 +200,9 @@ export async function getClassStatistics(assignmentId: number, collegeId: number
     assignment: report.assignment,
     totalStudents,
     eligibleCount,
-    belowThresholdCount: totalStudents - eligibleCount,
-    averageAttendancePct: Number((totalPct / totalStudents).toFixed(2)),
+    belowThresholdCount,
+    pendingCount: totalStudents - assessed,
+    averageAttendancePct: assessed ? Number((totalPct / assessed).toFixed(2)) : null,
     distribution: {
       under50,
       fiftyTo75,
@@ -251,30 +259,26 @@ export async function getDepartmentAnalytics(collegeId: number, departmentId?: n
          GROUP BY su.department_id
     ),
     student_att AS (
-        SELECT su.department_id,
-               a.student_id,
-               sa.id AS subject_assignment_id,
-               COUNT(*) AS total_lectures,
-               COUNT(*) FILTER (WHERE a.status = 'present') AS present_count,
-               ROUND(100.0 * COUNT(*) FILTER (WHERE a.status = 'present') / COUNT(*), 2) AS attendance_pct,
-               st.attendance_threshold,
-               (100.0 * COUNT(*) FILTER (WHERE a.status = 'present') / COUNT(*)) >= st.attendance_threshold AS is_eligible
-          FROM attendance a
-          JOIN lecture_session ls ON ls.id = a.lecture_session_id AND (ls.status = 'held' OR ls.is_locked = true)
-          JOIN timetable_slot ts ON ts.id = ls.timetable_slot_id
-          JOIN subject_assignment sa ON sa.id = ts.subject_assignment_id
+        SELECT su.department_id, st.id AS student_id,
+               AVG(vas.attendance_pct) AS attendance_pct,
+               CASE WHEN bool_or(vas.is_eligible = false) THEN false
+                    WHEN bool_and(vas.is_eligible IS TRUE) THEN true END AS is_eligible
+          FROM subject_assignment sa
           JOIN subject su ON su.id = sa.subject_id
           JOIN department d ON d.id = su.department_id
-          JOIN settings st ON st.college_id = d.college_id
-         WHERE d.college_id = $1
-           AND (sa.term_id = (SELECT id FROM current_term) OR (SELECT id FROM current_term) IS NULL)
-         GROUP BY su.department_id, a.student_id, sa.id, st.attendance_threshold
+          JOIN student st ON st.section_id = sa.section_id AND (sa.lab_group_id IS NULL OR st.lab_group_id=sa.lab_group_id)
+          LEFT JOIN v_attendance_summary vas ON (vas.student_id,vas.subject_assignment_id)=(st.id,sa.id)
+         WHERE d.college_id = $1 AND sa.term_id = (SELECT id FROM current_term)
+           AND (NOT su.is_elective OR EXISTS (SELECT FROM elective_enrollment e
+                WHERE (e.student_id,e.subject_id,e.term_id)=(st.id,su.id,sa.term_id)))
+         GROUP BY su.department_id,st.id
     ),
     dept_att_agg AS (
         SELECT department_id,
                ROUND(AVG(attendance_pct), 2) AS avg_attendance_pct,
-               COUNT(DISTINCT student_id) FILTER (WHERE is_eligible = false) AS below_threshold_students,
-               COUNT(DISTINCT student_id) FILTER (WHERE is_eligible = true) AS eligible_students
+               COUNT(*) FILTER (WHERE is_eligible = false) AS below_threshold_students,
+               COUNT(*) FILTER (WHERE is_eligible = true) AS eligible_students,
+               COUNT(*) FILTER (WHERE is_eligible IS NULL) AS pending_students
           FROM student_att
          GROUP BY department_id
     ),
@@ -296,8 +300,9 @@ export async function getDepartmentAnalytics(collegeId: number, departmentId?: n
            COALESCE(ds.student_count, 0)::int AS total_students,
            COALESCE(df.faculty_count, 0)::int AS total_faculty,
            COALESCE(da.assignment_count, 0)::int AS total_subject_assignments,
-           COALESCE(daa.avg_attendance_pct, 0.0)::numeric(5,2) AS average_attendance_pct,
-           COALESCE(daa.avg_attendance_pct, 0.0)::numeric(5,2) AS avg_attendance_pct,
+           daa.avg_attendance_pct AS average_attendance_pct,
+           daa.avg_attendance_pct,
+           COALESCE(daa.pending_students, 0)::int AS pending_students,
            COALESCE(daa.below_threshold_students, 0)::int AS below_threshold_count,
            COALESCE(daa.below_threshold_students, 0)::int AS below_threshold_students,
            COALESCE(daa.eligible_students, 0)::int AS eligible_count,

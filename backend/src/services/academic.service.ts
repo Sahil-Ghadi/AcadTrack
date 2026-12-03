@@ -1,6 +1,7 @@
 import { internalScheme } from "../utils/internal-marks";
 import bcrypt from "bcrypt";
 import pool from "../config/db";
+import { academicWrite, setAcademicActor } from "./academic-writes";
 import { computeYearLabel } from "../utils/yearLabel";
 
 // ======================== STUDENTS ========================
@@ -485,41 +486,34 @@ export async function listElectiveEnrollments(
 }
 
 export async function enrollElective(
+  collegeId: number, userId: number,
   data: { student_id: number; subject_id: number; term_id: number },
 ) {
-  // DB trigger `elective_guard` checks if subject is_elective
-  const { rows } = await pool.query(
-    `INSERT INTO elective_enrollment (student_id, subject_id, term_id)
-     VALUES ($1, $2, $3)
-     RETURNING id, student_id, subject_id, term_id`,
-    [data.student_id, data.subject_id, data.term_id],
-  );
+  const rows = await bulkEnrollElective(collegeId, userId, { ...data, student_ids: [data.student_id] });
   return rows[0];
 }
 
 export async function bulkEnrollElective(
+  collegeId: number, userId: number,
   data: { student_ids: number[]; subject_id: number; term_id: number },
 ) {
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-    const results = [];
-    for (const studentId of data.student_ids) {
-      const { rows } = await client.query(
-        `INSERT INTO elective_enrollment (student_id, subject_id, term_id)
-         VALUES ($1, $2, $3)
-         ON CONFLICT (student_id, subject_id, term_id) DO NOTHING
-         RETURNING id, student_id, subject_id, term_id`,
-        [studentId, data.subject_id, data.term_id],
-      );
-      if (rows[0]) results.push(rows[0]);
-    }
-    await client.query("COMMIT");
-    return results;
-  } catch (err) {
-    await client.query("ROLLBACK");
-    throw err;
-  } finally {
-    client.release();
-  }
+  return academicWrite(async (client) => {
+    const { rowCount } = await client.query(
+      `SELECT FROM subject su JOIN department d ON d.id=su.department_id
+       JOIN academic_term t ON (t.id,t.college_id)=($2,d.college_id)
+       WHERE su.id=$1 AND su.is_elective AND d.college_id=$3
+         AND academic_write_allowed($4,d.college_id,d.id,NULL)`,
+      [data.subject_id, data.term_id, collegeId, userId],
+    );
+    if (!rowCount) throw Object.assign(new Error("Elective offering outside your scope"), { status: 403 });
+    await setAcademicActor(client, userId);
+    const { rows } = await client.query(
+      `INSERT INTO elective_enrollment (student_id, subject_id, term_id)
+       SELECT DISTINCT student_id,$2,$3 FROM unnest($1::bigint[]) AS roster(student_id)
+       ON CONFLICT (student_id, subject_id, term_id) DO NOTHING
+       RETURNING id, student_id, subject_id, term_id`,
+      [data.student_ids, data.subject_id, data.term_id],
+    );
+    return rows;
+  });
 }

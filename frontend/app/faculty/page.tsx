@@ -1095,7 +1095,7 @@ export default function FacultyDashboard() {
 
                   <div className="bg-white p-5 rounded-2xl border border-[#E7EAE0] shadow-xs acad-card-hover">
                     <p className="text-[11px] font-bold uppercase tracking-wider text-[#72796B]">Average Attendance</p>
-                    <p className="text-3xl font-extrabold text-[#111310] mt-2">{statsData.averageAttendancePct}%</p>
+                    <p className="text-3xl font-extrabold text-[#111310] mt-2">{statsData.averageAttendancePct == null ? "Pending" : `${statsData.averageAttendancePct}%`}</p>
                   </div>
 
                   <div className="bg-white p-5 rounded-2xl border border-[#E7EAE0] shadow-xs acad-card-hover">

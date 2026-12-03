@@ -1,4 +1,5 @@
 import pool from "../config/db";
+import { academicWrite, finalizeAttendance, lockAttendanceTarget, requireOpenAttendance } from "./academic-writes";
 
 // ======================== SESSION MATERIALIZATION ========================
 
@@ -29,7 +30,7 @@ export async function ensureLectureSessionsForDateRange(
       WHERE college_id = $1
         AND (
           (start_date <= $3::date AND end_date >= $2::date)
-          OR (is_current = true AND $2::date >= start_date - INTERVAL '7 days' AND $3::date <= end_date + INTERVAL '7 days')
+
         )
       ORDER BY
         CASE WHEN start_date <= $3::date AND end_date >= $2::date THEN 0 ELSE 1 END,
@@ -59,6 +60,8 @@ export async function ensureLectureSessionsForDateRange(
          ) AS dt
         WHERE dep.college_id = $1
           AND ts.term_id = $6
+          AND (ts.effective_from IS NULL OR dt::date >= ts.effective_from)
+          AND (ts.retired_on IS NULL OR dt::date < ts.retired_on)
           AND EXTRACT(ISODOW FROM dt::date) = ts.day_of_week
           AND EXTRACT(ISODOW FROM dt::date) BETWEEN 1 AND 6
        ON CONFLICT (timetable_slot_id, session_date) DO NOTHING
@@ -134,7 +137,7 @@ export async function getFacultyLectures(
 
 // ======================== SESSION DETAILS & ELIGIBLE STUDENTS ========================
 
-export async function getSessionStudents(sessionId: number, collegeId: number) {
+export async function getSessionStudents(sessionId: number, collegeId: number, userId?: number) {
   // 1. Get session info
   const sessionRes = await pool.query(
     `SELECT ls.id, ls.session_date, ls.status, ls.is_locked, ls.locked_at, ls.locked_by,
@@ -153,44 +156,30 @@ export async function getSessionStudents(sessionId: number, collegeId: number) {
        JOIN section sec           ON sec.id = sa.section_id
        LEFT JOIN lab_group lg     ON lg.id = sa.lab_group_id
        JOIN department d          ON d.id = su.department_id
-      WHERE ls.id = $1 AND d.college_id = $2`,
-    [sessionId, collegeId],
+      WHERE ls.id = $1 AND d.college_id = $2
+        AND ($3::bigint IS NULL OR academic_write_allowed($3,d.college_id,d.id,f.user_id))`,
+    [sessionId, collegeId, userId ?? null],
   );
 
   if (sessionRes.rows.length === 0) return null;
   const session = sessionRes.rows[0];
 
-  // 2. Fetch eligible students:
-  // - Must belong to the section
-  // - If assignment is for a lab group, student must belong to that lab group
-  // - If subject is an elective, student must be enrolled in elective_enrollment
   const studentsRes = await pool.query(
-    `SELECT s.id, s.roll_no, s.full_name, s.admission_year,
-            s.section_id, s.lab_group_id, slg.name AS lab_group_name,
-            a.id AS attendance_id, a.status AS attendance_status, a.marked_at
-       FROM student s
-       LEFT JOIN lab_group slg ON slg.id = s.lab_group_id
-       LEFT JOIN attendance a  ON a.lecture_session_id = $1 AND a.student_id = s.id
-      WHERE s.section_id = $2
-        AND ($3::bigint IS NULL OR s.lab_group_id = $3)
-        AND (
-          $4::boolean = false
-          OR EXISTS (
-            SELECT 1 FROM elective_enrollment ee
-             WHERE ee.student_id = s.id
-               AND ee.subject_id = $5
-               AND ee.term_id = $6
-          )
-        )
-      ORDER BY s.roll_no ASC`,
-    [
-      sessionId,
-      session.section_id,
-      session.lab_group_id ?? null,
-      session.is_elective,
-      session.subject_id,
-      session.term_id,
-    ],
+    `SELECT s.id, s.roll_no, s.full_name, s.admission_year, s.section_id, s.lab_group_id,
+            lg.name AS lab_group_name, a.id AS attendance_id, a.status AS attendance_status, a.marked_at
+     FROM lecture_session ls
+     LEFT JOIN historical_session_roster hr ON hr.session_id=ls.id
+     JOIN LATERAL (
+       SELECT r.student_id FROM assignment_roster($2,ls.session_date) r WHERE NOT ls.is_locked
+       UNION ALL
+       SELECT unnest(COALESCE(ls.roster_student_ids,hr.student_ids)) WHERE ls.is_locked
+       UNION ALL
+       SELECT a.student_id FROM attendance a WHERE a.lecture_session_id=ls.id AND ls.is_locked AND ls.roster_student_ids IS NULL AND hr.session_id IS NULL
+     ) roster ON true
+     JOIN student s ON s.id=roster.student_id LEFT JOIN lab_group lg ON lg.id=s.lab_group_id
+     LEFT JOIN attendance a ON (a.lecture_session_id,a.student_id)=(ls.id,s.id)
+     WHERE ls.id=$1 ORDER BY s.roll_no`,
+    [sessionId, session.subject_assignment_id],
   );
 
   return {
@@ -205,143 +194,38 @@ export async function submitAttendance(
   sessionId: number,
   collegeId: number,
   userId: number,
-  userRole: string,
+  _userRole: string,
   records: Array<{ student_id: number; status: "present" | "absent" }>,
   lockSession: boolean,
 ) {
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-
-    // 1. Verify session exists and check permission
-    const sessionRes = await client.query(
-      `SELECT ls.id, ls.status, ls.is_locked, f.user_id AS faculty_user_id
-         FROM lecture_session ls
-         JOIN timetable_slot ts     ON ts.id = ls.timetable_slot_id
-         JOIN subject_assignment sa ON sa.id = ts.subject_assignment_id
-         JOIN subject su            ON su.id = sa.subject_id
-         JOIN faculty f             ON f.id = ts.faculty_id
-         JOIN department d          ON d.id = su.department_id
-        WHERE ls.id = $1 AND d.college_id = $2`,
-      [sessionId, collegeId],
+  return academicWrite(async (client) => {
+    const session = await lockAttendanceTarget(client, sessionId, collegeId, userId);
+    requireOpenAttendance(session);
+    const studentIds = records.map((record) => record.student_id);
+    if (new Set(studentIds).size !== records.length) {
+      throw Object.assign(new Error("Duplicate students in attendance"), { status: 422 });
+    }
+    await client.query(
+      `INSERT INTO attendance (lecture_session_id, student_id, status, marked_at)
+       SELECT $1, student_id, status, clock_timestamp()
+       FROM unnest($2::bigint[], $3::varchar[]) AS records(student_id,status)
+       ON CONFLICT (lecture_session_id, student_id)
+       DO UPDATE SET status=EXCLUDED.status, marked_at=EXCLUDED.marked_at`,
+      [sessionId, studentIds, records.map((record) => record.status)],
     );
-
-    if (sessionRes.rows.length === 0) {
-      throw Object.assign(new Error("Lecture session not found"), { status: 404 });
-    }
-
-    const session = sessionRes.rows[0];
-
-    // Faculty can only submit attendance for their own sessions
-    if (userRole === "faculty" && session.faculty_user_id !== userId) {
-      throw Object.assign(
-        new Error("Forbidden: You can only take attendance for your own lecture sessions"),
-        { status: 403 },
-      );
-    }
-
-    if (session.is_locked) {
-      throw Object.assign(
-        new Error(`Attendance for lecture ${sessionId} is locked and cannot be changed`),
-        { status: 409 },
-      );
-    }
-
-    if (session.status === "cancelled") {
-      throw Object.assign(
-        new Error("Cannot mark attendance for a cancelled lecture"),
-        { status: 422 },
-      );
-    }
-
-    // 2. Upsert each attendance record
-    // The DB trigger trg_attendance_guard will verify session is not locked/cancelled
-    for (const record of records) {
-      await client.query(
-        `INSERT INTO attendance (lecture_session_id, student_id, status, marked_at)
-         VALUES ($1, $2, $3, now())
-         ON CONFLICT (lecture_session_id, student_id)
-         DO UPDATE SET status = EXCLUDED.status, marked_at = now()`,
-        [sessionId, record.student_id, record.status],
-      );
-    }
-
-    // 3. Lock session if requested
-    let lockedSession = null;
-    if (lockSession) {
-      // Trigger trg_lecture_session_guard will flip status to 'held' and set locked_at
-      const lockRes = await client.query(
-        `UPDATE lecture_session
-            SET is_locked = true,
-                locked_by = $2,
-                locked_at = now()
-          WHERE id = $1
-          RETURNING id, timetable_slot_id, session_date, status, is_locked, locked_at, locked_by`,
-        [sessionId, userId],
-      );
-      lockedSession = lockRes.rows[0];
-    }
-
-    await client.query("COMMIT");
-
     return {
       message: lockSession ? "Attendance submitted and lecture locked" : "Attendance saved",
       markedCount: records.length,
-      session: lockedSession ?? session,
+      session: lockSession ? await finalizeAttendance(client, sessionId, userId) : session,
     };
-  } catch (err) {
-    await client.query("ROLLBACK");
-    throw err;
-  } finally {
-    client.release();
-  }
+  });
 }
 
-// ======================== LOCK LECTURE SESSION ========================
-
-export async function lockSession(
-  sessionId: number,
-  collegeId: number,
-  userId: number,
-  userRole: string,
-) {
-  // Check permission first
-  const sessionRes = await pool.query(
-    `SELECT ls.id, ls.status, ls.is_locked, f.user_id AS faculty_user_id
-       FROM lecture_session ls
-       JOIN timetable_slot ts     ON ts.id = ls.timetable_slot_id
-       JOIN subject_assignment sa ON sa.id = ts.subject_assignment_id
-       JOIN subject su            ON su.id = sa.subject_id
-       JOIN faculty f             ON f.id = ts.faculty_id
-       JOIN department d          ON d.id = su.department_id
-      WHERE ls.id = $1 AND d.college_id = $2`,
-    [sessionId, collegeId],
-  );
-
-  if (sessionRes.rows.length === 0) {
-    throw Object.assign(new Error("Lecture session not found"), { status: 404 });
-  }
-
-  const session = sessionRes.rows[0];
-  if (userRole === "faculty" && session.faculty_user_id !== userId) {
-    throw Object.assign(
-      new Error("Forbidden: You can only lock your own lecture sessions"),
-      { status: 403 },
-    );
-  }
-
-  // Trigger trg_lecture_session_guard enforces:
-  // - Cannot lock cancelled lecture (exception -> 409/422)
-  // - Sets status = 'held', locked_at = now()
-  const { rows } = await pool.query(
-    `UPDATE lecture_session
-        SET is_locked = true,
-            locked_by = $2,
-            locked_at = now()
-      WHERE id = $1
-      RETURNING id, timetable_slot_id, session_date, status, is_locked, locked_at, locked_by`,
-    [sessionId, userId],
-  );
-
-  return rows[0];
+export async function lockSession(sessionId: number, collegeId: number, userId: number, _userRole?: string) {
+  return academicWrite(async (client) => {
+    const session = await lockAttendanceTarget(client, sessionId, collegeId, userId);
+    if (session.is_locked) return session;
+    requireOpenAttendance(session);
+    return finalizeAttendance(client, sessionId, userId);
+  });
 }

@@ -150,10 +150,13 @@ class _StudentShellState extends State<StudentShell> {
         r.subjects.where((s) => s.subjectType == 'theory').toList();
     final labSubjects =
         r.subjects.where((s) => s.subjectType == 'lab').toList();
-    double avgPct(List<StudentSubjectReport> list) => list.isEmpty
-        ? 0
-        : list.map((s) => s.attendancePct).reduce((a, b) => a + b) /
-            list.length;
+    double? avgPct(List<StudentSubjectReport> subjects) {
+      final assessed = subjects.where((s) => !s.attendancePending).toList();
+      if (assessed.isEmpty) return null;
+      return assessed.fold<double>(0, (sum, s) => sum + s.attendancePct) / assessed.length;
+    }
+    final theoryPct = avgPct(theorySubjects);
+    final labPct = avgPct(labSubjects);
 
     final internalPct = r.internalMarksPct;
 
@@ -163,9 +166,11 @@ class _StudentShellState extends State<StudentShell> {
         .toList()
       ..sort((a, b) => a.periodNo.compareTo(b.periodNo));
 
-    final shortage = r.subjects.where((s) => !s.isEligible).toList();
+    final shortage = r.subjects.where((s) => !s.attendancePending && !s.isEligible).toList();
     final coachMsg = shortage.isNotEmpty
         ? '${shortage.first.subjectCode} is at ${shortage.first.attendancePct.toStringAsFixed(1)}%. Attend the next sessions to recover above ${r.threshold.toInt()}%.'
+        : r.pendingSubjectsCount > 0
+        ? '${r.pendingSubjectsCount} subject(s) have pending attendance verification.'
         : 'All ${r.subjects.length} subjects meet the ${r.threshold.toInt()}% university threshold. Tap to inspect subject breakdown.';
 
     return RefreshIndicator(
@@ -193,15 +198,17 @@ class _StudentShellState extends State<StudentShell> {
             const SizedBox(height: 16),
             HeroLimeCard(
               overline: 'Attendance Overall',
-              badgeText: r.shortageSubjectsCount == 0
+              badgeText: r.pendingSubjectsCount > 0
+                  ? '${r.pendingSubjectsCount} Pending'
+                  : r.shortageSubjectsCount == 0
                   ? 'All Eligible'
                   : '${r.shortageSubjectsCount} Below ${r.threshold.toInt()}%',
               badgeIcon: r.shortageSubjectsCount == 0
                   ? Icons.verified_rounded
                   : Icons.warning_amber_rounded,
-              primaryValue: '${r.overallAttendancePct.toStringAsFixed(1)}%',
+              primaryValue: r.attendancePending ? '—' : '${r.overallAttendancePct.toStringAsFixed(1)}%',
               primaryUnit: 'present',
-              secondaryCaption: 'of ${r.threshold.toInt()}% goal',
+              secondaryCaption: r.attendancePending ? 'Awaiting verification' : 'of ${r.threshold.toInt()}% goal',
               progress: r.overallAttendancePct / 100.0,
               footerStats: [
                 HeroFooterStat(
@@ -234,9 +241,9 @@ class _StudentShellState extends State<StudentShell> {
                 Expanded(
                   child: CompactStatCard(
                     label: 'Theory',
-                    value: '${avgPct(theorySubjects).toStringAsFixed(0)}%',
+                    value: theoryPct == null ? '—' : '${theoryPct.toStringAsFixed(0)}%',
                     target: '/100%',
-                    progress: avgPct(theorySubjects) / 100,
+                    progress: (theoryPct ?? 0) / 100,
                     barColor: AcadColors.dotLime,
                   ),
                 ),
@@ -244,9 +251,9 @@ class _StudentShellState extends State<StudentShell> {
                 Expanded(
                   child: CompactStatCard(
                     label: 'Labs',
-                    value: '${avgPct(labSubjects).toStringAsFixed(0)}%',
+                    value: labPct == null ? '—' : '${labPct.toStringAsFixed(0)}%',
                     target: '/100%',
-                    progress: avgPct(labSubjects) / 100,
+                    progress: (labPct ?? 0) / 100,
                     barColor: AcadColors.dotTeal,
                   ),
                 ),
@@ -580,7 +587,7 @@ class _SubjectCard extends StatelessWidget {
                 ),
                 const Spacer(),
                 PillBadge(
-                  text: eligible
+                  text: subject.attendancePending ? 'Pending' : eligible
                       ? '${subject.attendancePct.toStringAsFixed(0)}% • Eligible'
                       : '${subject.attendancePct.toStringAsFixed(0)}% • Shortage',
                   bgColor: eligible ? AcadColors.lime : AcadColors.dangerBg,

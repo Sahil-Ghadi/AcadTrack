@@ -106,16 +106,25 @@ export async function getStudentAttendanceStreaks(userId: number, collegeId: num
            JOIN academic_term t ON t.id = sa.term_id AND t.college_id = u.college_id
            JOIN timetable_slot ts ON ts.subject_assignment_id = sa.id
            JOIN lecture_session ls ON ls.timetable_slot_id = ts.id
+           LEFT JOIN historical_session_roster hr ON hr.session_id=ls.id
            LEFT JOIN attendance a ON a.lecture_session_id = ls.id AND a.student_id = s.id
-          WHERE sa.section_id = s.section_id
-            AND (sa.lab_group_id IS NULL OR sa.lab_group_id = s.lab_group_id)
-            AND (NOT su.is_elective OR EXISTS (
-              SELECT 1 FROM elective_enrollment e
-               WHERE e.student_id = s.id AND e.subject_id = su.id AND e.term_id = t.id
-            ))
-            AND ls.status <> 'cancelled'
+          WHERE ls.status <> 'cancelled'
             AND ls.session_date BETWEEN t.start_date AND LEAST(t.end_date, CURRENT_DATE)
-            AND (a.id IS NOT NULL OR ls.session_date >= u.created_at::date)
+            AND (
+              (ls.is_locked AND s.id=ANY(COALESCE(ls.roster_student_ids,hr.student_ids)))
+              OR (NOT ls.is_locked AND EXISTS (
+                SELECT FROM assignment_roster(sa.id,ls.session_date) r WHERE r.student_id=s.id
+              ))
+              OR (ls.is_locked AND ls.roster_student_ids IS NULL AND hr.session_id IS NULL AND (
+                a.id IS NOT NULL OR (
+                  -- An unverified gap may interrupt a streak but is never an absence.
+                  sa.section_id=s.section_id AND (sa.lab_group_id IS NULL OR sa.lab_group_id=s.lab_group_id)
+                  AND ls.session_date>=u.created_at::date
+                  AND (NOT su.is_elective OR EXISTS (SELECT FROM elective_enrollment e
+                    WHERE (e.student_id,e.subject_id,e.term_id)=(s.id,su.id,sa.term_id)))
+                )
+              ))
+            )
        ) history ON true
       WHERE u.id = $1 AND u.college_id = $2
       ORDER BY history.day, history.start_time, history.period_no, history.id`,

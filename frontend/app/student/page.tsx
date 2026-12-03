@@ -174,8 +174,8 @@ export default function StudentDashboard() {
 
   // Calculations
   const validAttendance = subjects.filter((s) => s.attendance_pct !== null && s.attendance_pct !== undefined);
-  const totalLectures = subjects.reduce((acc, s) => acc + (s.total_lectures || 0), 0);
-  const totalAttended = subjects.reduce((acc, s) => acc + (s.present_count || 0), 0);
+  const totalLectures = validAttendance.reduce((acc, s) => acc + (s.total_lectures || 0), 0);
+  const totalAttended = validAttendance.reduce((acc, s) => acc + (s.present_count || 0), 0);
 
   const avgAttendance =
     totalLectures > 0
@@ -197,7 +197,8 @@ export default function StudentDashboard() {
     return false;
   });
 
-  const allEligible = shortageSubjects.length === 0;
+  const hasPendingAttendance = validAttendance.length < subjects.length;
+  const allEligible = subjects.length > 0 && !hasPendingAttendance && shortageSubjects.length === 0;
 
   const scoredSubjects = subjects.filter((subject) => subject.total_internal_marks != null);
   const totalCieEarned = scoredSubjects.reduce((sum, subject) => sum + Number(subject.total_internal_marks), 0);
@@ -335,12 +336,12 @@ export default function StudentDashboard() {
                     ) : (
                       <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FFF4E5] text-[#B25E00] text-xs font-bold border border-[#FED7AA]">
                         <AlertTriangle className="w-3 h-3 text-[#B25E00]" />
-                        Attendance Shortage
+                        {shortageCount > 0 ? "Attendance Shortage" : "Attendance Pending"}
                       </span>
                     )}
                   </div>
                   <div className="flex items-baseline gap-2.5 mb-2">
-                    <span className="text-3xl font-extrabold text-[#111310] tracking-tight">{avgAttendance}%</span>
+                    <span className="text-3xl font-extrabold text-[#111310] tracking-tight">{validAttendance.length ? `${avgAttendance}%` : "—"}</span>
                     <span className="text-xs text-[#72796B] font-medium">
                       Across {subjects.length} registered courses
                     </span>
@@ -366,7 +367,7 @@ export default function StudentDashboard() {
                     </span>
                   ) : (
                     <span className="text-[#B25E00] font-bold flex items-center gap-1">
-                      <AlertTriangle className="w-3.5 h-3.5" /> Shortage Flagged
+                      <AlertTriangle className="w-3.5 h-3.5" /> {shortageCount > 0 ? "Shortage Flagged" : "Awaiting verification"}
                     </span>
                   )}
                 </div>
@@ -385,7 +386,7 @@ export default function StudentDashboard() {
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-red-50 text-red-700 text-xs font-bold border border-red-200">
-                        Clearance At Risk
+                        {shortageCount > 0 ? "Clearance At Risk" : "Clearance Pending"}
                       </span>
                     )}
                   </div>
@@ -395,13 +396,15 @@ export default function StudentDashboard() {
                         className={`w-5 h-5 ${allEligible ? "text-[#111310]" : "text-amber-600"}`}
                       />
                       <span className="text-lg font-bold text-[#111310]">
-                        {allEligible ? "Unrestricted Access" : "Conditionally Restricted"}
+                        {allEligible ? "Unrestricted Access" : shortageCount > 0 ? "Conditionally Restricted" : "Awaiting verification"}
                       </span>
                     </div>
                     <p className="text-xs text-[#72796B] mt-1.5 line-clamp-2">
                       {allEligible
                         ? "End-Term examination hall ticket criteria satisfied across all registered modules."
-                        : `Attendance shortage detected in ${shortageSubjects.length} course(s). Requires faculty & HOD clearance.`}
+                        : shortageCount > 0
+                          ? `Attendance shortage detected in ${shortageCount} course(s). Requires faculty & HOD clearance.`
+                          : "Attendance verification is pending."}
                     </p>
                   </div>
                 </div>
@@ -542,7 +545,7 @@ export default function StudentDashboard() {
                     marginColor = "text-[#B25E00]";
                   }
                 } else {
-                  marginText = "Initial schedule";
+                  marginText = "Awaiting attendance verification";
                 }
 
                 // Progress Bar styling
@@ -583,7 +586,9 @@ export default function StudentDashboard() {
 
                         {/* Eligibility Status Pill */}
                         <div className="shrink-0">
-                          {isEligible ? (
+                          {pct === null ? (
+                            <span className="text-xs text-[#72796B]">Pending</span>
+                          ) : isEligible ? (
                             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#E5F7EE] text-[#1E7D58] text-xs font-bold border border-[#A7E5C8]">
                               <CheckCircle2 className="w-3.5 h-3.5" /> Eligible
                             </span>
@@ -697,14 +702,16 @@ export default function StudentDashboard() {
                     <div className="flex items-center justify-between">
                       <span className="text-[#72796B]">Eligible Modules</span>
                       <span className="font-semibold text-[#1E7D58]">
-                        {subjects.length - shortageCount} of {subjects.length} Cleared
+                        {subjects.filter((subject) => subject.is_eligible === true).length} of {subjects.length} Cleared
                       </span>
                     </div>
                   </div>
                   <p className="text-xs text-[#72796B] leading-relaxed">
                     {allEligible
                       ? "All courses satisfy university statutory regulations. Your end-semester hall ticket is cleared for generation."
-                      : "Attendance deficit in one or more subjects may prevent issuance of end-term hall ticket without approved condonation."}
+                      : shortageCount > 0
+                        ? "Attendance deficit in one or more subjects may prevent issuance of end-term hall ticket without approved condonation."
+                        : "Attendance verification is pending."}
                   </p>
                 </div>
                 <div className="mt-4 pt-4 border-t border-[#E7EAE0]">
@@ -970,7 +977,7 @@ export default function StudentDashboard() {
                     </>
                   ) : (
                     <>
-                      <AlertTriangle className="w-4 h-4" /> {shortageCount} Subject Shortage
+                      <AlertTriangle className="w-4 h-4" /> {shortageCount > 0 ? `${shortageCount} Subject Shortage` : "Clearance Pending"}
                     </>
                   )}
                 </span>
@@ -1055,7 +1062,9 @@ export default function StudentDashboard() {
                           </td>
                           <td className="py-4 px-3 text-center font-medium text-[#72796B]">{threshold}%</td>
                           <td className="py-4 px-4 text-right">
-                            {isEligible ? (
+                            {pct === null ? (
+                              <span className="text-xs text-[#72796B]">Pending</span>
+                            ) : isEligible ? (
                               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#E5F7EE] text-[#1E7D58] font-bold text-xs border border-[#A7E5C8]">
                                 <CheckCircle2 className="w-3.5 h-3.5" /> Eligible
                               </span>

@@ -100,7 +100,7 @@ class _StudentSubjectDetailScreenState
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
-                        simPct.toStringAsFixed(0),
+                        s.attendancePending ? '—' : simPct.toStringAsFixed(0),
                         style: AcadTheme.displayNum(context, size: 52),
                       ),
                       Padding(
@@ -117,7 +117,7 @@ class _StudentSubjectDetailScreenState
                       ),
                       const Spacer(),
                       PillBadge(
-                        text: simEligible
+                        text: s.attendancePending ? 'Pending' : simEligible
                             ? 'Eligible'
                             : 'Below ${s.attendanceThreshold.toInt()}%',
                         icon: simEligible
@@ -312,7 +312,7 @@ class _StudentSubjectDetailScreenState
                 _extraMiss = 0;
               }),
               ctaLabel: 'What-If Attendance Simulator',
-              trailingStat: '${simPct.toStringAsFixed(0)}%',
+              trailingStat: s.attendancePending ? 'Pending' : '${simPct.toStringAsFixed(0)}%',
               onCtaTap: () => _openSimulatorSheet(s),
             ),
           ],
@@ -351,7 +351,7 @@ class _StudentSubjectDetailScreenState
                           TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                     ),
                     PillBadge(
-                      text: '${simPct.toStringAsFixed(1)}%',
+                      text: s.attendancePending ? 'Pending' : '${simPct.toStringAsFixed(1)}%',
                       bgColor: eligible ? AcadColors.lime : AcadColors.dangerBg,
                       textColor: eligible
                           ? AcadColors.obsidian

@@ -45,7 +45,7 @@ class _StudentInsightsScreenState extends State<StudentInsightsScreen> {
       return BarChartDatum(
         label: s.subjectCode.replaceFirst('CO', ''),
         value: s.attendancePct,
-        tooltipText: '${s.attendancePct.toStringAsFixed(0)}%',
+        tooltipText: s.attendancePending ? 'Pending' : '${s.attendancePct.toStringAsFixed(0)}%',
       );
     }).toList();
 
@@ -161,7 +161,7 @@ class _StudentInsightsScreenState extends State<StudentInsightsScreen> {
                 Text(
                   _mode == 1
                       ? (internalPct == null ? '—' : '${internalPct.toStringAsFixed(1)}%')
-                      : '${r.overallAttendancePct.toStringAsFixed(1)}%',
+                      : r.attendancePending ? '—' : '${r.overallAttendancePct.toStringAsFixed(1)}%',
                   style: AcadTheme.displayNum(context, size: 46),
                 ),
                 const SizedBox(width: 8),
@@ -199,7 +199,9 @@ class _StudentInsightsScreenState extends State<StudentInsightsScreen> {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      r.shortageSubjectsCount == 0
+                      r.pendingSubjectsCount > 0
+                          ? '${r.pendingSubjectsCount} subject(s) awaiting verification'
+                          : r.shortageSubjectsCount == 0
                           ? 'On pace for exam clearance (${r.threshold.toInt()}% min)'
                           : '${r.shortageSubjectsCount} subject(s) need attendance recovery',
                       style: TextStyle(
@@ -217,7 +219,7 @@ class _StudentInsightsScreenState extends State<StudentInsightsScreen> {
             InteractiveDarkBarChart(
               title: _mode == 1 ? 'Subject Internals' : 'Subject Attendance',
               subtitle:
-                  _mode == 1 && internalPct == null ? 'Pending' : 'Avg ${(_mode == 1 ? internalPct! : r.overallAttendancePct).toStringAsFixed(0)}%',
+                  (_mode == 1 ? internalPct == null : r.attendancePending) ? 'Pending' : 'Avg ${(_mode == 1 ? internalPct! : r.overallAttendancePct).toStringAsFixed(0)}%',
               data: chartData,
             ),
             const SizedBox(height: 14),
@@ -227,7 +229,7 @@ class _StudentInsightsScreenState extends State<StudentInsightsScreen> {
                 Expanded(
                   child: CircularRingGauge(
                     percent: r.overallAttendancePct,
-                    centerText: '${r.overallAttendancePct.toStringAsFixed(0)}%',
+                    centerText: r.attendancePending ? '—' : '${r.overallAttendancePct.toStringAsFixed(0)}%',
                     label: 'Attendance',
                     color: AcadColors.lime,
                   ),

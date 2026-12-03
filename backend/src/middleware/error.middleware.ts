@@ -48,6 +48,13 @@ export function errorHandler(
   // --- PostgreSQL errors ---
   if (err instanceof DatabaseError) {
     switch (err.code) {
+      case "42501":
+        res.status(403).json({ message: "Academic operation outside your scope" });
+        return;
+      case "40001":
+      case "40P01":
+        res.status(409).json({ message: "A concurrent change occurred. Reload and retry." });
+        return;
       // Unique violation (e.g. duplicate email, timetable clash)
       case "23505": {
         // Extract a friendly description from the constraint name
