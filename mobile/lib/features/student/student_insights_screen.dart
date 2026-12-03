@@ -24,7 +24,7 @@ class StudentInsightsScreen extends StatefulWidget {
 }
 
 class _StudentInsightsScreenState extends State<StudentInsightsScreen> {
-  int _mode = 0; // 0: Attendance, 1: IT Marks, 2: Clearance
+  int _mode = 0; // 0: Attendance, 1: Internals, 2: Clearance
 
   @override
   Widget build(BuildContext context) {
@@ -32,14 +32,14 @@ class _StudentInsightsScreenState extends State<StudentInsightsScreen> {
 
     final chartData = r.subjects.map((s) {
       if (_mode == 1) {
-        final avgIt = s.averageItScore ?? 0;
-        final pct = (avgIt / s.maxItMarks) * 100;
+        final avgIt = s.totalInternalMarks ?? 0;
+        final pct = (avgIt / s.maxInternalMarks) * 100;
         return BarChartDatum(
           label: s.subjectCode.replaceFirst('CO', ''),
           value: pct,
-          tooltipText: s.averageItScore != null
-              ? '${s.averageItScore!.toStringAsFixed(1)}/${s.maxItMarks.toInt()}'
-              : 'N/A',
+          tooltipText: s.totalInternalMarks != null
+              ? '${s.totalInternalMarks!.toStringAsFixed(1)}/${s.maxInternalMarks.toInt()}'
+              : 'Pending',
         );
       }
       return BarChartDatum(
@@ -49,20 +49,11 @@ class _StudentInsightsScreenState extends State<StudentInsightsScreen> {
       );
     }).toList();
 
-    final itValues = r.subjects
-        .expand((s) => [s.it1, s.it2, s.it3].whereType<double>())
-        .toList();
-    final itPct = itValues.isEmpty
-        ? 0.0
-        : (itValues.reduce((a, b) => a + b) / itValues.length) / 20.0 * 100.0;
-
-    final assignValues =
-        r.subjects.map((s) => s.assignment).whereType<double>().toList();
-    final assignPct = assignValues.isEmpty
-        ? 0.0
-        : (assignValues.reduce((a, b) => a + b) / assignValues.length) /
-            10.0 *
-            100.0;
+    final internalPct = r.internalMarksPct;
+    final assignments = r.subjects.where((s) => s.assignment != null);
+    final assignPct = assignments.isEmpty ? null :
+        assignments.fold<double>(0, (sum, s) => sum + s.assignment! / s.maxAssignmentMarks) /
+        assignments.length * 100;
 
     final clearancePct = r.subjects.isEmpty
         ? 0.0
@@ -82,7 +73,7 @@ class _StudentInsightsScreenState extends State<StudentInsightsScreen> {
       child: SafeArea(
         bottom: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 110),
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
           children: [
             Row(
               children: [
@@ -116,7 +107,7 @@ class _StudentInsightsScreenState extends State<StudentInsightsScreen> {
                 border: Border.all(color: AcadColors.border(context)),
               ),
               child: Row(
-                children: ['Attendance', 'IT Marks', 'Clearance']
+                children: ['Attendance', 'Internals', 'Clearance']
                     .asMap()
                     .entries
                     .map((entry) {
@@ -169,7 +160,7 @@ class _StudentInsightsScreenState extends State<StudentInsightsScreen> {
               children: [
                 Text(
                   _mode == 1
-                      ? '${itPct.toStringAsFixed(1)}%'
+                      ? (internalPct == null ? '—' : '${internalPct.toStringAsFixed(1)}%')
                       : '${r.overallAttendancePct.toStringAsFixed(1)}%',
                   style: AcadTheme.displayNum(context, size: 46),
                 ),
@@ -177,7 +168,7 @@ class _StudentInsightsScreenState extends State<StudentInsightsScreen> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 7),
                   child: Text(
-                    _mode == 1 ? 'IT score avg' : 'overall',
+                    _mode == 1 ? 'internal avg' : 'overall',
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w500,
@@ -224,9 +215,9 @@ class _StudentInsightsScreenState extends State<StudentInsightsScreen> {
             const SizedBox(height: 18),
 
             InteractiveDarkBarChart(
-              title: _mode == 1 ? 'Subject IT Scores' : 'Subject Attendance',
+              title: _mode == 1 ? 'Subject Internals' : 'Subject Attendance',
               subtitle:
-                  'Avg ${(_mode == 1 ? itPct : r.overallAttendancePct).toStringAsFixed(0)}%',
+                  _mode == 1 && internalPct == null ? 'Pending' : 'Avg ${(_mode == 1 ? internalPct! : r.overallAttendancePct).toStringAsFixed(0)}%',
               data: chartData,
             ),
             const SizedBox(height: 14),
@@ -244,9 +235,9 @@ class _StudentInsightsScreenState extends State<StudentInsightsScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: CircularRingGauge(
-                    percent: itPct,
-                    centerText: '${itPct.toStringAsFixed(0)}%',
-                    label: 'IT Avg',
+                    percent: internalPct ?? 0,
+                    centerText: internalPct == null ? '—' : '${internalPct.toStringAsFixed(0)}%',
+                    label: 'Internal Avg',
                     color: AcadColors.dotTeal,
                   ),
                 ),
@@ -280,8 +271,8 @@ class _StudentInsightsScreenState extends State<StudentInsightsScreen> {
                     icon: Icons.assignment_turned_in_outlined,
                     iconColor: AcadColors.dotTeal,
                     label: 'Assign Avg',
-                    value: (assignPct / 10).toStringAsFixed(1),
-                    sub: '/10',
+                    value: assignPct?.toStringAsFixed(0) ?? '—',
+                    sub: assignPct == null ? '' : '%',
                   ),
                 ),
               ],

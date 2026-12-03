@@ -34,7 +34,7 @@ router.get("/lab-groups", authorize("college_admin", "dept_admin"), ic.listLabGr
 router.post("/lab-groups", authorize("college_admin", "dept_admin"), ic.createLabGroup);
 
 // --- Academic Terms (college_admin only) ---
-router.get("/academic-terms", authorize("college_admin", "dept_admin"), ic.listAcademicTerms);
+router.get("/academic-terms", authorize("college_admin", "dept_admin", "faculty"), ic.listAcademicTerms);
 router.get("/academic-terms/current", authorize("college_admin", "dept_admin", "faculty", "student"), ic.getCurrentTerm);
 router.post("/academic-terms", authorize("college_admin"), ic.createAcademicTerm);
 router.patch("/academic-terms/:id", authorize("college_admin"), ic.updateAcademicTerm);

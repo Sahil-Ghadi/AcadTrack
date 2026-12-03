@@ -1,5 +1,5 @@
+import '../../core/widgets/csv_workflow.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 
 import '../../core/models/acadtrack_models.dart';
 import '../../core/services/api_client.dart';
@@ -34,6 +34,8 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
   List<SectionItem> _sections = [];
   List<DepartmentAnalytics> _analytics = [];
   bool _loading = true;
+  bool _hasLoaded = false;
+  int _loadVersion = 0;
   String? _error;
 
   @override
@@ -43,6 +45,7 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
   }
 
   Future<void> _loadAll() async {
+    final version = ++_loadVersion;
     setState(() {
       _loading = true;
       _error = null;
@@ -59,8 +62,9 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
         widget.api.listPrograms(),
         widget.api.listBatches(),
       ]);
-      if (!mounted) return;
+      if (!mounted || version != _loadVersion) return;
       setState(() {
+        _hasLoaded = true;
         _terms = results[0] as List<AcademicTerm>;
         final previousTermId = _term?.id;
         _term =
@@ -78,9 +82,14 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
         _syncHierarchy();
       });
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
+      if (!mounted || version != _loadVersion) return;
+      if (_hasLoaded) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      } else {
+        setState(() => _error = e.toString());
+      }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && version == _loadVersion) setState(() => _loading = false);
     }
   }
 
@@ -182,17 +191,7 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
         sectionId: section,
       );
       if (!mounted) return;
-      await showCsvExportModal(
-        context,
-        title: 'Selected Section Timetable CSV',
-        csvContent: csv,
-        onCopy: () {
-          Clipboard.setData(ClipboardData(text: csv));
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(const SnackBar(content: Text('Timetable CSV copied')));
-        },
-      );
+      await offerCsvFile(context, 'timetable_${term.id}_$section.csv', csv);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -231,7 +230,7 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AcadColors.cardLight,
+      backgroundColor: AcadColors.card(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -398,11 +397,14 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
     );
   }
 
-  Future<void> _showAddSubjectSheet() async {
+  Future<void> _showAddSubjectSheet([SubjectItem? subject]) async {
     final deptId = widget.api.user?.departmentId ??
         (_analytics.isNotEmpty ? _analytics.first.departmentId : 1);
     final codeCtrl = TextEditingController();
     final nameCtrl = TextEditingController();
+    final itCtrl = TextEditingController(text: subject?.maxItMarks.toString() ?? '20');
+    final assignmentCtrl = TextEditingController(text: subject?.maxAssignmentMarks.toString() ?? '10');
+    final examCtrl = TextEditingController(text: subject?.maxFinalExamMarks?.toString() ?? '');
     String type = 'theory';
     int semester = 5;
     bool isElective = false;
@@ -412,7 +414,7 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AcadColors.cardLight,
+      backgroundColor: AcadColors.card(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -425,53 +427,84 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Create Subject',
-                    style:
-                        TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                Text(
+                  subject == null ? 'Create Subject' : 'Assessment maxima · ${subject.code}',
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                ),
                 const SizedBox(height: 12),
-                TextField(
-                  controller: codeCtrl,
-                  decoration: const InputDecoration(labelText: 'Code (e.g. CO504)'),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: nameCtrl,
-                  decoration: const InputDecoration(labelText: 'Subject Name'),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: DropdownButtonFormField<String>(
-                        initialValue: type,
-                        decoration: const InputDecoration(labelText: 'Type'),
-                        items: const [
-                          DropdownMenuItem(value: 'theory', child: Text('Theory')),
-                          DropdownMenuItem(value: 'lab', child: Text('Lab')),
-                        ],
-                        onChanged: (v) => setS(() => type = v ?? type),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: DropdownButtonFormField<int>(
-                        initialValue: semester,
-                        decoration: const InputDecoration(labelText: 'Semester'),
-                        items: List.generate(
-                          8,
-                          (i) => DropdownMenuItem(
-                              value: i + 1, child: Text('Sem ${i + 1}')),
+                if (subject == null) ...[
+                  TextField(
+                    controller: codeCtrl,
+                    decoration: const InputDecoration(labelText: 'Code (e.g. CO504)'),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: nameCtrl,
+                    decoration: const InputDecoration(labelText: 'Subject Name'),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DropdownButtonFormField<String>(
+                          initialValue: type,
+                          decoration: const InputDecoration(labelText: 'Type'),
+                          items: const [
+                            DropdownMenuItem(value: 'theory', child: Text('Theory')),
+                            DropdownMenuItem(value: 'lab', child: Text('Lab')),
+                          ],
+                          onChanged: (value) {
+                            if (value == null || value == type) return;
+                            setS(() {
+                              type = value;
+                              if (value == 'lab' && itCtrl.text == '20' &&
+                                  assignmentCtrl.text == '10') {
+                                itCtrl.clear();
+                                assignmentCtrl.clear();
+                              }
+                            });
+                          },
                         ),
-                        onChanged: (v) => setS(() => semester = v ?? semester),
                       ),
-                    ),
-                  ],
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Elective Subject'),
-                  value: isElective,
-                  onChanged: (v) => setS(() => isElective = v),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: DropdownButtonFormField<int>(
+                          initialValue: semester,
+                          decoration: const InputDecoration(labelText: 'Semester'),
+                          items: List.generate(
+                            8,
+                            (i) => DropdownMenuItem(
+                                value: i + 1, child: Text('Sem ${i + 1}')),
+                          ),
+                          onChanged: (v) => setS(() => semester = v ?? semester),
+                        ),
+                      ),
+                    ],
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Elective Subject'),
+                    value: isElective,
+                    onChanged: (v) => setS(() => isElective = v),
+                  ),
+                ],
+                for (final (controller, label) in [
+                  (itCtrl, 'IT maximum per test'),
+                  (assignmentCtrl, 'Assignment maximum'),
+                  (examCtrl, 'Final exam maximum (optional)'),
+                ]) ...[
+                  TextField(
+                    controller: controller,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: InputDecoration(labelText: label),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                Text(
+                  'Internal maximum = IT maximum + assignment maximum. '
+                  'For standard 3-credit theory, enter 20, 10 and 45. '
+                  'For a 1-credit lab, enter the approved split totalling 15 and final exam 10.',
+                  style: TextStyle(color: AcadColors.textMuted(context)),
                 ),
                 if (err != null)
                   Text(err!,
@@ -494,16 +527,42 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
                               err = null;
                             });
                             try {
-                              await widget.api.createSubject(
-                                departmentId: deptId,
-                                code: codeCtrl.text,
-                                name: nameCtrl.text,
-                                subjectType: type,
-                                semester: semester,
-                                isElective: isElective,
-                                maxItMarks: 20,
-                                maxAssignmentMarks: 10,
-                              );
+                              double readMax(TextEditingController controller) {
+                                final value = controller.text.trim();
+                                if (!RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(value) ||
+                                    double.parse(value) <= 0 || double.parse(value) > 999.99) {
+                                  throw const FormatException('Enter a maximum greater than zero with up to two decimals.');
+                                }
+                                return double.parse(value);
+                              }
+
+                              final maxIt = readMax(itCtrl);
+                              final maxAssignment = readMax(assignmentCtrl);
+                              if ((subject?.subjectType ?? type) == 'lab' &&
+                                  (maxIt * 100).round() + (maxAssignment * 100).round() != 1500) {
+                                throw const FormatException('Enter the approved lab component maxima totalling 15.');
+                              }
+                              final maxExam = examCtrl.text.trim().isEmpty ? null : readMax(examCtrl);
+                              if (subject == null) {
+                                await widget.api.createSubject(
+                                  departmentId: deptId,
+                                  code: codeCtrl.text,
+                                  name: nameCtrl.text,
+                                  subjectType: type,
+                                  semester: semester,
+                                  isElective: isElective,
+                                  maxItMarks: maxIt,
+                                  maxAssignmentMarks: maxAssignment,
+                                  maxFinalExamMarks: maxExam,
+                                );
+                              } else {
+                                await widget.api.updateAssessmentMaxima(
+                                  subjectId: subject.id,
+                                  maxItMarks: maxIt,
+                                  maxAssignmentMarks: maxAssignment,
+                                  maxFinalExamMarks: maxExam,
+                                );
+                              }
                               if (ctx.mounted) Navigator.pop(ctx);
                               _loadAll();
                             } catch (e) {
@@ -512,7 +571,7 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
                               setS(() => saving = false);
                             }
                           },
-                    child: Text(saving ? 'Saving...' : 'Create Subject'),
+                    child: Text(saving ? 'Saving...' : subject == null ? 'Create Subject' : 'Save Maxima'),
                   ),
                 ),
               ],
@@ -543,7 +602,7 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AcadColors.cardLight,
+      backgroundColor: AcadColors.card(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -593,7 +652,7 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
               ),
               if (err != null) ...[
                 const SizedBox(height: 8),
-                Text(err!, style: const TextStyle(color: AcadColors.dangerText)),
+                Text(err!, style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
               ],
               const SizedBox(height: 14),
               SizedBox(
@@ -638,26 +697,23 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 280),
-      curve: Curves.easeOutCubic,
+    return ColoredBox(
       color: AcadColors.bg(context),
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        extendBody: true,
-        body: _loading
+        body: _loading && !_hasLoaded
             ? const Center(
-                child: CircularProgressIndicator(color: AcadColors.obsidian),
+                child: CircularProgressIndicator(),
               )
             : _error != null
-                ? Center(child: Text(_error!))
-                : AnimatedTabStack(
+                ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Text(_error!), TextButton(onPressed: _loadAll, child: const Text('Retry'))]))
+                : DashboardTabs(
                     index: _tabIndex,
-                    children: [
-                      _buildTimetableTab(),
-                      _buildCurriculumTab(),
-                      _buildInsightsTab(),
-                      _buildToolsTab(),
+                    builders: [
+                      _buildTimetableTab,
+                      _buildCurriculumTab,
+                      _buildInsightsTab,
+                      _buildToolsTab,
                     ],
                   ),
         bottomNavigationBar: FloatingPillNavBar(
@@ -691,11 +747,11 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
         : 'Department HOD';
 
     return RefreshIndicator(
-      onRefresh: _loadAll,
+      onRefresh: () async { if (!_loading) await _loadAll(); },
       child: SafeArea(
         bottom: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 110),
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
           children: [
             GreetingHeader(
               greeting: 'HOD Workspace,',
@@ -704,7 +760,7 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
               limeIcon: Icons.add_rounded,
               onLimeTap: _showAddSlotSheet,
               menuIcon: Icons.refresh_rounded,
-              onMenuTap: _loadAll,
+              onMenuTap: () { if (!_loading) _loadAll(); },
             ),
             const SizedBox(height: 16),
             _filter(
@@ -746,6 +802,12 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
               ],
             ),
             const SizedBox(height: 16),
+            if (_term != null && _sectionFilterId != null)
+              CsvAction(api: widget.api, entity: 'timetable', label: 'Timetable CSV',
+                description: '${_term!.label} • ${_programs.firstWhere((p) => p.id == _programFilterId).name} • ${_sectionLabel(_batchSections.firstWhere((s) => s.id == _sectionFilterId))}',
+                scope: {'term_id': '${_term!.id}', 'section_id': '$_sectionFilterId'},
+                export: () => widget.api.exportTimetableCsv(termId: _term!.id, sectionId: _sectionFilterId),
+                refresh: _loadAll),
             DayStripCalendar(
               selectedDate: _selectedDate,
               onSelectDate: (d) => setState(() => _selectedDate = d),
@@ -797,7 +859,7 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 14, 18, 110),
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -820,9 +882,9 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
           Container(
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              color: AcadColors.cardLight,
+              color: AcadColors.card(context),
               borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: AcadColors.borderLight),
+              border: Border.all(color: AcadColors.border(context)),
             ),
             child: Row(
               children: ['Subjects (${_subjects.length})', 'Allocations (${_assignments.length})']
@@ -846,7 +908,7 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
                           color:
-                              active ? AcadColors.lime : AcadColors.inkMuted,
+                              active ? AcadColors.lime : AcadColors.textMuted(context),
                         ),
                       ),
                     ),
@@ -861,9 +923,9 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
                   margin: const EdgeInsets.only(bottom: 10),
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: AcadColors.cardLight,
+                    color: AcadColors.card(context),
                     borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: AcadColors.borderLight),
+                    border: Border.all(color: AcadColors.border(context)),
                   ),
                   child: Row(
                     children: [
@@ -878,7 +940,7 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
                                 const SizedBox(width: 6),
                                 PillBadge(
                                   text: sub.subjectType.toUpperCase(),
-                                  bgColor: AcadColors.cardSoft,
+                                  bgColor: AcadColors.cardMuted(context),
                                 ),
                                 if (sub.isElective) ...[
                                   const SizedBox(width: 6),
@@ -894,9 +956,14 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
                                 style: const TextStyle(
                                     fontSize: 15, fontWeight: FontWeight.w700)),
                             Text(
-                              'Sem ${sub.semester} • Max IT ${sub.maxItMarks.toInt()} • Assign ${sub.maxAssignmentMarks.toInt()}',
-                              style: const TextStyle(
-                                  fontSize: 12, color: AcadColors.inkMuted),
+                              'Sem ${sub.semester} • Max IT ${sub.maxItMarks} • Assign ${sub.maxAssignmentMarks}'
+                              '${sub.maxFinalExamMarks == null ? '' : ' • Final ${sub.maxFinalExamMarks}'}',
+                              style: TextStyle(
+                                  fontSize: 12, color: AcadColors.textMuted(context)),
+                            ),
+                            TextButton(
+                              onPressed: () => _showAddSubjectSheet(sub),
+                              child: const Text('Assessment maxima'),
                             ),
                           ],
                         ),
@@ -909,9 +976,9 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
                   margin: const EdgeInsets.only(bottom: 10),
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: AcadColors.cardLight,
+                    color: AcadColors.card(context),
                     borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: AcadColors.borderLight),
+                    border: Border.all(color: AcadColors.border(context)),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -924,7 +991,7 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
                           PillBadge(
                             text:
                                 'Sec ${a.sectionName}${a.labGroupName != null ? ' (${a.labGroupName})' : ''}',
-                            bgColor: AcadColors.cardSoft,
+                            bgColor: AcadColors.cardMuted(context),
                           ),
                         ],
                       ),
@@ -934,8 +1001,8 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
                               fontSize: 15, fontWeight: FontWeight.w700)),
                       Text(
                         '${a.facultyName} • ${a.academicYear}',
-                        style: const TextStyle(
-                            fontSize: 12, color: AcadColors.inkMuted),
+                        style: TextStyle(
+                            fontSize: 12, color: AcadColors.textMuted(context)),
                       ),
                     ],
                   ),
@@ -965,7 +1032,7 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
       child: SafeArea(
         bottom: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 110),
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
           children: [
             Row(
               children: [
@@ -1078,7 +1145,7 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 14, 18, 110),
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
         children: [
           const Text(
             'HOD Tools & Account',
@@ -1086,10 +1153,10 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
           ),
           const SizedBox(height: 16),
           ListTile(
-            tileColor: AcadColors.cardLight,
+            tileColor: AcadColors.card(context),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(22),
-              side: const BorderSide(color: AcadColors.borderLight),
+              side: BorderSide(color: AcadColors.border(context)),
             ),
             leading: const CircleIconBtn(
               icon: Icons.event_repeat_rounded,
@@ -1148,10 +1215,10 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
           ),
           const SizedBox(height: 10),
           ListTile(
-            tileColor: AcadColors.cardLight,
+            tileColor: AcadColors.card(context),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(22),
-              side: const BorderSide(color: AcadColors.borderLight),
+              side: BorderSide(color: AcadColors.border(context)),
             ),
             leading: const CircleIconBtn(icon: Icons.dns_outlined),
             title: const Text(
@@ -1167,10 +1234,10 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
           ),
           const SizedBox(height: 10),
           ListTile(
-            tileColor: AcadColors.cardLight,
+            tileColor: AcadColors.card(context),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(22),
-              side: const BorderSide(color: AcadColors.borderLight),
+              side: BorderSide(color: AcadColors.border(context)),
             ),
             leading: const CircleIconBtn(
               icon: Icons.logout_rounded,

@@ -139,6 +139,7 @@ CREATE TABLE subject (
     is_elective           boolean NOT NULL DEFAULT false,
     max_it_marks          numeric(5,2) NOT NULL DEFAULT 20 CHECK (max_it_marks > 0),
     max_assignment_marks  numeric(5,2) NOT NULL DEFAULT 10 CHECK (max_assignment_marks > 0),
+    max_final_exam_marks  numeric(5,2) CHECK (max_final_exam_marks > 0),
     is_active             boolean NOT NULL DEFAULT true
 );
 

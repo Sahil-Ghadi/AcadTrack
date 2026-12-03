@@ -46,6 +46,9 @@ interface StudentReport {
     is_elective: boolean;
     max_it_marks: number;
     max_assignment_marks: number;
+    max_internal_marks: number;
+    total_internal_marks: number | null;
+    best_of_two_it: number | null;
     faculty_name: string;
     total_lectures: number | null;
     present_count: number | null;
@@ -196,34 +199,9 @@ export default function StudentDashboard() {
 
   const allEligible = shortageSubjects.length === 0;
 
-  // CIE Marks calculation
-  let totalCieEarned = 0;
-  let totalCiePossible = 0;
-  let enteredComponents = 0;
-
-  subjects.forEach((s) => {
-    if (s.it1 !== null) {
-      totalCieEarned += Number(s.it1);
-      totalCiePossible += Number(s.max_it_marks);
-      enteredComponents++;
-    }
-    if (s.it2 !== null) {
-      totalCieEarned += Number(s.it2);
-      totalCiePossible += Number(s.max_it_marks);
-      enteredComponents++;
-    }
-    if (s.it3 !== null) {
-      totalCieEarned += Number(s.it3);
-      totalCiePossible += Number(s.max_it_marks);
-      enteredComponents++;
-    }
-    if (s.assignment !== null) {
-      totalCieEarned += Number(s.assignment);
-      totalCiePossible += Number(s.max_assignment_marks);
-      enteredComponents++;
-    }
-  });
-
+  const scoredSubjects = subjects.filter((subject) => subject.total_internal_marks != null);
+  const totalCieEarned = scoredSubjects.reduce((sum, subject) => sum + Number(subject.total_internal_marks), 0);
+  const totalCiePossible = scoredSubjects.reduce((sum, subject) => sum + Number(subject.max_internal_marks), 0);
   const ciePercentage = totalCiePossible > 0 ? ((totalCieEarned / totalCiePossible) * 100).toFixed(1) : null;
 
   // Counts for filter pills
@@ -462,7 +440,7 @@ export default function StudentDashboard() {
                   </p>
                 </div>
                 <div className="flex items-center justify-between text-xs text-[#72796B] pt-2 border-t border-[#E7EAE0]/50">
-                  <span>Evaluations Recorded: <strong className="text-[#111310]">{enteredComponents} components</strong></span>
+                  <span>Evaluations Recorded: <strong className="text-[#111310]">{scoredSubjects.length} subject totals</strong></span>
                   <button
                     onClick={() => setActiveTab("marks")}
                     className="text-[#111310] hover:text-[#0E1B13] font-bold"
@@ -877,11 +855,8 @@ export default function StudentDashboard() {
                   </thead>
                   <tbody className="divide-y divide-[#E7EAE0]">
                     {subjects.map((subj) => {
-                      const totalEarned =
-                        (subj.it1 || 0) + (subj.it2 || 0) + (subj.it3 || 0) + (subj.assignment || 0);
-                      const totalMax = subj.max_it_marks * 3 + subj.max_assignment_marks;
-                      const hasAnyMarks =
-                        subj.it1 !== null || subj.it2 !== null || subj.it3 !== null || subj.assignment !== null;
+                      const totalEarned = subj.total_internal_marks;
+                      const totalMax = subj.max_internal_marks;
 
                       return (
                         <tr key={subj.subject_assignment_id} className="hover:bg-[#F5F6F1]/70 transition-colors">
@@ -937,13 +912,13 @@ export default function StudentDashboard() {
                             )}
                           </td>
                           <td className="py-4 px-4 text-right">
-                            {hasAnyMarks ? (
+                            {totalEarned != null ? (
                               <span className="font-bold text-[#111310]">
                                 {totalEarned}{" "}
                                 <span className="text-[#72796B] font-normal text-[10px]">/ {totalMax}</span>
                               </span>
                             ) : (
-                              <span className="text-gray-300 italic">Not Entered</span>
+                              <span className="text-gray-300 italic">Pending</span>
                             )}
                           </td>
                         </tr>

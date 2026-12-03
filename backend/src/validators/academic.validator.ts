@@ -32,8 +32,9 @@ export const createSubjectSchema = z.object({
   subject_type: z.enum(["theory", "lab"]),
   semester: z.number().int().min(1).max(12),
   is_elective: z.boolean().default(false),
-  max_it_marks: z.number().positive().default(20),
-  max_assignment_marks: z.number().positive().default(10),
+  max_it_marks: z.number().positive().max(999.99).default(20),
+  max_assignment_marks: z.number().positive().max(999.99).default(10),
+  max_final_exam_marks: z.number().positive().max(999.99).optional(),
 });
 
 export const updateSubjectSchema = z.object({
@@ -41,8 +42,9 @@ export const updateSubjectSchema = z.object({
   subject_type: z.enum(["theory", "lab"]).optional(),
   semester: z.number().int().min(1).max(12).optional(),
   is_elective: z.boolean().optional(),
-  max_it_marks: z.number().positive().optional(),
-  max_assignment_marks: z.number().positive().optional(),
+  max_it_marks: z.number().positive().max(999.99).optional(),
+  max_assignment_marks: z.number().positive().max(999.99).optional(),
+  max_final_exam_marks: z.number().positive().max(999.99).nullable().optional(),
   is_active: z.boolean().optional(),
 });
 

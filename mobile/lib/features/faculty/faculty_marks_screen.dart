@@ -1,3 +1,4 @@
+import '../../core/widgets/csv_workflow.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/models/acadtrack_models.dart';
 import '../../core/services/api_client.dart';
@@ -6,11 +7,13 @@ import '../../core/widgets/reference_widgets.dart';
 
 class FacultyMarksScreen extends StatefulWidget {
   final ApiClient api;
+  final VoidCallback? onSaved;
   final List<SubjectAssignmentItem> assignments;
 
   const FacultyMarksScreen({
     super.key,
     required this.api,
+    this.onSaved,
     required this.assignments,
   });
 
@@ -24,6 +27,7 @@ class _FacultyMarksScreenState extends State<FacultyMarksScreen> {
   SubjectAssignmentItem? _meta;
   List<AssignmentMarksStudent> _students = [];
   final Map<int, TextEditingController> _controllers = {};
+  int _request = 0;
   bool _loading = false;
   bool _saving = false;
 
@@ -81,26 +85,29 @@ class _FacultyMarksScreenState extends State<FacultyMarksScreen> {
   }
 
   Future<void> _loadMarks(int assignmentId) async {
+    final request = ++_request;
     setState(() => _loading = true);
     try {
       final res = await widget.api.getAssignmentMarks(assignmentId);
-      if (!mounted) return;
+      if (!mounted || request != _request) return;
       _meta = res.assignment;
       _students = res.students;
       _syncControllers();
       setState(() {});
     } catch (e) {
-      if (mounted) {
+      if (mounted && request == _request) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(e.toString())));
       }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && request == _request) {
+        setState(() => _loading = false);
+      }
     }
   }
 
   Future<void> _saveMarks() async {
-    if (_selectedAssignId == null) return;
+    if (_loading || _saving || _meta == null || _meta!.id != _selectedAssignId) return;
     final maxAllowed = _maxForComponent();
     final payload = <Map<String, dynamic>>[];
 
@@ -108,7 +115,7 @@ class _FacultyMarksScreenState extends State<FacultyMarksScreen> {
       final raw = _controllers[s.studentId]?.text.trim() ?? '';
       if (raw.isEmpty) continue;
       final parsed = double.tryParse(raw);
-      if (parsed == null || parsed < 0 || parsed > maxAllowed) {
+      if (parsed == null || !RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(raw) || parsed > maxAllowed) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: AcadColors.dangerText,
@@ -139,6 +146,8 @@ class _FacultyMarksScreenState extends State<FacultyMarksScreen> {
         subjectAssignmentId: _selectedAssignId!,
         marks: payload,
       );
+      if (!mounted) return;
+      widget.onSaved?.call();
       await _loadMarks(_selectedAssignId!);
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -158,18 +167,24 @@ class _FacultyMarksScreenState extends State<FacultyMarksScreen> {
     }
   }
 
+  String _formatScore(double? score, double maximum) =>
+      score == null ? 'Pending' : '${score.toStringAsFixed(2)}/${maximum.toStringAsFixed(maximum % 1 == 0 ? 0 : 2)}';
+
   @override
   Widget build(BuildContext context) {
-    final maxMark = _maxForComponent().toInt();
+    final hasRoster = _meta != null && _meta!.id == _selectedAssignId;
+    final maxMark = _maxForComponent().toStringAsFixed(
+      _maxForComponent() % 1 == 0 ? 0 : 2,
+    );
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 14, 18, 110),
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Column(
+              Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
@@ -182,14 +197,14 @@ class _FacultyMarksScreenState extends State<FacultyMarksScreen> {
                   ),
                   Text(
                     'Tap a component & enter scores',
-                    style: TextStyle(fontSize: 12.5, color: AcadColors.inkMuted),
+                    style: TextStyle(fontSize: 12.5, color: AcadColors.textMuted(context)),
                   ),
                 ],
               ),
               if (_selectedAssignId != null)
                 CircleIconBtn(
                   icon: Icons.refresh_rounded,
-                  onTap: () => _loadMarks(_selectedAssignId!),
+                  onTap: _loading || _saving ? null : () => _loadMarks(_selectedAssignId!),
                 ),
             ],
           ),
@@ -206,19 +221,19 @@ class _FacultyMarksScreenState extends State<FacultyMarksScreen> {
                 final a = widget.assignments[i];
                 final active = a.id == _selectedAssignId;
                 return GestureDetector(
-                  onTap: () {
+                  onTap: active || _saving ? null : () {
                     setState(() => _selectedAssignId = a.id);
                     _loadMarks(a.id);
                   },
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     decoration: BoxDecoration(
-                      color: active ? AcadColors.obsidian : AcadColors.cardLight,
+                      color: active ? AcadColors.obsidian : AcadColors.card(context),
                       borderRadius: BorderRadius.circular(999),
                       border: Border.all(
                         color: active
                             ? AcadColors.obsidian
-                            : AcadColors.borderLight,
+                            : AcadColors.border(context),
                       ),
                     ),
                     alignment: Alignment.center,
@@ -227,7 +242,7 @@ class _FacultyMarksScreenState extends State<FacultyMarksScreen> {
                       style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,
-                        color: active ? AcadColors.lime : AcadColors.inkPrimary,
+                        color: active ? AcadColors.lime : AcadColors.textPrimary(context),
                       ),
                     ),
                   ),
@@ -241,16 +256,16 @@ class _FacultyMarksScreenState extends State<FacultyMarksScreen> {
           Container(
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              color: AcadColors.cardLight,
+              color: AcadColors.card(context),
               borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: AcadColors.borderLight),
+              border: Border.all(color: AcadColors.border(context)),
             ),
             child: Row(
               children: ['IT1', 'IT2', 'IT3', 'ASSIGNMENT'].map((comp) {
                 final active = _component == comp;
                 return Expanded(
                   child: GestureDetector(
-                    onTap: () {
+                    onTap: active || _loading || _saving ? null : () {
                       setState(() {
                         _component = comp;
                         _syncControllers();
@@ -271,7 +286,7 @@ class _FacultyMarksScreenState extends State<FacultyMarksScreen> {
                           fontWeight: FontWeight.w700,
                           color: active
                               ? AcadColors.obsidian
-                              : AcadColors.inkMuted,
+                              : AcadColors.textMuted(context),
                         ),
                       ),
                     ),
@@ -282,7 +297,7 @@ class _FacultyMarksScreenState extends State<FacultyMarksScreen> {
           ),
           const SizedBox(height: 14),
 
-          if (_meta != null)
+          if (hasRoster)
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
@@ -297,7 +312,10 @@ class _FacultyMarksScreenState extends State<FacultyMarksScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      '${_meta!.subjectName} • Max $_component mark is $maxMark',
+                      '${_meta!.subjectName} • Max $_component $maxMark'
+                      ' • Internal /${_meta!.maxInternalMarks.toStringAsFixed(_meta!.maxInternalMarks % 1 == 0 ? 0 : 2)}'
+                      '${_meta!.internalSchemePending ? ' · Awaiting approved lab assessment rule' : ''}'
+                      '${_meta!.maxFinalExamMarks == null ? '' : ' • Final max ${_meta!.maxFinalExamMarks}'}',
                       style: const TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,
@@ -310,13 +328,33 @@ class _FacultyMarksScreenState extends State<FacultyMarksScreen> {
             ),
           const SizedBox(height: 12),
 
-          if (_loading)
+          if (hasRoster)
+            AbsorbPointer(absorbing: _loading || _saving, child: CsvAction(
+              api: widget.api,
+              entity: 'marks',
+              label: 'Internal Marks CSV',
+              description: '${_meta!.shortTag}'
+                  '${_meta?.internalSchemePending == true ? '\nLab total /15 is pending approval. Leave both calculated columns blank.' : ''}'
+                  '\nFill pending scores. Leave other cells blank or unchanged. '
+                  'Clear the calculated columns on edited rows so AcadTrack can recompute them.',
+              scope: {'assignment_id': '$_selectedAssignId'},
+              refresh: () async {
+                widget.onSaved?.call();
+                await _loadMarks(_selectedAssignId!);
+              },
+            )),
+          if (_loading && !hasRoster)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 40),
               child: Center(
-                child: CircularProgressIndicator(color: AcadColors.obsidian),
+                child: CircularProgressIndicator(),
               ),
             )
+          else if (!hasRoster || _students.isEmpty)
+            Padding(padding: const EdgeInsets.all(20), child: Text(
+              _selectedAssignId == null ? 'No assigned subjects.' :
+              hasRoster ? 'No students on this roster.' : 'Could not load the roster. Tap refresh to retry.',
+            ))
           else ...[
             ..._students.map((st) {
               final ctrl = _controllers[st.studentId]!;
@@ -325,9 +363,9 @@ class _FacultyMarksScreenState extends State<FacultyMarksScreen> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration: BoxDecoration(
-                  color: AcadColors.cardLight,
+                  color: AcadColors.card(context),
                   borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: AcadColors.borderLight),
+                  border: Border.all(color: AcadColors.border(context)),
                 ),
                 child: Row(
                   children: [
@@ -344,10 +382,15 @@ class _FacultyMarksScreenState extends State<FacultyMarksScreen> {
                           ),
                           Text(
                             st.rollNo,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
-                              color: AcadColors.inkMuted,
+                              color: AcadColors.textMuted(context),
                             ),
+                          ),
+                          Text(
+                            'Best two IT ${_formatScore(st.bestOfTwoIt, _meta!.maxItMarks)}'
+                            ' · Internal ${_formatScore(st.totalInternalMarks, _meta!.maxInternalMarks)}',
+                            style: TextStyle(fontSize: 12, color: AcadColors.textMuted(context)),
                           ),
                         ],
                       ),
@@ -356,6 +399,7 @@ class _FacultyMarksScreenState extends State<FacultyMarksScreen> {
                       width: 92,
                       child: TextField(
                         controller: ctrl,
+                        readOnly: _loading || _saving,
                         keyboardType: const TextInputType.numberWithOptions(
                             decimal: true),
                         textAlign: TextAlign.center,
@@ -377,7 +421,7 @@ class _FacultyMarksScreenState extends State<FacultyMarksScreen> {
             }),
             const SizedBox(height: 10),
             GestureDetector(
-              onTap: _saving ? null : _saveMarks,
+              onTap: _saving || _loading ? null : _saveMarks,
               child: Container(
                 height: 54,
                 padding: const EdgeInsets.symmetric(horizontal: 10),

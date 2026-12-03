@@ -52,67 +52,32 @@ class _FadeSlideInState extends State<FadeSlideIn> {
   }
 }
 
-/// Preserves tab state while smoothly cross-fading and gliding between tabs.
-class AnimatedTabStack extends StatefulWidget {
+/// Mounts each tab on first visit and retains its scroll and form state.
+class DashboardTabs extends StatefulWidget {
   final int index;
-  final List<Widget> children;
-
-  const AnimatedTabStack({
-    super.key,
-    required this.index,
-    required this.children,
-  });
+  final List<Widget Function()> builders;
+  const DashboardTabs({super.key, required this.index, required this.builders});
 
   @override
-  State<AnimatedTabStack> createState() => _AnimatedTabStackState();
+  State<DashboardTabs> createState() => _DashboardTabsState();
 }
 
-class _AnimatedTabStackState extends State<AnimatedTabStack> {
-  int? _fadingOutIndex;
-
-  @override
-  void didUpdateWidget(covariant AnimatedTabStack oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.index != widget.index) {
-      _fadingOutIndex = oldWidget.index;
-    }
-  }
+class _DashboardTabsState extends State<DashboardTabs> {
+  final _pages = <int, Widget>{};
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      fit: StackFit.expand,
-      children: List.generate(widget.children.length, (i) {
-        final active = i == widget.index;
-        final isFadingOut = i == _fadingOutIndex && !active;
-        final offstage = !active && !isFadingOut;
-
-        return Offstage(
-          offstage: offstage,
-          child: IgnorePointer(
-            ignoring: !active,
-            child: AnimatedOpacity(
-              opacity: active ? 1.0 : 0.0,
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOutCubic,
-              onEnd: () {
-                if (!active && _fadingOutIndex == i && mounted) {
-                  setState(() => _fadingOutIndex = null);
-                }
-              },
-              child: AnimatedSlide(
-                offset: active ? Offset.zero : const Offset(0, 0.015),
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOutCubic,
-                child: TickerMode(
-                  enabled: active,
-                  child: widget.children[i],
-                ),
-              ),
-            ),
+    _pages[widget.index] = widget.builders[widget.index]();
+    return IndexedStack(
+      sizing: StackFit.expand,
+      index: widget.index,
+      children: [
+        for (var i = 0; i < widget.builders.length; i++)
+          TickerMode(
+            enabled: i == widget.index,
+            child: _pages[i] ?? const SizedBox.shrink(),
           ),
-        );
-      }),
+      ],
     );
   }
 }
@@ -481,38 +446,43 @@ class HeroLimeCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  overline.toUpperCase(),
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.9,
-                    color: AcadColors.inkMuted,
+                Expanded(
+                  child: Text(
+                    overline.toUpperCase(),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.9,
+                      color: AcadColors.inkMuted,
+                    ),
                   ),
                 ),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: AcadColors.obsidian,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(badgeIcon, size: 13, color: AcadColors.lime),
-                      const SizedBox(width: 5),
-                      Text(
-                        badgeText,
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: AcadColors.obsidian,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(badgeIcon, size: 13, color: AcadColors.lime),
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: Text(
+                            badgeText,
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                            ),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -523,31 +493,33 @@ class HeroLimeCard extends StatelessWidget {
               children: [
                 Text(
                   primaryValue,
-                  style: AcadTheme.displayNum(context, size: 46),
+                  style: AcadTheme.displayNum(context, size: 46, color: AcadColors.inkPrimary),
                 ),
                 const SizedBox(width: 8),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        primaryUnit,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: AcadColors.inkPrimary,
+                Flexible(
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          primaryUnit,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: AcadColors.inkPrimary,
+                          ),
                         ),
-                      ),
-                      Text(
-                        secondaryCaption,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                          color: AcadColors.inkMuted,
+                        Text(
+                          secondaryCaption,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: AcadColors.inkMuted,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -625,7 +597,6 @@ class CompactStatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = AcadColors.isDark(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       decoration: BoxDecoration(
@@ -668,9 +639,7 @@ class CompactStatCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w500,
-                      color: isDark
-                          ? AcadColors.darkTextMuted
-                          : AcadColors.inkSubtle,
+                      color: AcadColors.textMuted(context),
                     ),
                   ),
                 ],
@@ -830,13 +799,13 @@ class FloatingPillNavBar extends StatelessWidget {
     Widget buildTab(int idx, NavTabItem item) {
       final active = idx == currentIndex;
       return GestureDetector(
-        onTap: () => onSelectTab(idx),
+        onTap: active ? null : () => onSelectTab(idx),
         behavior: HitTestBehavior.opaque,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 220),
           curve: Curves.easeOutCubic,
           padding: EdgeInsets.symmetric(
-            horizontal: active ? 18 : 14,
+            horizontal: active ? 14 : 8,
             vertical: 12,
           ),
           decoration: BoxDecoration(
@@ -854,17 +823,21 @@ class FloatingPillNavBar extends StatelessWidget {
                 color: active
                     ? (isDark ? AcadColors.obsidian : Colors.white)
                     : (isDark
-                        ? AcadColors.darkTextMuted
-                        : const Color(0xFF2D332D)),
+                          ? AcadColors.darkTextMuted
+                          : const Color(0xFF2D332D)),
               ),
               if (active) ...[
                 const SizedBox(width: 8),
-                Text(
-                  item.label,
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                    color: isDark ? AcadColors.obsidian : Colors.white,
+                Flexible(
+                  child: Text(
+                    item.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: isDark ? AcadColors.obsidian : Colors.white,
+                    ),
                   ),
                 ),
               ],
@@ -874,26 +847,33 @@ class FloatingPillNavBar extends StatelessWidget {
       );
     }
 
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
-      decoration: BoxDecoration(
-        color: isDark ? AcadColors.darkCard : Colors.white,
-        borderRadius: BorderRadius.circular(40),
-        border: Border.all(color: AcadColors.border(context)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.08),
-            blurRadius: 24,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          for (var i = 0; i < tabs.length; i++) buildTab(i, tabs[i]),
-        ],
+    return SafeArea(
+      top: false,
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+        decoration: BoxDecoration(
+          color: isDark ? AcadColors.darkCard : Colors.white,
+          borderRadius: BorderRadius.circular(40),
+          border: Border.all(color: AcadColors.border(context)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.08),
+              blurRadius: 24,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            for (var i = 0; i < tabs.length; i++)
+              Flexible(
+                flex: i == currentIndex ? 3 : 1,
+                child: buildTab(i, tabs[i]),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -958,8 +938,10 @@ class _InteractiveDarkBarChartState extends State<InteractiveDarkBarChart> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 8,
+            runSpacing: 4,
             children: [
               Text(
                 widget.title,
@@ -991,109 +973,128 @@ class _InteractiveDarkBarChartState extends State<InteractiveDarkBarChart> {
               ),
             )
           else
-            SizedBox(
-              height: 165,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: List.generate(widget.data.length, (i) {
-                  final d = widget.data[i];
-                  final selected = i == _selectedIdx;
-                  final ratio = (d.value / safeMax).clamp(0.12, 1.0);
-                  return Expanded(
-                    child: GestureDetector(
-                      onTap: () => setState(() => _selectedIdx = i),
-                      behavior: HitTestBehavior.opaque,
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          AnimatedScale(
-                            scale: selected ? 1.0 : 0.7,
-                            duration: const Duration(milliseconds: 200),
-                            curve: Curves.easeOutBack,
-                            child: AnimatedOpacity(
-                              opacity: selected ? 1.0 : 0.0,
-                              duration: const Duration(milliseconds: 180),
-                              child: Container(
-                                margin: const EdgeInsets.only(bottom: 8),
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 3),
-                                decoration: BoxDecoration(
-                                  color: isDark
-                                      ? Colors.white
-                                      : AcadColors.obsidian,
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: Text(
-                                  d.tooltipText,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: isDark
-                                        ? AcadColors.obsidian
-                                        : Colors.white,
+            LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: SizedBox(
+                  width: math.max(
+                    constraints.maxWidth,
+                    widget.data.length * 64.0,
+                  ),
+                  height: 165,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: List.generate(widget.data.length, (i) {
+                      final d = widget.data[i];
+                      final selected = i == _selectedIdx;
+                      final ratio = (d.value / safeMax).clamp(0.0, 1.0);
+                      return Expanded(
+                        child: GestureDetector(
+                          onTap: () => setState(() => _selectedIdx = i),
+                          behavior: HitTestBehavior.opaque,
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              AnimatedScale(
+                                scale: selected ? 1.0 : 0.7,
+                                duration: const Duration(milliseconds: 200),
+                                curve: Curves.easeOutBack,
+                                child: AnimatedOpacity(
+                                  opacity: selected ? 1.0 : 0.0,
+                                  duration: const Duration(milliseconds: 180),
+                                  child: Container(
+                                    margin: const EdgeInsets.only(bottom: 8),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: isDark
+                                          ? Colors.white
+                                          : AcadColors.obsidian,
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text(
+                                      d.tooltipText,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: isDark
+                                            ? AcadColors.obsidian
+                                            : Colors.white,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                          ),
-                          Expanded(
-                            child: Align(
-                              alignment: Alignment.bottomCenter,
-                              child: TweenAnimationBuilder<double>(
-                                tween: Tween<double>(begin: 0.12, end: ratio),
-                                duration: Duration(milliseconds: 450 + i * 55),
-                                curve: Curves.easeOutCubic,
-                                builder: (context, animRatio, child) =>
-                                    FractionallySizedBox(
-                                  heightFactor: animRatio,
-                                  child: child,
-                                ),
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 240),
-                                  width: 24,
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(12),
-                                    gradient: selected
-                                        ? const LinearGradient(
-                                            begin: Alignment.topCenter,
-                                            end: Alignment.bottomCenter,
-                                            colors: [
-                                              AcadColors.limeBright,
-                                              AcadColors.limeDeep,
-                                            ],
-                                          )
-                                        : null,
-                                    color: selected
-                                        ? null
-                                        : (isDark
-                                            ? const Color(0xFF33382E)
-                                            : const Color(0xFFE6EAD9)),
+                              Expanded(
+                                child: Align(
+                                  alignment: Alignment.bottomCenter,
+                                  child: TweenAnimationBuilder<double>(
+                                    tween: Tween<double>(
+                                      begin: ratio,
+                                      end: ratio,
+                                    ),
+                                    duration: Duration(
+                                      milliseconds: 450 + i * 55,
+                                    ),
+                                    curve: Curves.easeOutCubic,
+                                    builder: (context, animRatio, child) =>
+                                        FractionallySizedBox(
+                                          heightFactor: animRatio,
+                                          child: child,
+                                        ),
+                                    child: AnimatedContainer(
+                                      duration: const Duration(
+                                        milliseconds: 240,
+                                      ),
+                                      width: 24,
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(12),
+                                        gradient: selected
+                                            ? const LinearGradient(
+                                                begin: Alignment.topCenter,
+                                                end: Alignment.bottomCenter,
+                                                colors: [
+                                                  AcadColors.limeBright,
+                                                  AcadColors.limeDeep,
+                                                ],
+                                              )
+                                            : null,
+                                        color: selected
+                                            ? null
+                                            : (isDark
+                                                  ? const Color(0xFF33382E)
+                                                  : const Color(0xFFE6EAD9)),
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
+                              const SizedBox(height: 10),
+                              Text(
+                                d.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: selected
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: selected
+                                      ? AcadColors.textPrimary(context)
+                                      : AcadColors.textMuted(context),
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 10),
-                          Text(
-                            d.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight:
-                                  selected ? FontWeight.w700 : FontWeight.w500,
-                              color: selected
-                                  ? AcadColors.textPrimary(context)
-                                  : AcadColors.textMuted(context),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }),
+                        ),
+                      );
+                    }),
+                  ),
+                ),
               ),
             ),
         ],
@@ -1335,19 +1336,21 @@ class StickyBottomActionBar extends StatelessWidget {
 class PillBadge extends StatelessWidget {
   final String text;
   final Color bgColor;
-  final Color textColor;
+  final Color? textColor;
   final IconData? icon;
 
   const PillBadge({
     super.key,
     required this.text,
     this.bgColor = AcadColors.lime,
-    this.textColor = AcadColors.obsidian,
+    this.textColor,
     this.icon,
   });
 
   @override
   Widget build(BuildContext context) {
+    final foreground = textColor ?? (ThemeData.estimateBrightnessForColor(bgColor) == Brightness.dark
+        ? AcadColors.darkTextPrimary : AcadColors.obsidian);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
@@ -1358,7 +1361,7 @@ class PillBadge extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 13, color: textColor),
+            Icon(icon, size: 13, color: foreground),
             const SizedBox(width: 4),
           ],
           Text(
@@ -1366,7 +1369,7 @@ class PillBadge extends StatelessWidget {
             style: TextStyle(
               fontSize: 11.5,
               fontWeight: FontWeight.w700,
-              color: textColor,
+              color: foreground,
             ),
           ),
         ],
@@ -1385,7 +1388,7 @@ Future<void> showServerConfigDialog(
   await showDialog(
     context: context,
     builder: (ctx) => AlertDialog(
-      backgroundColor: AcadColors.cardLight,
+      backgroundColor: AcadColors.card(context),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       title: const Text(
         'Backend API URL',
@@ -1395,9 +1398,9 @@ Future<void> showServerConfigDialog(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Use http://localhost:5000 for desktop/iOS, http://10.0.2.2:5000 for Android emulator, or your PC LAN IP for a physical phone.',
-            style: TextStyle(fontSize: 12.5, color: AcadColors.inkMuted),
+            style: TextStyle(fontSize: 12.5, color: AcadColors.textMuted(context)),
           ),
           const SizedBox(height: 12),
           TextField(
@@ -1439,7 +1442,7 @@ Future<void> showCsvExportModal(
   await showModalBottomSheet(
     context: context,
     isScrollControlled: true,
-    backgroundColor: AcadColors.cardLight,
+    backgroundColor: AcadColors.card(context),
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
     ),

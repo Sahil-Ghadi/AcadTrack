@@ -113,7 +113,7 @@ export default function CsvImportWizard({
   const entityTitle = isFaculty
     ? "Faculty"
     : isMarks
-    ? `Internal Marks (${component || ""})`
+    ? component ? `Internal Marks (${component})` : "Internal Marks"
     : isAttendance
     ? "Attendance"
     : isTimetable
@@ -489,7 +489,7 @@ export default function CsvImportWizard({
             <div className="mt-4 p-3 rounded-xl bg-blue-50 border border-blue-100 text-blue-800 text-xs flex items-start gap-2">
               <HelpCircle className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
               <div>
-                <strong>Validation Notice:</strong> Marks are validated against assessment maximum marks and student section/lab enrollment. Existing scores will NOT be overwritten.
+                <strong>Validation Notice:</strong> Marks are validated against assessment maximum marks and student section/lab enrollment. Existing scores are preserved. Leave pending marks blank, enter 0 for zero, and clear calculated cells on edited rows.
               </div>
             </div>
           ) : isAttendance ? (
@@ -800,7 +800,9 @@ export default function CsvImportWizard({
                           {r.mapped.student_name || "-"}
                         </td>
                         <td className="px-3 py-2 text-center font-bold text-gray-800">
-                          {r.mapped.marks ?? r.mapped.marks_obtained ?? "-"}
+                          {component
+                            ? r.mapped.marks ?? "-"
+                            : `${r.mapped.it1 ?? "—"} / ${r.mapped.it2 ?? "—"} / ${r.mapped.it3 ?? "—"} · Assign ${r.mapped.assignment_marks ?? "—"} · Internal ${r.mapped.total_internal_marks ?? "—"}`}
                         </td>
                       </>
                     ) : isAttendance ? (

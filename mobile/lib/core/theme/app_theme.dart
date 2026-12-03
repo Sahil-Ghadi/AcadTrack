@@ -33,10 +33,10 @@ class AcadColors {
 
   // Typography
   static const Color inkPrimary = Color(0xFF111310);
-  static const Color inkMuted = Color(0xFF72796B);
+  static const Color inkMuted = Color(0xFF646D5D);
   static const Color inkSubtle = Color(0xFF9CA394);
   static const Color darkTextPrimary = Color(0xFFF7F9F2);
-  static const Color darkTextMuted = Color(0xFF8D9484);
+  static const Color darkTextMuted = Color(0xFFACB4A3);
 
   // Semantic Accents
   static const Color dotLime = Color(0xFF9ED420);
@@ -156,6 +156,11 @@ class AcadTheme {
 
     return base.copyWith(
       pageTransitionsTheme: _pageTransitions,
+      snackBarTheme: const SnackBarThemeData(
+        backgroundColor: AcadColors.obsidian,
+        contentTextStyle: TextStyle(color: AcadColors.darkTextPrimary),
+        actionTextColor: AcadColors.lime,
+      ),
       textTheme: GoogleFonts.plusJakartaSansTextTheme(base.textTheme).apply(
         bodyColor: AcadColors.inkPrimary,
         displayColor: AcadColors.inkPrimary,
@@ -213,6 +218,11 @@ class AcadTheme {
 
     return base.copyWith(
       pageTransitionsTheme: _pageTransitions,
+      snackBarTheme: const SnackBarThemeData(
+        backgroundColor: AcadColors.obsidian,
+        contentTextStyle: TextStyle(color: AcadColors.darkTextPrimary),
+        actionTextColor: AcadColors.lime,
+      ),
       textTheme: GoogleFonts.plusJakartaSansTextTheme(base.textTheme).apply(
         bodyColor: AcadColors.darkTextPrimary,
         displayColor: AcadColors.darkTextPrimary,
@@ -264,11 +274,7 @@ class _AcadPageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    final curved = CurvedAnimation(
-      parent: animation,
-      curve: Curves.easeOutCubic,
-      reverseCurve: Curves.easeInCubic,
-    );
+    final curved = animation.drive(CurveTween(curve: Curves.easeOutCubic));
     return FadeTransition(
       opacity: curved,
       child: SlideTransition(

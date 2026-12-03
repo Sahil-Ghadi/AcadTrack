@@ -1,3 +1,4 @@
+import '../../core/widgets/csv_workflow.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/models/acadtrack_models.dart';
 import '../../core/services/api_client.dart';
@@ -23,6 +24,8 @@ class _CollegeAdminShellState extends State<CollegeAdminShell> {
   List<AcademicTerm> _terms = [];
   double _threshold = 75.0;
   bool _loading = true;
+  bool _hasLoaded = false;
+  int _loadVersion = 0;
   String? _error;
 
   @override
@@ -32,6 +35,7 @@ class _CollegeAdminShellState extends State<CollegeAdminShell> {
   }
 
   Future<void> _loadAll() async {
+    final version = ++_loadVersion;
     setState(() {
       _loading = true;
       _error = null;
@@ -44,8 +48,9 @@ class _CollegeAdminShellState extends State<CollegeAdminShell> {
         widget.api.listAcademicTerms(),
         widget.api.getAttendanceThreshold(),
       ]);
-      if (!mounted) return;
+      if (!mounted || version != _loadVersion) return;
       setState(() {
+        _hasLoaded = true;
         _analytics = results[0] as List<DepartmentAnalytics>;
         _departments = results[1] as List<DepartmentItem>;
         _programs = results[2] as List<ProgramItem>;
@@ -53,9 +58,14 @@ class _CollegeAdminShellState extends State<CollegeAdminShell> {
         _threshold = results[4] as double;
       });
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
+      if (!mounted || version != _loadVersion) return;
+      if (_hasLoaded) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      } else {
+        setState(() => _error = e.toString());
+      }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && version == _loadVersion) setState(() => _loading = false);
     }
   }
 
@@ -65,7 +75,7 @@ class _CollegeAdminShellState extends State<CollegeAdminShell> {
 
     await showModalBottomSheet(
       context: context,
-      backgroundColor: AcadColors.cardLight,
+      backgroundColor: AcadColors.card(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -87,9 +97,9 @@ class _CollegeAdminShellState extends State<CollegeAdminShell> {
                 ],
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'Student eligibility recalculates immediately across the institution.',
-                style: TextStyle(fontSize: 12.5, color: AcadColors.inkMuted),
+                style: TextStyle(fontSize: 12.5, color: AcadColors.textMuted(context)),
               ),
               const SizedBox(height: 12),
               Slider(
@@ -97,7 +107,7 @@ class _CollegeAdminShellState extends State<CollegeAdminShell> {
                 min: 50,
                 max: 95,
                 divisions: 45,
-                activeColor: AcadColors.obsidian,
+                activeColor: Theme.of(context).colorScheme.primary,
                 onChanged: (v) => setS(() => temp = v.roundToDouble()),
               ),
               const SizedBox(height: 8),
@@ -148,7 +158,7 @@ class _CollegeAdminShellState extends State<CollegeAdminShell> {
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AcadColors.cardLight,
+      backgroundColor: AcadColors.card(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -175,7 +185,7 @@ class _CollegeAdminShellState extends State<CollegeAdminShell> {
               ),
               if (err != null) ...[
                 const SizedBox(height: 8),
-                Text(err!, style: const TextStyle(color: AcadColors.dangerText)),
+                Text(err!, style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
               ],
               const SizedBox(height: 14),
               SizedBox(
@@ -218,26 +228,23 @@ class _CollegeAdminShellState extends State<CollegeAdminShell> {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 280),
-      curve: Curves.easeOutCubic,
+    return ColoredBox(
       color: AcadColors.bg(context),
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        extendBody: true,
-        body: _loading
+        body: _loading && !_hasLoaded
             ? const Center(
-                child: CircularProgressIndicator(color: AcadColors.obsidian),
+                child: CircularProgressIndicator(),
               )
             : _error != null
-                ? Center(child: Text(_error!))
-                : AnimatedTabStack(
+                ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Text(_error!), TextButton(onPressed: _loadAll, child: const Text('Retry'))]))
+                : DashboardTabs(
                     index: _tabIndex,
-                    children: [
-                      _buildOverviewTab(),
-                      _buildStructureTab(),
-                      _buildInsightsTab(),
-                      _buildPolicyTab(),
+                    builders: [
+                      _buildOverviewTab,
+                      _buildStructureTab,
+                      _buildInsightsTab,
+                      _buildPolicyTab,
                     ],
                   ),
         bottomNavigationBar: FloatingPillNavBar(
@@ -269,11 +276,11 @@ class _CollegeAdminShellState extends State<CollegeAdminShell> {
     final activeTerm = currentTerms.isNotEmpty ? currentTerms.first : null;
 
     return RefreshIndicator(
-      onRefresh: _loadAll,
+      onRefresh: () async { if (!_loading) await _loadAll(); },
       child: SafeArea(
         bottom: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 110),
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
           children: [
             GreetingHeader(
               greeting: 'Institution Portal,',
@@ -282,7 +289,7 @@ class _CollegeAdminShellState extends State<CollegeAdminShell> {
               limeIcon: Icons.policy_outlined,
               onLimeTap: _showThresholdEditor,
               menuIcon: Icons.refresh_rounded,
-              onMenuTap: _loadAll,
+              onMenuTap: () { if (!_loading) _loadAll(); },
             ),
             const SizedBox(height: 16),
             DayStripCalendar(
@@ -358,9 +365,9 @@ class _CollegeAdminShellState extends State<CollegeAdminShell> {
                   margin: const EdgeInsets.only(bottom: 10),
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: AcadColors.cardLight,
+                    color: AcadColors.card(context),
                     borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: AcadColors.borderLight),
+                    border: Border.all(color: AcadColors.border(context)),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -386,8 +393,8 @@ class _CollegeAdminShellState extends State<CollegeAdminShell> {
                       const SizedBox(height: 2),
                       Text(
                         '${d.totalStudents} students • ${d.totalFaculty} faculty • ${d.belowThresholdCount} below ${_threshold.toInt()}%',
-                        style: const TextStyle(
-                            fontSize: 12, color: AcadColors.inkMuted),
+                        style: TextStyle(
+                            fontSize: 12, color: AcadColors.textMuted(context)),
                       ),
                     ],
                   ),
@@ -402,7 +409,7 @@ class _CollegeAdminShellState extends State<CollegeAdminShell> {
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 14, 18, 110),
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -419,13 +426,17 @@ class _CollegeAdminShellState extends State<CollegeAdminShell> {
               ),
             ],
           ),
+          Wrap(spacing: 8, children: [
+            CsvAction(api: widget.api, entity: 'student', label: 'Student CSV', refresh: _loadAll),
+            CsvAction(api: widget.api, entity: 'faculty', label: 'Faculty CSV', refresh: _loadAll),
+          ]),
           const SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              color: AcadColors.cardLight,
+              color: AcadColors.card(context),
               borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: AcadColors.borderLight),
+              border: Border.all(color: AcadColors.border(context)),
             ),
             child: Row(
               children: ['Departments', 'Programs', 'Terms']
@@ -449,7 +460,7 @@ class _CollegeAdminShellState extends State<CollegeAdminShell> {
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
                           color:
-                              active ? AcadColors.lime : AcadColors.inkMuted,
+                              active ? AcadColors.lime : AcadColors.textMuted(context),
                         ),
                       ),
                     ),
@@ -464,9 +475,9 @@ class _CollegeAdminShellState extends State<CollegeAdminShell> {
                   margin: const EdgeInsets.only(bottom: 10),
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: AcadColors.cardLight,
+                    color: AcadColors.card(context),
                     borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: AcadColors.borderLight),
+                    border: Border.all(color: AcadColors.border(context)),
                   ),
                   child: Row(
                     children: [
@@ -480,7 +491,7 @@ class _CollegeAdminShellState extends State<CollegeAdminShell> {
                       PillBadge(
                         text: d.isActive ? 'Active' : 'Inactive',
                         bgColor:
-                            d.isActive ? AcadColors.lime : AcadColors.cardSoft,
+                            d.isActive ? AcadColors.lime : AcadColors.cardMuted(context),
                       ),
                     ],
                   ),
@@ -490,9 +501,9 @@ class _CollegeAdminShellState extends State<CollegeAdminShell> {
                   margin: const EdgeInsets.only(bottom: 10),
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: AcadColors.cardLight,
+                    color: AcadColors.card(context),
                     borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: AcadColors.borderLight),
+                    border: Border.all(color: AcadColors.border(context)),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -503,7 +514,7 @@ class _CollegeAdminShellState extends State<CollegeAdminShell> {
                           const SizedBox(width: 6),
                           PillBadge(
                             text: '${p.durationYears} yrs',
-                            bgColor: AcadColors.cardSoft,
+                            bgColor: AcadColors.cardMuted(context),
                           ),
                         ],
                       ),
@@ -512,8 +523,8 @@ class _CollegeAdminShellState extends State<CollegeAdminShell> {
                           style: const TextStyle(
                               fontSize: 15, fontWeight: FontWeight.w700)),
                       Text(p.departmentName,
-                          style: const TextStyle(
-                              fontSize: 12, color: AcadColors.inkMuted)),
+                          style: TextStyle(
+                              fontSize: 12, color: AcadColors.textMuted(context))),
                     ],
                   ),
                 ))
@@ -522,9 +533,9 @@ class _CollegeAdminShellState extends State<CollegeAdminShell> {
                   margin: const EdgeInsets.only(bottom: 10),
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: AcadColors.cardLight,
+                    color: AcadColors.card(context),
                     borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: AcadColors.borderLight),
+                    border: Border.all(color: AcadColors.border(context)),
                   ),
                   child: Row(
                     children: [
@@ -536,8 +547,8 @@ class _CollegeAdminShellState extends State<CollegeAdminShell> {
                                 style: const TextStyle(
                                     fontSize: 15, fontWeight: FontWeight.w700)),
                             Text('${t.startDate} to ${t.endDate}',
-                                style: const TextStyle(
-                                    fontSize: 12, color: AcadColors.inkMuted)),
+                                style: TextStyle(
+                                    fontSize: 12, color: AcadColors.textMuted(context))),
                           ],
                         ),
                       ),
@@ -583,7 +594,7 @@ class _CollegeAdminShellState extends State<CollegeAdminShell> {
       child: SafeArea(
         bottom: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 110),
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
           children: [
             Row(
               children: [
@@ -680,16 +691,16 @@ class _CollegeAdminShellState extends State<CollegeAdminShell> {
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 14, 18, 110),
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
         children: [
           const Text('Policy & Settings',
               style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
           const SizedBox(height: 16),
           ListTile(
-            tileColor: AcadColors.cardLight,
+            tileColor: AcadColors.card(context),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(22),
-              side: const BorderSide(color: AcadColors.borderLight),
+              side: BorderSide(color: AcadColors.border(context)),
             ),
             leading: const CircleIconBtn(
               icon: Icons.verified_user_rounded,
@@ -703,10 +714,10 @@ class _CollegeAdminShellState extends State<CollegeAdminShell> {
           ),
           const SizedBox(height: 10),
           ListTile(
-            tileColor: AcadColors.cardLight,
+            tileColor: AcadColors.card(context),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(22),
-              side: const BorderSide(color: AcadColors.borderLight),
+              side: BorderSide(color: AcadColors.border(context)),
             ),
             leading: const CircleIconBtn(icon: Icons.dns_outlined),
             title: const Text('Backend API URL',
@@ -720,10 +731,10 @@ class _CollegeAdminShellState extends State<CollegeAdminShell> {
           ),
           const SizedBox(height: 10),
           ListTile(
-            tileColor: AcadColors.cardLight,
+            tileColor: AcadColors.card(context),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(22),
-              side: const BorderSide(color: AcadColors.borderLight),
+              side: BorderSide(color: AcadColors.border(context)),
             ),
             leading: const CircleIconBtn(
               icon: Icons.logout_rounded,

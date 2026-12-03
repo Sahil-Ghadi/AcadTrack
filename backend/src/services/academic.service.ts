@@ -1,3 +1,4 @@
+import { internalScheme } from "../utils/internal-marks";
 import bcrypt from "bcrypt";
 import pool from "../config/db";
 import { computeYearLabel } from "../utils/yearLabel";
@@ -203,7 +204,7 @@ export async function listSubjects(
 ) {
   const { rows } = await pool.query(
     `SELECT s.id, s.department_id, s.code, s.name, s.subject_type,
-            s.semester, s.is_elective, s.max_it_marks, s.max_assignment_marks,
+            s.semester, s.is_elective, s.max_it_marks, s.max_assignment_marks, s.max_final_exam_marks,
             s.is_active, d.name AS department_name, d.code AS department_code
        FROM subject s
        JOIN department d ON d.id = s.department_id
@@ -227,6 +228,7 @@ export async function createSubject(
     is_elective: boolean;
     max_it_marks: number;
     max_assignment_marks: number;
+    max_final_exam_marks?: number;
   },
 ) {
   const check = await pool.query(
@@ -238,9 +240,9 @@ export async function createSubject(
   }
 
   const { rows } = await pool.query(
-    `INSERT INTO subject (department_id, code, name, subject_type, semester, is_elective, max_it_marks, max_assignment_marks)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-     RETURNING id, department_id, code, name, subject_type, semester, is_elective, max_it_marks, max_assignment_marks, is_active`,
+    `INSERT INTO subject (department_id, code, name, subject_type, semester, is_elective, max_it_marks, max_assignment_marks, max_final_exam_marks)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+     RETURNING id, department_id, code, name, subject_type, semester, is_elective, max_it_marks, max_assignment_marks, max_final_exam_marks, is_active`,
     [
       data.department_id,
       data.code,
@@ -250,6 +252,7 @@ export async function createSubject(
       data.is_elective,
       data.max_it_marks,
       data.max_assignment_marks,
+      data.max_final_exam_marks ?? null,
     ],
   );
   return rows[0];
@@ -265,8 +268,10 @@ export async function updateSubject(
     is_elective?: boolean;
     max_it_marks?: number;
     max_assignment_marks?: number;
+    max_final_exam_marks?: number | null;
     is_active?: boolean;
   },
+  departmentId?: number,
 ) {
   const { rows } = await pool.query(
     `UPDATE subject s
@@ -276,11 +281,18 @@ export async function updateSubject(
             is_elective          = COALESCE($6, s.is_elective),
             max_it_marks         = COALESCE($7, s.max_it_marks),
             max_assignment_marks = COALESCE($8, s.max_assignment_marks),
-            is_active            = COALESCE($9, s.is_active)
+            is_active            = COALESCE($9, s.is_active),
+            max_final_exam_marks = CASE WHEN $10::boolean THEN $11::numeric ELSE s.max_final_exam_marks END
        FROM department d
       WHERE s.id = $1 AND d.id = s.department_id AND d.college_id = $2
+        AND ($12::bigint IS NULL OR s.department_id = $12)
+        AND NOT EXISTS (
+          SELECT 1 FROM marks m JOIN subject_assignment sa ON sa.id = m.subject_assignment_id
+          WHERE sa.subject_id = s.id AND m.marks_obtained >
+            CASE WHEN m.component = 'ASSIGNMENT' THEN $8::numeric ELSE $7::numeric END
+        )
       RETURNING s.id, s.department_id, s.code, s.name, s.subject_type,
-                s.semester, s.is_elective, s.max_it_marks, s.max_assignment_marks, s.is_active`,
+                s.semester, s.is_elective, s.max_it_marks, s.max_assignment_marks, s.max_final_exam_marks, s.is_active`,
     [
       id,
       collegeId,
@@ -291,9 +303,22 @@ export async function updateSubject(
       data.max_it_marks ?? null,
       data.max_assignment_marks ?? null,
       data.is_active ?? null,
+      data.max_final_exam_marks !== undefined,
+      data.max_final_exam_marks ?? null,
+      departmentId ?? null,
     ],
   );
-  return rows[0] || null;
+  if (rows.length === 0 && (data.max_it_marks != null || data.max_assignment_marks != null)) {
+    const existing = await pool.query(
+      `SELECT 1 FROM subject s JOIN department d ON d.id = s.department_id
+        WHERE s.id = $1 AND d.college_id = $2 AND ($3::bigint IS NULL OR s.department_id = $3)`,
+      [id, collegeId, departmentId ?? null],
+    );
+    if (existing.rowCount) {
+      throw Object.assign(new Error("An assessment maximum cannot be lower than an existing score."), { status: 409 });
+    }
+  }
+  return rows[0] ?? null;
 }
 
 // ======================== SUBJECT ASSIGNMENTS ========================
@@ -305,7 +330,7 @@ export async function listSubjectAssignments(
   const { rows } = await pool.query(
     `SELECT sa.id, sa.subject_id, sa.faculty_id, sa.section_id, sa.lab_group_id, sa.term_id,
             su.code AS subject_code, su.name AS subject_name, su.subject_type, su.is_elective,
-            su.max_it_marks, su.max_assignment_marks,
+            su.max_it_marks, su.max_assignment_marks, su.max_final_exam_marks,
             f.full_name AS faculty_name, f.employee_code,
             sec.name AS section_name,
             b.start_year, b.end_year, p.level AS program_level,
@@ -337,7 +362,7 @@ export async function listSubjectAssignments(
       options?.userId ?? null,
     ],
   );
-  return rows;
+  return rows.map((row) => ({ ...row, ...internalScheme(row) }));
 }
 
 export async function createSubjectAssignment(

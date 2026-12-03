@@ -60,7 +60,6 @@ export default function FacultyDashboard() {
   // --- Tab 2: Marks Entry State ---
   const [assignments, setAssignments] = useState<any[]>([]);
   const [selectedAssignId, setSelectedAssignId] = useState<number | null>(null);
-  const [marksComponent, setMarksComponent] = useState<"IT1" | "IT2" | "IT3" | "ASSIGNMENT">("IT1");
   const [marksStudents, setMarksStudents] = useState<any[]>([]);
   const [marksData, setMarksData] = useState<
     Record<number, { it1: string; it2: string; it3: string; assignment: string }>
@@ -267,14 +266,14 @@ export default function FacultyDashboard() {
     setDownloadingMarksTemplate(true);
     try {
       const csvText = await apiFetch<string>(
-        `/api/import/template/marks?assignment_id=${selectedAssignId}&component=${marksComponent}`,
+        `/api/import/template/marks?assignment_id=${selectedAssignId}`,
       );
       const blob = new Blob([csvText], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
       const cleanCode = (currentAssignMeta?.subject_code || "subject").replace(/[^a-zA-Z0-9_-]/g, "_");
-      link.download = `marks_template_${cleanCode}_${marksComponent}.csv`;
+      link.download = `marks_template_${cleanCode}_internal.csv`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -872,18 +871,6 @@ export default function FacultyDashboard() {
                   ))}
                 </select>
 
-                {/* Assessment Component Selector */}
-                <select
-                  value={marksComponent}
-                  onChange={(e) => setMarksComponent(e.target.value as any)}
-                  className="px-3.5 py-2 border border-[#E7EAE0] rounded-xl text-xs font-bold text-[#111310] bg-[#EDF9B8] outline-none focus:border-[#111310]"
-                >
-                  <option value="IT1">IT1 (Test 1)</option>
-                  <option value="IT2">IT2 (Test 2)</option>
-                  <option value="IT3">IT3 (Test 3)</option>
-                  <option value="ASSIGNMENT">Assignment</option>
-                </select>
-
                 {/* Bulk Download & Import Actions */}
                 <button
                   type="button"
@@ -957,6 +944,9 @@ export default function FacultyDashboard() {
                     </th>
                     <th className="px-4 py-3 text-center font-bold text-[#72796B] uppercase tracking-wider">
                       Assignment (/{currentAssignMeta?.max_assignment_marks ?? 10})
+                    </th>
+                    <th className="px-4 py-3 text-center font-bold text-[#72796B] uppercase tracking-wider">
+                      Internal (/{currentAssignMeta?.max_internal_marks})
                     </th>
                   </tr>
                 </thead>
@@ -1038,6 +1028,9 @@ export default function FacultyDashboard() {
                                 : "border-[#E7EAE0] focus:border-[#111310]"
                             }`}
                           />
+                        </td>
+                        <td className="px-4 py-2 text-center">
+                          {st.total_internal_marks ?? "Pending"}
                         </td>
                       </tr>
                     );
@@ -1177,6 +1170,14 @@ export default function FacultyDashboard() {
                           {statsData.marksAverages.assignment !== null ? `${statsData.marksAverages.assignment} / ${statsData.assignment?.max_assignment_marks ?? 10}` : "Pending"}
                         </span>
                       </div>
+                      <div className="flex items-center justify-between p-3 rounded-xl bg-[#F5F6F1] border border-[#E7EAE0]">
+                        <span className="text-xs font-semibold text-[#72796B]">Internal Average</span>
+                        <span className="text-sm font-bold text-[#111310]">
+                          {statsData.marksAverages.total_internal_marks == null
+                            ? "Pending"
+                            : `${statsData.marksAverages.total_internal_marks} / ${statsData.assignment.max_internal_marks}`}
+                        </span>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1239,14 +1240,13 @@ export default function FacultyDashboard() {
               <CsvImportWizard
                 entityType="marks"
                 assignmentId={selectedAssignId}
-                component={marksComponent}
-                templateUrl={`/api/import/template/marks?assignment_id=${selectedAssignId}&component=${marksComponent}`}
-                templateFilename={`marks_template_${(currentAssignMeta?.subject_code || "subject").replace(/[^a-zA-Z0-9_-]/g, "_")}_${marksComponent}.csv`}
+                templateUrl={`/api/import/template/marks?assignment_id=${selectedAssignId}`}
+                templateFilename={`marks_template_${(currentAssignMeta?.subject_code || "subject").replace(/[^a-zA-Z0-9_-]/g, "_")}_internal.csv`}
                 onCancel={() => setShowMarksImportModal(false)}
                 onComplete={() => {
                   loadMarksForAssignment(selectedAssignId);
                   setShowMarksImportModal(false);
-                  setActionSuccess(`Marks for ${marksComponent} imported successfully!`);
+                  setActionSuccess(`Internal marks imported successfully!`);
                 }}
               />
             </div>

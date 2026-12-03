@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import '../../core/models/acadtrack_models.dart';
+import '../../core/models/attendance_streaks.dart';
 import '../../core/services/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/reference_widgets.dart';
 import '../../core/widgets/timetable_views.dart';
 import 'student_subject_detail_screen.dart';
 import 'student_insights_screen.dart';
+import 'student_streaks_screen.dart';
 
 class StudentShell extends StatefulWidget {
   final ApiClient api;
@@ -22,15 +24,46 @@ class _StudentShellState extends State<StudentShell> {
   AcademicTerm? _term;
   List<TimetableSlot> _slots = [];
   bool _loading = true;
+  bool _hasLoaded = false;
+  int _loadVersion = 0;
   String? _error;
+  AttendanceStreaks? _streaks;
+  bool _loadingStreaks = false;
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(onResume: () {
+      if (_tabIndex == 0 && ModalRoute.of(context)?.isCurrent == true) {
+        _loadStreaks();
+      }
+    });
     _loadData();
   }
 
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadStreaks() async {
+    if (_loadingStreaks) return;
+    setState(() => _loadingStreaks = true);
+    try {
+      final streaks = await widget.api.getMyStreaks();
+      if (mounted) setState(() => _streaks = streaks);
+    } catch (_) {
+      // The card still opens the streak screen, where the request can be retried.
+    } finally {
+      if (mounted) setState(() => _loadingStreaks = false);
+    }
+  }
+
   Future<void> _loadData() async {
+    _loadStreaks();
+    final version = ++_loadVersion;
     setState(() {
       _loading = true;
       _error = null;
@@ -46,16 +79,22 @@ class _StudentShellState extends State<StudentShell> {
         sectionId: report.student.sectionId,
         termId: term?.id,
       );
-      if (!mounted) return;
+      if (!mounted || version != _loadVersion) return;
       setState(() {
+        _hasLoaded = true;
         _report = report;
         _term = term;
         _slots = slots;
       });
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
+      if (!mounted || version != _loadVersion) return;
+      if (_hasLoaded) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      } else {
+        setState(() => _error = e.toString());
+      }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && version == _loadVersion) setState(() => _loading = false);
     }
   }
 
@@ -68,30 +107,27 @@ class _StudentShellState extends State<StudentShell> {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 280),
-      curve: Curves.easeOutCubic,
+    return ColoredBox(
       color: AcadColors.bg(context),
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        extendBody: true,
-        body: _loading
+        body: _loading && !_hasLoaded
             ? const Center(
-                child: CircularProgressIndicator(color: AcadColors.obsidian),
+                child: CircularProgressIndicator(),
               )
             : _error != null
                 ? _ErrorView(message: _error!, onRetry: _loadData)
-                : AnimatedTabStack(
+                : DashboardTabs(
                     index: _tabIndex,
-                    children: [
-                      _buildTodayTab(),
-                      _buildScheduleTab(),
-                      StudentInsightsScreen(
+                    builders: [
+                      _buildTodayTab,
+                      _buildScheduleTab,
+                      () => StudentInsightsScreen(
                         report: _report!,
                         term: _term,
                         onBack: () => setState(() => _tabIndex = 0),
                       ),
-                      _buildProfileTab(),
+                      _buildProfileTab,
                     ],
                   ),
         bottomNavigationBar: FloatingPillNavBar(
@@ -119,12 +155,7 @@ class _StudentShellState extends State<StudentShell> {
         : list.map((s) => s.attendancePct).reduce((a, b) => a + b) /
             list.length;
 
-    final allMarks = r.subjects
-        .expand((s) => [s.it1, s.it2, s.it3].whereType<double>())
-        .toList();
-    final avgIt = allMarks.isEmpty
-        ? 0.0
-        : allMarks.reduce((a, b) => a + b) / allMarks.length;
+    final internalPct = r.internalMarksPct;
 
     final selectedDow = _selectedDate.weekday; // 1=Mon..7=Sun
     final daySlots = _slots
@@ -138,12 +169,12 @@ class _StudentShellState extends State<StudentShell> {
         : 'All ${r.subjects.length} subjects meet the ${r.threshold.toInt()}% university threshold. Tap to inspect subject breakdown.';
 
     return RefreshIndicator(
-      onRefresh: _loadData,
-      color: AcadColors.obsidian,
+      onRefresh: () async { if (!_loading) await _loadData(); },
+      color: Theme.of(context).colorScheme.primary,
       child: SafeArea(
         bottom: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 110),
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
           children: [
             GreetingHeader(
               greeting: _greeting(),
@@ -152,7 +183,7 @@ class _StudentShellState extends State<StudentShell> {
               limeIcon: Icons.bolt_rounded,
               onLimeTap: () => setState(() => _tabIndex = 2),
               menuIcon: Icons.refresh_rounded,
-              onMenuTap: _loadData,
+              onMenuTap: () { if (!_loading) _loadData(); },
             ),
             const SizedBox(height: 16),
             DayStripCalendar(
@@ -184,6 +215,20 @@ class _StudentShellState extends State<StudentShell> {
               onTap: () => setState(() => _tabIndex = 2),
             ),
             const SizedBox(height: 14),
+            StudentStreakCard(
+              streaks: _streaks,
+              loading: _loadingStreaks,
+              onTap: () async {
+                await Navigator.push<void>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => StudentStreaksScreen(api: widget.api),
+                  ),
+                );
+                if (mounted) _loadStreaks();
+              },
+            ),
+            const SizedBox(height: 14),
             Row(
               children: [
                 Expanded(
@@ -208,10 +253,10 @@ class _StudentShellState extends State<StudentShell> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: CompactStatCard(
-                    label: 'IT Avg',
-                    value: avgIt.toStringAsFixed(1),
-                    target: '/20',
-                    progress: avgIt / 20,
+                    label: 'Internal Avg',
+                    value: internalPct?.toStringAsFixed(0) ?? '—',
+                    target: internalPct == null ? '' : '%',
+                    progress: (internalPct ?? 0) / 100,
                     barColor: AcadColors.dotBlue,
                   ),
                 ),
@@ -255,12 +300,12 @@ class _StudentShellState extends State<StudentShell> {
                   ),
                   GestureDetector(
                     onTap: () => setState(() => _tabIndex = 1),
-                    child: const Text(
+                    child: Text(
                       'See plan',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: AcadColors.inkMuted,
+                        color: AcadColors.textMuted(context),
                       ),
                     ),
                   ),
@@ -279,9 +324,9 @@ class _StudentShellState extends State<StudentShell> {
                       width: 190,
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: AcadColors.cardLight,
+                        color: AcadColors.card(context),
                         borderRadius: BorderRadius.circular(22),
-                        border: Border.all(color: AcadColors.borderLight),
+                        border: Border.all(color: AcadColors.border(context)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -292,14 +337,14 @@ class _StudentShellState extends State<StudentShell> {
                             children: [
                               PillBadge(
                                 text: slot.subjectCode,
-                                bgColor: AcadColors.cardSoft,
+                                bgColor: AcadColors.cardMuted(context),
                               ),
                               Text(
                                 slot.room,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w600,
-                                  color: AcadColors.inkMuted,
+                                  color: AcadColors.textMuted(context),
                                 ),
                               ),
                             ],
@@ -334,10 +379,10 @@ class _StudentShellState extends State<StudentShell> {
                 ),
                 Text(
                   '${r.subjects.length} courses',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
-                    color: AcadColors.inkMuted,
+                    color: AcadColors.textMuted(context),
                   ),
                 ),
               ],
@@ -368,7 +413,7 @@ class _StudentShellState extends State<StudentShell> {
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 14, 18, 110),
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -386,8 +431,8 @@ class _StudentShellState extends State<StudentShell> {
                   ),
                   Text(
                     'Section ${_report?.student.sectionName ?? ''} • ${_term?.label ?? 'Active Term'}',
-                    style: const TextStyle(
-                        fontSize: 12.5, color: AcadColors.inkMuted),
+                    style: TextStyle(
+                        fontSize: 12.5, color: AcadColors.textMuted(context)),
                   ),
                 ],
               ),
@@ -416,7 +461,7 @@ class _StudentShellState extends State<StudentShell> {
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 14, 18, 110),
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
         children: [
           const Text(
             'Student Profile',
@@ -562,17 +607,17 @@ class _SubjectCard extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         '${subject.facultyName} • ${subject.presentCount}/${subject.totalLectures} lectures',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: AcadColors.inkMuted,
+                          color: AcadColors.textMuted(context),
                         ),
                       ),
                     ],
                   ),
                 ),
-                const Icon(
+                Icon(
                   Icons.chevron_right_rounded,
-                  color: AcadColors.inkSubtle,
+                  color: AcadColors.textMuted(context),
                 ),
               ],
             ),
@@ -582,7 +627,7 @@ class _SubjectCard extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: (subject.attendancePct / 100).clamp(0.0, 1.0),
                 minHeight: 6,
-                backgroundColor: AcadColors.cardSoft,
+                backgroundColor: AcadColors.cardMuted(context),
                 valueColor: AlwaysStoppedAnimation<Color>(
                   eligible ? AcadColors.dotLime : AcadColors.dotRed,
                 ),
@@ -617,16 +662,16 @@ class _ProfileActionTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: AcadColors.cardLight,
+          color: AcadColors.card(context),
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: AcadColors.borderLight),
+          border: Border.all(color: AcadColors.border(context)),
         ),
         child: Row(
           children: [
             CircleIconBtn(
               icon: icon,
-              fillColor: danger ? AcadColors.dangerBg : AcadColors.cardSoft,
-              iconColor: danger ? AcadColors.dangerText : AcadColors.obsidian,
+              fillColor: danger ? AcadColors.dangerBg : AcadColors.cardMuted(context),
+              iconColor: danger ? AcadColors.dangerText : AcadColors.textPrimary(context),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -639,20 +684,20 @@ class _ProfileActionTile extends StatelessWidget {
                       fontSize: 14.5,
                       fontWeight: FontWeight.w700,
                       color:
-                          danger ? AcadColors.dangerText : AcadColors.inkPrimary,
+                          danger ? Theme.of(context).colorScheme.error : AcadColors.textPrimary(context),
                     ),
                   ),
                   Text(
                     subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 12, color: AcadColors.inkMuted),
+                    style: TextStyle(
+                        fontSize: 12, color: AcadColors.textMuted(context)),
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: AcadColors.inkSubtle),
+            Icon(Icons.chevron_right_rounded, color: AcadColors.textMuted(context)),
           ],
         ),
       ),
@@ -680,7 +725,7 @@ class _ErrorView extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13.5, color: AcadColors.inkMuted),
+              style: TextStyle(fontSize: 13.5, color: AcadColors.textMuted(context)),
             ),
             const SizedBox(height: 16),
             FilledButton(

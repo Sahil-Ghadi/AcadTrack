@@ -60,7 +60,7 @@ export const importExecuteSchema = z.object({
 
 export const marksTemplateQuerySchema = z.object({
   assignment_id: z.coerce.number().int().positive(),
-  component: z.enum(["IT1", "IT2", "IT3", "ASSIGNMENT"]),
+  component: z.enum(["IT1", "IT2", "IT3", "ASSIGNMENT"]).optional(),
 });
 
 export const attendanceTemplateQuerySchema = z.object({

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/acadtrack_models.dart';
+import '../models/attendance_streaks.dart';
 
 class ApiException implements Exception {
   final int statusCode;
@@ -141,6 +142,10 @@ class ApiClient extends ChangeNotifier {
       );
     }
 
+    return _decodeResponse(res, expectText: expectText);
+  }
+
+  dynamic _decodeResponse(http.Response res, {bool expectText = false}) {
     if (res.statusCode < 200 || res.statusCode >= 300) {
       String message = 'Request failed (${res.statusCode})';
       try {
@@ -166,6 +171,25 @@ class ApiClient extends ChangeNotifier {
     if (expectText) return res.body;
     if (res.body.trim().isEmpty) return null;
     return jsonDecode(res.body);
+  }
+
+  Future<String> csvTemplate(String entity, Map<String, String> scope, {bool values = false}) async {
+    final path = Uri(path: '/api/import/template/$entity', queryParameters: {
+      ...scope, if (values) 'values': '1',
+    });
+    return await _request('GET', path.toString(), expectText: true) as String;
+  }
+
+  Future<Map<String, dynamic>> uploadCsv(String entity, Map<String, String> scope,
+      String name, Uint8List bytes, {Map<String, String>? mapping, bool confirm = false, bool skipInvalid = false}) async {
+    final action = confirm ? 'execute' : 'preview';
+    final request = http.MultipartRequest('POST', Uri.parse('$_baseUrl/api/import/$action'))
+      ..headers.addAll(_headers(jsonBody: false))
+      ..fields.addAll({...scope, 'entity_type': entity, if (mapping != null) 'mappings': jsonEncode(mapping),
+        if (confirm) 'skip_errors': skipInvalid.toString()})
+      ..files.add(http.MultipartFile.fromBytes('file', bytes, filename: name));
+    final res = await http.Response.fromStream(await _http.send(request));
+    return _decodeResponse(res) as Map<String, dynamic>;
   }
 
   // ==================== HEALTH & AUTH ====================
@@ -238,6 +262,11 @@ class ApiClient extends ChangeNotifier {
   Future<StudentReport> getMyReport() async {
     final data = await _request('GET', '/api/reports/my-report') as Map;
     return StudentReport.fromJson(Map<String, dynamic>.from(data));
+  }
+
+  Future<AttendanceStreaks> getMyStreaks() async {
+    final data = await _request('GET', '/api/reports/my-streaks');
+    return AttendanceStreaks.fromJson(data as Map<String, dynamic>);
   }
 
   // ==================== FACULTY ====================
@@ -523,6 +552,7 @@ class ApiClient extends ChangeNotifier {
     required bool isElective,
     required double maxItMarks,
     required double maxAssignmentMarks,
+    double? maxFinalExamMarks,
   }) async {
     await _request(
       'POST',
@@ -536,6 +566,7 @@ class ApiClient extends ChangeNotifier {
         'is_elective': isElective,
         'max_it_marks': maxItMarks,
         'max_assignment_marks': maxAssignmentMarks,
+        'max_final_exam_marks': ?maxFinalExamMarks,
       },
     );
   }
@@ -545,6 +576,19 @@ class ApiClient extends ChangeNotifier {
     return data
         .map((e) => FacultyItem.fromJson(Map<String, dynamic>.from(e as Map)))
         .toList();
+  }
+
+  Future<void> updateAssessmentMaxima({
+    required int subjectId,
+    required double maxItMarks,
+    required double maxAssignmentMarks,
+    required double? maxFinalExamMarks,
+  }) async {
+    await _request('PATCH', '/api/academic/subjects/$subjectId', body: {
+      'max_it_marks': maxItMarks,
+      'max_assignment_marks': maxAssignmentMarks,
+      'max_final_exam_marks': maxFinalExamMarks,
+    });
   }
 
   Future<void> createSubjectAssignment({

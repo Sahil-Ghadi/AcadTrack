@@ -107,6 +107,7 @@ export async function downloadMarksTemplate(req: Request, res: Response): Promis
     parsed.data.component,
     req.user!.id,
     req.user!.role,
+    req.query.values === "1",
   );
 
   res.setHeader("Content-Type", "text/csv; charset=utf-8");
@@ -123,6 +124,7 @@ export async function downloadAttendanceTemplate(req: Request, res: Response): P
     parsed.data.session_id,
     req.user!.id,
     req.user!.role,
+    req.query.values === "1",
   );
 
   res.setHeader("Content-Type", "text/csv; charset=utf-8");
@@ -141,6 +143,7 @@ export async function downloadTimetableTemplate(req: Request, res: Response): Pr
     getCollegeId(req),
     departmentId,
     termId,
+    req.query.section_id ? Number(req.query.section_id) : undefined,
   );
 
   res.setHeader("Content-Type", "text/csv; charset=utf-8");

@@ -365,7 +365,11 @@ To apply the interval clash prevention trigger to an existing database:
 ```bash
 psql -U postgres -d acadtrack -f db/migrations/001_laboratory_timetable_clash_guard.sql
 ```
-*(Fresh installations initializing with `db/schema.sql` automatically include this trigger.)*
+To enable configurable final exam maxima on an existing database:
+```bash
+psql -U postgres -d acadtrack -f db/migrations/002_subject_final_exam_maximum.sql
+```
+Fresh installations using `db/schema.sql` include both changes.
 
 ---
 
@@ -375,26 +379,20 @@ AcadTrack extends the shared dynamic CSV import engine to empower Faculty member
 
 ### 1. Key Capabilities & Workflow
 - **Reused CSV Engine**: Uses the unified `parseCsv`, `header-mapper`, `csv-serializer`, and `CsvImportWizard` without duplicated logic.
-- **Pre-filled Roster Templates**: Faculty can download pre-populated CSV templates pre-filled with eligible students (`Roll Number`, `Student Name`, empty score/status).
+- **Pre-filled Roster Templates**: Faculty can download pre-populated CSV templates pre-filled with eligible students (eligible students and their existing scores for marks, or blank statuses for attendance).
 - **Interactive Mapping & Preview**: Uploaded files can use arbitrary header aliases (e.g. `Score`, `Points` $\rightarrow$ `marks`; `Present/Absent`, `P/A` $\rightarrow$ `status`), review auto-detected mappings, and inspect row-by-row validation before committing.
-- **Strict Non-Overwrite Protection**: Existing scores and attendance marks are never silently overwritten; rows with existing entries are rejected with descriptive messages (`Marks for IT1 already entered for student ... Overwrites are not allowed`).
+- **Strict Non-Overwrite Protection**: Existing scores and attendance are preserved. An unchanged score in a marks template is accepted, and a conflicting score is rejected.
 - **Downloadable Error CSV**: Any rejected or skipped rows generate an RFC 4180 compliant error CSV file detailing the exact row number and failure cause.
 
 ### 2. Faculty Marks CSV Import
-- **Workflow**:
-  1. Faculty selects an assigned subject.
-  2. Faculty selects assessment component (`IT1`, `IT2`, `IT3`, or `ASSIGNMENT`).
-  3. Optionally downloads the pre-filled template with enrolled students.
-  4. Uploads CSV via **Import Marks CSV**.
-  5. Reviews table preview and row-level validation.
-  6. Confirms transactional import (`POST /api/import/execute`).
-- **Validation Rules**:
-  - Validates students belong to the assigned section, lab group, and elective enrollment.
-  - Enforces assessment maximum marks (`max_it_marks` for IT1/IT2/IT3; `max_assignment_marks` for ASSIGNMENT).
-  - Rejects negative, non-numeric, or out-of-range scores.
-  - Rejects duplicate roll numbers in the file.
-  - Rejects student roll numbers already scored for that component.
-  - Verifies faculty ownership of the subject assignment.
+Select an assigned subject and download the complete roster template:
+`roll_no,student_name,IT1,IT2,IT3,best_of_two_IT,assignment_marks,total_internal_marks`.
+
+Fill pending scores, use `0` for a recorded zero, and leave other scores blank or unchanged. Clear the calculated cells on edited rows or enter the expected results. The backend recalculates and validates both fields before importing. The best-two IT average stays pending until two IT scores exist. The internal total stays pending until an assignment score is also recorded.
+
+Configure assessment maxima per subject from **Curriculum → Subjects → Assessment maxima** in the mobile HOD dashboard. Standard 3-credit theory uses IT /20 and assignment /10 for internals /30, with final exam /45. A 1-credit practical uses internals /15 and final exam /10. Enter the institution-approved IT and assignment split for practicals and the approved maxima for other credit structures. Lab totals are reported out of 15. When stored component maxima do not add up to 15, the API leaves both calculated CSV columns blank and the app shows the total as pending. Existing component scores remain on their recorded scales.
+
+The endpoint also accepts the older single-component format when the `component` parameter is supplied.
 
 ### 3. Faculty Attendance CSV Import
 - **Workflow**:
@@ -417,7 +415,7 @@ AcadTrack extends the shared dynamic CSV import engine to empower Faculty member
 | :--- | :--- | :--- | :--- |
 | `POST` | `/api/import/preview` | `college_admin`, `dept_admin`, `faculty` | Parses and validates CSV rows without database writes |
 | `POST` | `/api/import/execute` | `college_admin`, `dept_admin`, `faculty` | Atomically executes import inside a PostgreSQL transaction |
-| `GET` | `/api/import/template/marks` | `college_admin`, `dept_admin`, `faculty` | Generates pre-filled CSV template for subject assignment & assessment |
+| `GET` | `/api/import/template/marks` | `college_admin`, `dept_admin`, `faculty` | Generates a roster template with all internal assessment components |
 | `GET` | `/api/import/template/attendance` | `college_admin`, `dept_admin`, `faculty` | Generates pre-filled CSV template for lecture session roster |
 
 

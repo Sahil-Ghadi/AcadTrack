@@ -1,3 +1,4 @@
+import '../../core/widgets/csv_workflow.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/models/acadtrack_models.dart';
 import '../../core/services/api_client.dart';
@@ -82,7 +83,7 @@ class _FacultyAttendanceSheetScreenState
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          backgroundColor: AcadColors.cardLight,
+          backgroundColor: AcadColors.card(context),
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
           title: const Text(
@@ -149,7 +150,7 @@ class _FacultyAttendanceSheetScreenState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AcadColors.cardLight,
+        backgroundColor: AcadColors.card(context),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: const Text('Cancel Lecture Session?',
             style: TextStyle(fontWeight: FontWeight.w700)),
@@ -189,7 +190,7 @@ class _FacultyAttendanceSheetScreenState
   Widget build(BuildContext context) {
     final locked = _session.isLocked;
     final cancelled = _session.status == 'cancelled';
-    final readOnly = locked || cancelled;
+    final readOnly = locked || cancelled || _loading || _submitting;
     final total = _students.length;
     final pct = total == 0 ? 0.0 : (_presentCount * 100.0 / total);
 
@@ -206,7 +207,7 @@ class _FacultyAttendanceSheetScreenState
         if (!didPop) Navigator.pop(context, _changed);
       },
       child: Scaffold(
-        backgroundColor: AcadColors.canvasLight,
+        backgroundColor: AcadColors.bg(context),
         body: SafeArea(
           bottom: false,
           child: Column(
@@ -219,6 +220,11 @@ class _FacultyAttendanceSheetScreenState
                       icon: Icons.arrow_back_rounded,
                       onTap: () => Navigator.pop(context, _changed),
                     ),
+                    if (!_loading && !_submitting && _error == null)
+                      CsvAction(api: widget.api, entity: 'attendance', label: 'Attendance CSV',
+                        scope: {'session_id': '${_session.id}'}, readOnly: readOnly,
+                        description: '${_session.subjectCode} • Section ${_session.sectionName} • ${_session.sessionDate}',
+                        refresh: () async { _changed = true; await _loadStudents(); }),
                     const Spacer(),
                     if (!readOnly) ...[
                       CircleIconBtn(
@@ -236,10 +242,9 @@ class _FacultyAttendanceSheetScreenState
                 ),
               ),
               Expanded(
-                child: _loading
+                child: _loading && _students.isEmpty
                     ? const Center(
-                        child: CircularProgressIndicator(
-                            color: AcadColors.obsidian),
+                        child: CircularProgressIndicator(),
                       )
                     : _error != null
                         ? Center(child: Text(_error!))
@@ -258,9 +263,9 @@ class _FacultyAttendanceSheetScreenState
                               const SizedBox(height: 4),
                               Text(
                                 '${_session.subjectCode} • Section ${_session.sectionName}${_session.labGroupName != null ? ' (${_session.labGroupName})' : ''}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 15.5,
-                                  color: AcadColors.inkMuted,
+                                  color: AcadColors.textMuted(context),
                                 ),
                               ),
                               const SizedBox(height: 12),
@@ -277,10 +282,10 @@ class _FacultyAttendanceSheetScreenState
                                         bottom: 7, left: 4),
                                     child: Text(
                                       '/ $total PRESENT',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 12.5,
                                         fontWeight: FontWeight.w700,
-                                        color: AcadColors.inkMuted,
+                                        color: AcadColors.textMuted(context),
                                       ),
                                     ),
                                   ),
@@ -294,11 +299,11 @@ class _FacultyAttendanceSheetScreenState
                                     bgColor: cancelled
                                         ? AcadColors.dangerBg
                                         : (locked
-                                            ? AcadColors.cardSoft
+                                            ? AcadColors.cardMuted(context)
                                             : AcadColors.lime),
                                     textColor: cancelled
                                         ? AcadColors.dangerText
-                                        : AcadColors.obsidian,
+                                        : locked ? AcadColors.textPrimary(context) : AcadColors.obsidian,
                                     icon: locked
                                         ? Icons.lock_rounded
                                         : Icons.north_east_rounded,
@@ -328,10 +333,10 @@ class _FacultyAttendanceSheetScreenState
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 10, vertical: 15),
                                 decoration: BoxDecoration(
-                                  color: AcadColors.cardLight,
+                                  color: AcadColors.card(context),
                                   borderRadius: BorderRadius.circular(24),
                                   border:
-                                      Border.all(color: AcadColors.borderLight),
+                                      Border.all(color: AcadColors.border(context)),
                                 ),
                                 child: Row(
                                   children: [
@@ -355,10 +360,10 @@ class _FacultyAttendanceSheetScreenState
                                     Expanded(
                                       child: OutlinedButton(
                                         style: OutlinedButton.styleFrom(
-                                          foregroundColor: AcadColors.obsidian,
-                                          side: const BorderSide(
-                                              color: AcadColors.borderLight),
-                                          backgroundColor: AcadColors.cardLight,
+                                          foregroundColor: AcadColors.textPrimary(context),
+                                          side: BorderSide(
+                                              color: AcadColors.border(context)),
+                                          backgroundColor: AcadColors.card(context),
                                           shape: const StadiumBorder(),
                                         ),
                                         onPressed: () => _markAll('present'),
@@ -373,10 +378,10 @@ class _FacultyAttendanceSheetScreenState
                                       child: OutlinedButton(
                                         style: OutlinedButton.styleFrom(
                                           foregroundColor:
-                                              AcadColors.dangerText,
-                                          side: const BorderSide(
-                                              color: AcadColors.borderLight),
-                                          backgroundColor: AcadColors.cardLight,
+                                              Theme.of(context).colorScheme.error,
+                                          side: BorderSide(
+                                              color: AcadColors.border(context)),
+                                          backgroundColor: AcadColors.card(context),
                                           shape: const StadiumBorder(),
                                         ),
                                         onPressed: () => _markAll('absent'),
@@ -407,8 +412,8 @@ class _FacultyAttendanceSheetScreenState
                                       () => setState(() => _filterTab = 2)),
                                 ],
                               ),
-                              const Divider(
-                                  height: 1, color: AcadColors.borderLight),
+                              Divider(
+                                  height: 1, color: AcadColors.border(context)),
                               const SizedBox(height: 8),
 
                               ...visibleStudents.map((st) {
@@ -418,10 +423,10 @@ class _FacultyAttendanceSheetScreenState
                                 return Container(
                                   padding:
                                       const EdgeInsets.symmetric(vertical: 10),
-                                  decoration: const BoxDecoration(
+                                  decoration: BoxDecoration(
                                     border: Border(
                                       bottom: BorderSide(
-                                          color: AcadColors.borderLight),
+                                          color: AcadColors.border(context)),
                                     ),
                                   ),
                                   child: Row(
@@ -451,9 +456,9 @@ class _FacultyAttendanceSheetScreenState
                                             ),
                                             Text(
                                               '${st.rollNo}${st.labGroupName != null ? ' • Lab ${st.labGroupName}' : ''}',
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                 fontSize: 12,
-                                                color: AcadColors.inkMuted,
+                                                color: AcadColors.textMuted(context),
                                               ),
                                             ),
                                           ],
@@ -531,14 +536,14 @@ class _Chip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
       decoration: BoxDecoration(
-        color: AcadColors.cardLight,
+        color: AcadColors.card(context),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: AcadColors.borderLight),
+        border: Border.all(color: AcadColors.border(context)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: AcadColors.inkPrimary),
+          Icon(icon, size: 14, color: AcadColors.textPrimary(context)),
           const SizedBox(width: 5),
           Text(
             label,
@@ -580,7 +585,7 @@ class _StatDot extends StatelessWidget {
           const SizedBox(height: 2),
           Text(label,
               style:
-                  const TextStyle(fontSize: 11.5, color: AcadColors.inkMuted)),
+                  TextStyle(fontSize: 11.5, color: AcadColors.textMuted(context))),
         ],
       ),
     );
@@ -606,14 +611,14 @@ class _FilterTab extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13.5,
                 fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                color: active ? AcadColors.inkPrimary : AcadColors.inkMuted,
+                color: active ? AcadColors.textPrimary(context) : AcadColors.textMuted(context),
               ),
             ),
           ),
           Container(
             height: 2.5,
             width: 46,
-            color: active ? AcadColors.obsidian : Colors.transparent,
+            color: active ? Theme.of(context).colorScheme.primary : Colors.transparent,
           ),
         ],
       ),

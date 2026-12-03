@@ -1,5 +1,5 @@
+import '../../core/widgets/csv_workflow.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 import '../../core/models/acadtrack_models.dart';
 import '../../core/services/api_client.dart';
 import '../../core/theme/app_theme.dart';
@@ -9,12 +9,14 @@ class FacultyInsightsScreen extends StatefulWidget {
   final ApiClient api;
   final List<SubjectAssignmentItem> assignments;
   final VoidCallback onBack;
+  final int revision;
 
   const FacultyInsightsScreen({
     super.key,
     required this.api,
     required this.assignments,
     required this.onBack,
+    this.revision = 0,
   });
 
   @override
@@ -26,6 +28,8 @@ class _FacultyInsightsScreenState extends State<FacultyInsightsScreen> {
   int _chartMode = 0; // 0: Distribution, 1: Marks Avg
   ClassStats? _stats;
   bool _loading = false;
+  int _request = 0;
+  String? _error;
 
   @override
   void initState() {
@@ -36,14 +40,24 @@ class _FacultyInsightsScreenState extends State<FacultyInsightsScreen> {
     }
   }
 
+  @override
+  void didUpdateWidget(covariant FacultyInsightsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.revision != oldWidget.revision && _assignId != null) {
+      _loadStats(_assignId!);
+    }
+  }
+
   Future<void> _loadStats(int id) async {
-    setState(() => _loading = true);
+    final request = ++_request;
+    setState(() { _loading = true; _error = null; });
     try {
       final s = await widget.api.getClassStats(id);
-      if (mounted) setState(() => _stats = s);
-    } catch (_) {
+      if (mounted && request == _request) setState(() => _stats = s);
+    } catch (e) {
+      if (mounted && request == _request) setState(() => _error = e.toString());
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && request == _request) setState(() => _loading = false);
     }
   }
 
@@ -52,17 +66,7 @@ class _FacultyInsightsScreenState extends State<FacultyInsightsScreen> {
     try {
       final csv = await widget.api.exportAssignmentCsv(_assignId!);
       if (!mounted) return;
-      await showCsvExportModal(
-        context,
-        title: 'Class Report CSV',
-        csvContent: csv,
-        onCopy: () {
-          Clipboard.setData(ClipboardData(text: csv));
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('CSV copied to clipboard')),
-          );
-        },
-      );
+      await offerCsvFile(context, 'class_report_$_assignId.csv', csv);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -77,8 +81,8 @@ class _FacultyInsightsScreenState extends State<FacultyInsightsScreen> {
     final eligiblePct = (s == null || s.totalStudents == 0)
         ? 0.0
         : (s.eligibleCount * 100.0 / s.totalStudents);
-    final it1Pct =
-        s?.it1Avg == null ? 0.0 : (s!.it1Avg! / s.maxItMarks * 100.0);
+    final internalPct =
+        s?.internalAvg == null ? 0.0 : (s!.internalAvg! / s.maxInternalMarks * 100.0);
     final assignPct = s?.assignmentAvg == null
         ? 0.0
         : (s!.assignmentAvg! / s.maxAssignmentMarks * 100.0);
@@ -125,6 +129,11 @@ class _FacultyInsightsScreenState extends State<FacultyInsightsScreen> {
                   tooltipText: s.it3Avg?.toStringAsFixed(1) ?? 'N/A',
                 ),
                 BarChartDatum(
+                  label: 'Best 2',
+                  value: s.bestOfTwoAvg ?? 0,
+                  tooltipText: s.bestOfTwoAvg?.toStringAsFixed(1) ?? 'Pending',
+                ),
+                BarChartDatum(
                   label: 'Asgn',
                   value: s.assignmentAvg ?? 0,
                   tooltipText: s.assignmentAvg?.toStringAsFixed(1) ?? 'N/A',
@@ -145,7 +154,7 @@ class _FacultyInsightsScreenState extends State<FacultyInsightsScreen> {
       child: SafeArea(
         bottom: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 110),
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
           children: [
             Row(
               children: [
@@ -184,8 +193,8 @@ class _FacultyInsightsScreenState extends State<FacultyInsightsScreen> {
                   final a = widget.assignments[i];
                   final active = a.id == _assignId;
                   return GestureDetector(
-                    onTap: () {
-                      setState(() => _assignId = a.id);
+                    onTap: active ? null : () {
+                      setState(() { _assignId = a.id; _stats = null; });
                       _loadStats(a.id);
                     },
                     child: Container(
@@ -263,7 +272,9 @@ class _FacultyInsightsScreenState extends State<FacultyInsightsScreen> {
               ),
             ),
             const SizedBox(height: 20),
-            if (_loading)
+            if (_error != null && s != null)
+              Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            if (_loading && s == null)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 60),
                 child: Center(
@@ -276,7 +287,7 @@ class _FacultyInsightsScreenState extends State<FacultyInsightsScreen> {
                 child: Column(
                   children: [
                     Text(
-                      'No class statistics available yet.',
+                      _error ?? 'No class statistics available yet.',
                       style: TextStyle(color: AcadColors.textMuted(context)),
                     ),
                     const SizedBox(height: 12),
@@ -344,9 +355,9 @@ class _FacultyInsightsScreenState extends State<FacultyInsightsScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: CircularRingGauge(
-                      percent: it1Pct,
-                      centerText: '${it1Pct.toStringAsFixed(0)}%',
-                      label: 'IT1 Avg',
+                      percent: internalPct,
+                      centerText: s.internalAvg == null ? '—' : '${internalPct.toStringAsFixed(0)}%',
+                      label: s.internalSchemePending ? 'Pending /15' : 'Internal Avg',
                       color: AcadColors.dotTeal,
                     ),
                   ),
@@ -354,7 +365,7 @@ class _FacultyInsightsScreenState extends State<FacultyInsightsScreen> {
                   Expanded(
                     child: CircularRingGauge(
                       percent: assignPct,
-                      centerText: '${assignPct.toStringAsFixed(0)}%',
+                      centerText: s.assignmentAvg == null ? '—' : '${assignPct.toStringAsFixed(0)}%',
                       label: 'Assign Avg',
                       color: AcadColors.dotBlue,
                     ),

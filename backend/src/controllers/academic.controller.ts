@@ -114,6 +114,7 @@ export async function updateSubject(req: Request, res: Response) {
     Number(req.params.id),
     collegeId(req),
     parsed.data,
+    scopedDeptId(req),
   );
   if (!row) {
     res.status(404).json({ message: "Subject not found" });

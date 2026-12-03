@@ -1,5 +1,6 @@
 // Run with node db/scripts/seed-campus.cjs. Uses the backend's existing dependencies.
 // The synthetic population is a fixed snapshot as of 2026-12-03.
+// Use --refresh-performance to update an existing snapshot after backing it up.
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -53,6 +54,38 @@ function backup() {
   execFileSync('pg_restore',['--list',file],{stdio:'ignore'});
   console.log('Backup:',file);
 }
+async function runSql(file) {
+  return db.query(fs.readFileSync(path.join(__dirname, file + '.sql'), 'utf8'));
+}
+
+async function refreshPerformance() {
+  backup();
+  await db.query('begin isolation level repeatable read');
+  await runSql('campus-performance-refresh');
+  if ((await rows('select count(*)::int as n from seed_roster'))[0].n !== 34*46)
+    throw Error('Synthetic roster could not be identified completely.');
+  await runSql('campus-participants');
+  await runSql('campus-performance-model');
+  console.log('Before:');
+  console.table((await runSql('campus-performance-report')).rows);
+  await runSql('campus-performance');
+  // Original grades were inserted in the same transaction as their assignments.
+  // Require both that provenance and the exact original score before updating.
+  const changed = await db.query(`
+    UPDATE marks m SET marks_obtained=s.score
+    FROM seed_scores s JOIN subject_assignment a ON a.id=s.assignment_id
+    WHERE (m.student_id,m.subject_assignment_id,m.component)=(s.student_id,s.assignment_id,s.component)
+      AND m.entered_by=s.faculty_id AND m.xmin=a.xmin
+      AND m.marks_obtained=round(s.maximum*(35+(s.n*17+s.semester*13+s.idx*7+ascii(right(s.subject_code,1)))%66)/100)
+      AND m.marks_obtained<>s.score
+  `);
+  const added = await rows("select count(*)::int as n from seed_new_sessions where status='scheduled'");
+  console.log(`Backfilled ${added[0].n} lectures and updated ${changed.rowCount} seed marks.`);
+  console.log('After:');
+  console.table((await runSql('campus-performance-report')).rows);
+  await db.query('commit');
+}
+
 async function main() {
   process.umask(0o077);
   if (!['127.0.0.1','localhost','::1'].includes(config.DB_HOST) || config.DB_NAME !== 'acadtrack')
@@ -67,8 +100,10 @@ async function main() {
   if (owned[0].n) {
     const [check] = await rows("select count(*)::int as n from app_user where college_id=$1 and email=$2 and role='dept_admin'",[college,'hod.ec@'+domain]);
     if (owned[0].n !== 34*46+96+5 || !check.n) throw Error('Unexpected existing seed namespace. No changes made.');
+    if (process.argv.includes('--refresh-performance')) return refreshPerformance();
     console.log('Campus snapshot already present.'); return;
   }
+  if (process.argv.includes('--refresh-performance')) throw Error('No campus snapshot to refresh.');
   backup();
   await db.query('begin');
   const people=[], sections=[], staff=[], subjects=new Map(), terms=[];
@@ -191,7 +226,17 @@ async function main() {
       plan.map(([idx,...rest])=>[ids[idx],...rest]));
     await db.query('insert into seed_slots select * from unnest($1::bigint[],$2::int[])',[slots,slots.map((_,i)=>i+1)]);
   }
-  await db.query(fs.readFileSync(path.join(__dirname,'campus-history.sql'),'utf8'));
+  if (Number((await rows('select count(*) as n from seed_slots'))[0].n) < 1000)
+    throw Error('Campus snapshot has too few timetable slots.');
+  await runSql('campus-history');
+  await runSql('campus-participants');
+  await runSql('campus-performance-model');
+  await runSql('campus-performance');
+  await db.query(`
+    INSERT INTO marks(student_id,subject_assignment_id,component,marks_obtained,entered_by)
+    SELECT student_id,assignment_id,component,score,faculty_id FROM seed_scores
+    WHERE (n+idx+semester)%19<>0 AND (idx<>3 OR n%5<>0)
+  `);
   await db.query('commit');
   console.log('Campus snapshot committed.');
 }

@@ -1,4 +1,5 @@
 import pool from "../config/db";
+import { calculateInternalMarks, internalScheme } from "../utils/internal-marks";
 import { computeYearLabel } from "../utils/yearLabel";
 
 // ======================== STUDENT'S OWN REPORT ========================
@@ -29,7 +30,7 @@ export async function getStudentOwnReport(userId: number, collegeId: number) {
   const subjectsRes = await pool.query(
     `SELECT sa.id AS subject_assignment_id,
             su.id AS subject_id, su.code AS subject_code, su.name AS subject_name,
-            su.subject_type, su.is_elective, su.max_it_marks, su.max_assignment_marks,
+            su.subject_type, su.is_elective, su.max_it_marks, su.max_assignment_marks, su.max_final_exam_marks,
             f.full_name AS faculty_name,
             vas.total_lectures,
             vas.present_count,
@@ -65,7 +66,7 @@ export async function getStudentOwnReport(userId: number, collegeId: number) {
 
   return {
     student,
-    subjects: subjectsRes.rows,
+    subjects: subjectsRes.rows.map((row) => ({ ...row, ...internalScheme(row), ...calculateInternalMarks(row, row) })),
   };
 }
 
@@ -74,11 +75,11 @@ export async function getStudentOwnReport(userId: number, collegeId: number) {
 export async function getAssignmentReport(
   assignmentId: number,
   collegeId: number,
-  options?: { belowThresholdOnly?: boolean },
+  options?: { belowThresholdOnly?: boolean; facultyUserId?: number; departmentId?: number },
 ) {
   const assignRes = await pool.query(
-    `SELECT sa.id, sa.subject_id, su.code AS subject_code, su.name AS subject_name,
-            su.max_it_marks, su.max_assignment_marks,
+    `SELECT sa.id, sa.subject_id, su.code AS subject_code, su.name AS subject_name, su.subject_type,
+            su.max_it_marks, su.max_assignment_marks, su.max_final_exam_marks,
             sec.name AS section_name, lg.name AS lab_group_name,
             f.full_name AS faculty_name, f.user_id AS faculty_user_id,
             st.attendance_threshold
@@ -89,8 +90,10 @@ export async function getAssignmentReport(
        LEFT JOIN lab_group lg ON lg.id = sa.lab_group_id
        JOIN department d      ON d.id = su.department_id
        JOIN settings st       ON st.college_id = d.college_id
-      WHERE sa.id = $1 AND d.college_id = $2`,
-    [assignmentId, collegeId],
+      WHERE sa.id = $1 AND d.college_id = $2
+        AND ($3::bigint IS NULL OR f.user_id = $3)
+        AND ($4::bigint IS NULL OR d.id = $4)`,
+    [assignmentId, collegeId, options?.facultyUserId ?? null, options?.departmentId ?? null],
   );
 
   if (assignRes.rows.length === 0) return null;
@@ -125,8 +128,8 @@ export async function getAssignmentReport(
   );
 
   return {
-    assignment,
-    students: studentsRes.rows,
+    assignment: { ...assignment, ...internalScheme(assignment) },
+    students: studentsRes.rows.map((row) => ({ ...row, ...calculateInternalMarks(assignment, row) })),
   };
 }
 
@@ -147,7 +150,7 @@ export async function getClassStatistics(assignmentId: number, collegeId: number
       belowThresholdCount: 0,
       averageAttendancePct: 0,
       distribution: { under50: 0, fiftyTo75: 0, seventyFiveTo85: 0, above85: 0 },
-      marksAverages: { it1: null, it2: null, it3: null, assignment: null },
+      marksAverages: { it1: null, it2: null, it3: null, assignment: null, best_of_two_it: null, total_internal_marks: null },
     };
   }
 
@@ -162,6 +165,8 @@ export async function getClassStatistics(assignmentId: number, collegeId: number
   const it2List: number[] = [];
   const it3List: number[] = [];
   const assignList: number[] = [];
+  const bestOfTwo: number[] = [];
+  const internalTotals: number[] = [];
 
   for (const s of students) {
     const pct = Number(s.attendance_pct);
@@ -176,6 +181,8 @@ export async function getClassStatistics(assignmentId: number, collegeId: number
     if (s.it1 !== null && s.it1 !== undefined) it1List.push(Number(s.it1));
     if (s.it2 !== null && s.it2 !== undefined) it2List.push(Number(s.it2));
     if (s.it3 !== null && s.it3 !== undefined) it3List.push(Number(s.it3));
+    if (s.best_of_two_it != null) bestOfTwo.push(s.best_of_two_it);
+    if (s.total_internal_marks != null) internalTotals.push(s.total_internal_marks);
     if (s.assignment !== null && s.assignment !== undefined) assignList.push(Number(s.assignment));
   }
 
@@ -199,6 +206,8 @@ export async function getClassStatistics(assignmentId: number, collegeId: number
       it2: avg(it2List),
       it3: avg(it3List),
       assignment: avg(assignList),
+      best_of_two_it: avg(bestOfTwo),
+      total_internal_marks: avg(internalTotals),
     },
   };
 }

@@ -182,6 +182,21 @@ export const MARKS_FIELDS: CanonicalField[] = [
   },
 ];
 
+export const INTERNAL_MARKS_FIELDS: CanonicalField[] = [
+  MARKS_FIELDS[0],
+  MARKS_FIELDS[2],
+  ...["it1", "it2", "it3", "assignment_marks", "best_of_two_it", "total_internal_marks"].map((key) => ({
+    key,
+    label: { it1: "IT1", it2: "IT2", it3: "IT3", assignment_marks: "Assignment marks",
+      best_of_two_it: "Best of two IT", total_internal_marks: "Total internal marks" }[key]!,
+    required: false,
+    description: key === "best_of_two_it" || key === "total_internal_marks"
+      ? "Calculated by AcadTrack. Clear this column if entering new scores."
+      : "Leave blank for pending or unchanged. Enter 0 for zero.",
+    aliases: key === "assignment_marks" ? ["assignment"] : [],
+  })),
+];
+
 export const ATTENDANCE_FIELDS: CanonicalField[] = [
   {
     key: "roll_no",
@@ -215,6 +230,7 @@ export const ATTENDANCE_FIELDS: CanonicalField[] = [
 ];
 
 export const TIMETABLE_FIELDS: CanonicalField[] = [
+  { key: "section_id", label: "Section ID", required: false, description: "AcadTrack section ID", aliases: [] },
   {
     key: "subject_code",
     label: "Subject Code",
@@ -309,14 +325,14 @@ export const TIMETABLE_FIELDS: CanonicalField[] = [
   },
 ];
 
-export function getCanonicalFields(entityType: EntityType): CanonicalField[] {
+export function getCanonicalFields(entityType: EntityType, completeMarks = false): CanonicalField[] {
   switch (entityType) {
     case "student":
       return STUDENT_FIELDS;
     case "faculty":
       return FACULTY_FIELDS;
     case "marks":
-      return MARKS_FIELDS;
+      return completeMarks ? INTERNAL_MARKS_FIELDS : MARKS_FIELDS;
     case "attendance":
       return ATTENDANCE_FIELDS;
     case "timetable":
@@ -369,8 +385,9 @@ export function matchHeaderToCanonical(
 export function detectHeaderMappings(
   rawHeaders: string[],
   entityType: EntityType,
+  completeMarks = false,
 ): Record<string, string> {
-  const fields = getCanonicalFields(entityType);
+  const fields = getCanonicalFields(entityType, completeMarks);
   const mappings: Record<string, string> = {};
   const canonicalToHeaders: Record<string, string[]> = {};
 
@@ -386,8 +403,9 @@ export function detectHeaderMappings(
 
   // Assign only unambiguous matches
   for (const [canonicalKey, matchedHeaders] of Object.entries(canonicalToHeaders)) {
-    if (matchedHeaders.length === 1) {
-      mappings[matchedHeaders[0]] = canonicalKey;
+    const exact = matchedHeaders.find((header) => normalizeHeader(header) === canonicalKey);
+    if (exact || matchedHeaders.length === 1) {
+      mappings[exact ?? matchedHeaders[0]] = canonicalKey;
     }
   }
 

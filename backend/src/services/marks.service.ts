@@ -1,4 +1,5 @@
 import pool from "../config/db";
+import { calculateInternalMarks, internalScheme } from "../utils/internal-marks";
 
 // ======================== GET MARKS FOR AN ASSIGNMENT ========================
 
@@ -7,7 +8,7 @@ export async function getAssignmentMarks(assignmentId: number, collegeId: number
   const assignRes = await pool.query(
     `SELECT sa.id, sa.subject_id, sa.faculty_id, sa.section_id, sa.lab_group_id, sa.term_id,
             su.code AS subject_code, su.name AS subject_name, su.subject_type, su.is_elective,
-            su.max_it_marks, su.max_assignment_marks,
+            su.max_it_marks, su.max_assignment_marks, su.max_final_exam_marks,
             f.user_id AS faculty_user_id, f.full_name AS faculty_name,
             sec.name AS section_name,
             lg.name AS lab_group_name,
@@ -56,8 +57,8 @@ export async function getAssignmentMarks(assignmentId: number, collegeId: number
   );
 
   return {
-    assignment,
-    students: studentsRes.rows,
+    assignment: { ...assignment, ...internalScheme(assignment) },
+    students: studentsRes.rows.map((row) => ({ ...row, ...calculateInternalMarks(assignment, row) })),
   };
 }
 

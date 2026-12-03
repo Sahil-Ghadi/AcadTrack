@@ -6,6 +6,7 @@ import {
   getCanonicalFields,
   detectHeaderMappings,
 } from "../utils/csv/header-mapper";
+import { calculateInternalMarks, internalScheme, type MarkComponent } from "../utils/internal-marks";
 import { serializeToCsv } from "../utils/csv/csv-serializer";
 
 export interface ImportContext {
@@ -49,6 +50,7 @@ export interface PreviewResult {
   totalRows: number;
   validRowCount: number;
   invalidRowCount: number;
+  unchangedRowCount: number;
   previewRows: RowPreview[];
   errors: RowError[];
 }
@@ -230,8 +232,8 @@ export function validateStudentRow(
   if (!mapped.admission_year) {
     errors.push("Admission year is required");
   } else {
-    const parsedYear = parseInt(mapped.admission_year, 10);
-    if (isNaN(parsedYear) || parsedYear < 2000 || parsedYear > 2100) {
+    const parsedYear = Number(mapped.admission_year);
+    if (!Number.isInteger(parsedYear) || parsedYear < 2000 || parsedYear > 2100) {
       errors.push(`Invalid admission year '${mapped.admission_year}' (must be 2000-2100)`);
     } else {
       admissionYear = parsedYear;
@@ -267,6 +269,16 @@ export function validateStudentRow(
     );
     if (departmentId) {
       candidateSections = candidateSections.filter((s) => s.department_id === departmentId);
+    }
+    if (mapped.program || mapped.batch) {
+      candidateSections = candidateSections.filter((section) => {
+        const batch = cache.batches.find((item) => item.id === section.batch_id);
+        const program = cache.programs.find((item) => item.id === batch?.program_id);
+        const degree = mapped.program?.toLowerCase();
+        return batch && program &&
+          (!degree || [program.name, program.level].some((name) => name.toLowerCase() === degree)) &&
+          (!mapped.batch || [String(batch.start_year), `${batch.start_year}-${batch.end_year}`].includes(mapped.batch));
+      });
     }
     if (context.batchId) {
       candidateSections = candidateSections.filter((s) => s.batch_id === context.batchId);
@@ -411,9 +423,8 @@ export function validateFacultyRow(
 
 export interface MarksCache {
   assignment: any;
-  maxMarks: number;
   eligibleStudents: Map<string, { studentId: number; rawRollNo: string; fullName: string }>;
-  existingMarks: Map<string, number>;
+  existingMarks: Map<string, Partial<Record<MarkComponent, number>>>;
 }
 
 export interface AttendanceCache {
@@ -428,7 +439,6 @@ export interface AttendanceCache {
 export async function loadMarksContext(
   collegeId: number,
   assignmentId: number,
-  component: "IT1" | "IT2" | "IT3" | "ASSIGNMENT",
   userId?: number,
   userRole?: string,
 ): Promise<MarksCache> {
@@ -462,11 +472,6 @@ export async function loadMarksContext(
     );
   }
 
-  const maxMarks =
-    component === "ASSIGNMENT"
-      ? Number(assignment.max_assignment_marks)
-      : Number(assignment.max_it_marks);
-
   const studentsRes = await pool.query(
     `SELECT s.id AS student_id, LOWER(s.roll_no) AS roll_lower, s.roll_no AS raw_roll_no, s.full_name
        FROM student s
@@ -492,11 +497,11 @@ export async function loadMarksContext(
   );
 
   const existingMarksRes = await pool.query(
-    `SELECT m.student_id, LOWER(s.roll_no) AS roll_lower, m.marks_obtained
+    `SELECT m.student_id, LOWER(s.roll_no) AS roll_lower, m.component, m.marks_obtained
        FROM marks m
        JOIN student s ON s.id = m.student_id
-      WHERE m.subject_assignment_id = $1 AND m.component = $2`,
-    [assignmentId, component],
+      WHERE m.subject_assignment_id = $1`,
+    [assignmentId],
   );
 
   const eligibleStudents = new Map<string, { studentId: number; rawRollNo: string; fullName: string }>();
@@ -508,14 +513,15 @@ export async function loadMarksContext(
     });
   }
 
-  const existingMarks = new Map<string, number>();
+  const existingMarks: MarksCache["existingMarks"] = new Map();
   for (const m of existingMarksRes.rows) {
-    existingMarks.set(m.roll_lower, Number(m.marks_obtained));
+    const scores = existingMarks.get(m.roll_lower) ?? {};
+    scores[m.component as MarkComponent] = Number(m.marks_obtained);
+    existingMarks.set(m.roll_lower, scores);
   }
 
   return {
     assignment,
-    maxMarks,
     eligibleStudents,
     existingMarks,
   };
@@ -529,7 +535,7 @@ export function validateMarksRow(
   rowNumber: number,
   mapping: Record<string, string>,
   cache: MarksCache,
-  component: string,
+  component: MarkComponent | undefined,
   seenRolls: Set<string>,
 ): { isValid: boolean; mappedData: any; errors: string[] } {
   const errors: string[] = [];
@@ -562,36 +568,50 @@ export function validateMarksRow(
       studentId = eligible.studentId;
       if (!fullName) fullName = eligible.fullName;
 
-      if (cache.existingMarks.has(rollLower)) {
-        const existingScore = cache.existingMarks.get(rollLower);
-        errors.push(
-          `Marks for ${component} already entered for student ${rollNo} (${existingScore}). Overwrites are not allowed.`,
-        );
+    }
+  }
+
+  const scores = { ...cache.existingMarks.get(rollNo.toLowerCase()) };
+  const fields: [string, MarkComponent][] = component
+    ? [["marks", component]]
+    : [["it1", "IT1"], ["it2", "IT2"], ["it3", "IT3"], ["assignment_marks", "ASSIGNMENT"]];
+  if (!fields.some(([field]) => Object.values(mapping).includes(field))) {
+    errors.push(component ? "Map a Marks column" : "Map at least one assessment column");
+  }
+
+  const entries: { component: MarkComponent; score: number }[] = [];
+  for (const [field, assessment] of fields) {
+    const cell = mapped[field];
+    if (!cell) continue;
+    const maximum = assessment === "ASSIGNMENT" ? cache.assignment.max_assignment_marks : cache.assignment.max_it_marks;
+    const score = Number(cell);
+    if (!/^\d+(\.\d{1,2})?$/.test(cell) || score > maximum) {
+      errors.push(`${assessment} must be between 0 and ${maximum} with at most two decimals`);
+    } else if (scores[assessment] != null) {
+      if (scores[assessment] !== score) errors.push(`${assessment} is already recorded. CSV cannot overwrite it.`);
+    } else {
+      scores[assessment] = score;
+      entries.push({ component: assessment, score });
+    }
+  }
+
+  const derived = calculateInternalMarks(cache.assignment, {
+    it1: scores.IT1, it2: scores.IT2, it3: scores.IT3, assignment: scores.ASSIGNMENT,
+  });
+  if (!component) {
+    for (const field of ["best_of_two_it", "total_internal_marks"] as const) {
+      if (mapped[field] && (!/^\d+(\.\d{1,2})?$/.test(mapped[field]) || derived[field] == null || Number(mapped[field]) !== derived[field])) {
+        errors.push(`${field} disagrees with the calculated value. Clear the cell or use ${derived[field] ?? "a blank"}.`);
       }
     }
   }
-
-  const rawMarks = mapped.marks;
-  let parsedMarks: number | null = null;
-  if (rawMarks === undefined || rawMarks === null || rawMarks === "") {
-    errors.push("Marks is required");
-  } else {
-    const num = Number(rawMarks);
-    if (isNaN(num) || num < 0 || num > cache.maxMarks) {
-      errors.push(`Marks must be a valid number between 0 and ${cache.maxMarks} for ${component}`);
-    } else {
-      parsedMarks = num;
-    }
-  }
-
   return {
     isValid: errors.length === 0,
     mappedData: {
-      student_id: studentId,
-      roll_no: rollNo,
-      student_name: fullName,
-      marks: parsedMarks,
-      marks_obtained: parsedMarks,
+      student_id: studentId, roll_no: rollNo, student_name: fullName,
+      marks: component ? scores[component] ?? null : null,
+      it1: scores.IT1, it2: scores.IT2, it3: scores.IT3, assignment_marks: scores.ASSIGNMENT,
+      ...internalScheme(cache.assignment), ...derived, entries,
     },
     errors,
   };
@@ -605,6 +625,7 @@ export async function loadAttendanceContext(
   sessionId: number,
   userId?: number,
   userRole?: string,
+  readOnly = false,
 ): Promise<AttendanceCache> {
   const sessionRes = await pool.query(
     `SELECT ls.id, ls.session_date, ls.status, ls.is_locked,
@@ -640,14 +661,14 @@ export async function loadAttendanceContext(
     );
   }
 
-  if (session.is_locked) {
+  if (!readOnly && session.is_locked) {
     throw Object.assign(
       new Error(`Attendance for lecture ${sessionId} is locked and cannot be changed`),
       { status: 409 },
     );
   }
 
-  if (session.status === "cancelled") {
+  if (!readOnly && session.status === "cancelled") {
     throw Object.assign(
       new Error("Cannot mark attendance for a cancelled lecture"),
       { status: 422 },
@@ -789,18 +810,27 @@ export function validateAttendanceRow(
 export async function generateMarksTemplate(
   collegeId: number,
   assignmentId: number,
-  component: "IT1" | "IT2" | "IT3" | "ASSIGNMENT",
+  component: MarkComponent | undefined,
   userId?: number,
   userRole?: string,
+  includeValues = false,
 ): Promise<{ csv: string; filename: string }> {
-  const cache = await loadMarksContext(collegeId, assignmentId, component, userId, userRole);
-  const headers = ["Roll Number", "Student Name", "Marks"];
+  const cache = await loadMarksContext(collegeId, assignmentId, userId, userRole);
+  const headers = component ? ["Roll Number", "Student Name", "Marks"] :
+    ["roll_no", "student_name", "IT1", "IT2", "IT3", "best_of_two_IT", "assignment_marks", "total_internal_marks"];
   const rows: Array<(string | number)[]> = [];
   for (const stud of cache.eligibleStudents.values()) {
-    rows.push([stud.rawRollNo, stud.fullName, ""]);
+    const marks = cache.existingMarks.get(stud.rawRollNo.toLowerCase()) ?? {};
+    if (component) {
+      rows.push([stud.rawRollNo, stud.fullName, includeValues ? marks[component] ?? "" : ""]);
+    } else {
+      const derived = calculateInternalMarks(cache.assignment, { it1: marks.IT1, it2: marks.IT2, it3: marks.IT3, assignment: marks.ASSIGNMENT });
+      rows.push([stud.rawRollNo, stud.fullName, marks.IT1 ?? "", marks.IT2 ?? "", marks.IT3 ?? "",
+        derived.best_of_two_it ?? "", marks.ASSIGNMENT ?? "", derived.total_internal_marks ?? ""]);
+    }
   }
   const cleanSubjectCode = (cache.assignment.subject_code || "subject").replace(/[^a-zA-Z0-9_-]/g, "_");
-  const filename = `marks_template_${cleanSubjectCode}_${component}.csv`;
+  const filename = `marks_template_${cleanSubjectCode}_${component ?? "internal"}.csv`;
   const csv = serializeToCsv(headers, rows);
   return { csv, filename };
 }
@@ -813,12 +843,13 @@ export async function generateAttendanceTemplate(
   sessionId: number,
   userId?: number,
   userRole?: string,
+  includeValues = false,
 ): Promise<{ csv: string; filename: string }> {
-  const cache = await loadAttendanceContext(collegeId, sessionId, userId, userRole);
+  const cache = await loadAttendanceContext(collegeId, sessionId, userId, userRole, includeValues);
   const headers = ["Roll Number", "Student Name", "Attendance Status"];
   const rows: Array<(string | number)[]> = [];
   for (const stud of cache.eligibleStudents.values()) {
-    rows.push([stud.rawRollNo, stud.fullName, ""]);
+    rows.push([stud.rawRollNo, stud.fullName, includeValues ? cache.existingAttendance.get(stud.rawRollNo.toLowerCase()) ?? "" : ""]);
   }
   const dateStr = cache.session.session_date
     ? new Date(cache.session.session_date).toISOString().split("T")[0]
@@ -888,6 +919,7 @@ export interface TimetableCache {
     section_id: number;
     name: string;
   }>;
+  assignments: Array<{ subject_id: number; faculty_id: number; section_id: number; lab_group_id: number | null }>;
   existingSlots: TimetableSlotItem[];
 }
 
@@ -915,6 +947,7 @@ export async function loadTimetableContext(
   collegeId: number,
   departmentId?: number,
   termId?: number,
+  sectionId?: number,
 ): Promise<TimetableCache> {
   if (!departmentId) {
     throw Object.assign(new Error("department_id is required for timetable import"), { status: 400 });
@@ -942,8 +975,10 @@ export async function loadTimetableContext(
 
   const terms = termsRes.rows;
   const currentTerm = termId
-    ? terms.find((t) => t.id === termId) || terms[0]
+    ? terms.find((t) => t.id === termId)
     : terms.find((t) => t.is_current) || terms[0];
+
+  if (!currentTerm) throw Object.assign(new Error("Academic term not found"), { status: 404 });
 
   const subjectsRes = await pool.query(
     `SELECT id, code, name, subject_type, is_elective, department_id
@@ -965,10 +1000,13 @@ export async function loadTimetableContext(
        FROM section s
        JOIN batch b   ON b.id = s.batch_id
        JOIN program p ON p.id = b.program_id
-      WHERE p.department_id = $1`,
-    [departmentId],
+      WHERE p.department_id = $1 AND ($2::bigint IS NULL OR s.id = $2)`,
+    [departmentId, sectionId ?? null],
   );
 
+  if (sectionId && !sectionsRes.rowCount) {
+    throw Object.assign(new Error("Section outside selected department"), { status: 403 });
+  }
   const sectionIds = sectionsRes.rows.map((s) => s.id);
   let labGroups: any[] = [];
   if (sectionIds.length > 0) {
@@ -981,6 +1019,10 @@ export async function loadTimetableContext(
     labGroups = lgRes.rows;
   }
 
+  const assignments = await pool.query(
+    `SELECT subject_id, faculty_id, section_id, lab_group_id FROM subject_assignment
+      WHERE term_id = $1 AND section_id = ANY($2::bigint[])`, [currentTerm.id, sectionIds],
+  );
   const slotsRes = await pool.query(
     `SELECT ts.id, ts.term_id, ts.day_of_week, ts.period_no, ts.start_time, ts.end_time, ts.room,
             ts.faculty_id, sa.section_id, sa.lab_group_id,
@@ -1026,6 +1068,7 @@ export async function loadTimetableContext(
     faculty: facultyRes.rows,
     sections: sectionsRes.rows,
     labGroups,
+    assignments: assignments.rows,
     existingSlots,
   };
 }
@@ -1064,6 +1107,7 @@ export function validateTimetableRow(
   if (!facultyCode) errors.push("Faculty Employee Code is required");
   if (!sectionName) errors.push("Section is required");
   if (!dayVal) errors.push("Day of Week is required");
+  if (roomVal.length > 20) errors.push("Room exceeds 20 characters");
   if (!roomVal) errors.push("Room is required");
 
   // 1. Resolve Subject
@@ -1091,7 +1135,11 @@ export function validateTimetableRow(
   }
 
   // 4. Resolve Section
-  const section = cache.sections.find((sec) => sec.name.toLowerCase() === sectionName.toLowerCase());
+  const sectionId = getVal("section_id");
+  const sections = cache.sections.filter((sec) => sec.name.toLowerCase() === sectionName.toLowerCase() &&
+    (!sectionId || String(sec.id) === sectionId));
+  const section = sections[0];
+  if (sections.length > 1) errors.push("Ambiguous section. Select a section or include Section ID.");
   if (sectionName && !section) {
     errors.push(`Section '${sectionName}' not found in department programs`);
   }
@@ -1107,6 +1155,15 @@ export function validateTimetableRow(
     }
   }
 
+  if (faculty && subject && section) {
+    const groupId = labGroup?.id ?? null;
+    const differentTeacher = cache.assignments.some((a) => a.subject_id === subject.id &&
+      a.section_id === section.id && a.lab_group_id === groupId && a.faculty_id !== faculty.id) ||
+      batchSlots.some((slot) => slot.subject_code === subjectCode && slot.section_id === section.id &&
+        slot.lab_group_id === groupId && slot.faculty_id !== faculty.id);
+    if (differentTeacher) errors.push("This subject and group already have a different assigned faculty member");
+  }
+
   // 6. Resolve Term
   let term = cache.currentTerm;
   if (termVal) {
@@ -1119,25 +1176,25 @@ export function validateTimetableRow(
         `AY ${t.academic_year} ${t.term_type}`.toLowerCase().replace(/\s+/g, "") === termVal.toLowerCase().replace(/\s+/g, "") ||
         String(t.id) === termVal,
     );
-    if (matchedTerm) {
+    if (matchedTerm?.id === cache.currentTerm.id) {
       term = matchedTerm;
     } else {
-      errors.push(`Academic Term '${termVal}' not recognized in this college`);
+      errors.push(`Academic Term '${termVal}' does not match the selected term`);
     }
   }
 
   // 7. Resolve Day
   const dayNum = DAY_MAP[dayVal.toLowerCase()];
-  if (dayVal && (!dayNum || dayNum < 1 || dayNum > 7)) {
+  if (dayVal && (!dayNum || dayNum < 1 || dayNum > 6)) {
     errors.push(`Invalid Day of Week '${dayVal}'. Use Monday-Saturday or 1-6`);
   }
 
   // 8. Resolve Period and Times
-  let periodNo = periodVal ? parseInt(periodVal, 10) : undefined;
+  let periodNo = periodVal ? Number(periodVal) : undefined;
   let startTime = startTimeVal;
   let endTime = endTimeVal;
 
-  if (periodNo && (isNaN(periodNo) || periodNo < 1 || periodNo > 12)) {
+  if (periodVal && (!Number.isInteger(periodNo) || !periodNo || periodNo < 1 || periodNo > 12)) {
     errors.push(`Period number must be between 1 and 12 (got ${periodVal})`);
   }
 
@@ -1181,6 +1238,8 @@ export function validateTimetableRow(
 
   if (!startTime || !endTime) {
     errors.push("Start and End times could not be determined for this period");
+  } else if (![startTime, endTime].every((time) => /^([01]\d|2[0-3]):[0-5]\d(:00)?$/.test(time))) {
+    errors.push("Use a valid 24-hour time (HH:MM)");
   } else if (startTime.slice(0, 5) >= endTime.slice(0, 5)) {
     errors.push(`Start time (${startTime}) must be strictly before end time (${endTime})`);
   }
@@ -1205,6 +1264,11 @@ export function validateTimetableRow(
 
       // Check time overlap: startA < endB && endA > startB
       const overlaps = normStartTime < other.end_time && normEndTime > other.start_time;
+      if (!overlaps && other.period_no === periodNo &&
+          (other.faculty_id === faculty.id || other.room === roomVal)) {
+        errors.push("Period clash: faculty or room already booked in this period");
+        break;
+      }
       if (!overlaps) continue;
 
       const otherStart = other.start_time;
@@ -1300,7 +1364,13 @@ export async function generateTimetableTemplate(
   collegeId: number,
   departmentId?: number,
   termId?: number,
+  sectionId?: number,
 ): Promise<{ csv: string; filename: string }> {
+  if (sectionId) {
+    await loadTimetableContext(collegeId, departmentId, termId, sectionId);
+    return { filename: `timetable_section_${sectionId}.csv`,
+      csv: serializeToCsv(getCanonicalFields("timetable").map((field) => field.key), []) };
+  }
   let cache: TimetableCache | null = null;
   if (departmentId) {
     try {
@@ -1385,7 +1455,7 @@ export async function previewCsv(
 ): Promise<PreviewResult> {
   const { headers, rows, totalRows } = parseCsv(fileBuffer);
 
-  const suggestedMappings = detectHeaderMappings(headers, entityType);
+  const suggestedMappings = detectHeaderMappings(headers, entityType, !context.component);
   const effectiveMappings = submittedMappings && Object.keys(submittedMappings).length > 0
     ? submittedMappings
     : suggestedMappings;
@@ -1399,10 +1469,10 @@ export async function previewCsv(
     instCache = await loadInstitutionalCache(collegeId);
     verifyContextBelongsToCollege(context, instCache);
   } else if (entityType === "marks") {
-    if (!context.assignmentId || !context.component) {
-      throw Object.assign(new Error("assignment_id and component are required for marks import"), { status: 400 });
+    if (!context.assignmentId) {
+      throw Object.assign(new Error("assignment_id is required for marks import"), { status: 400 });
     }
-    marksCache = await loadMarksContext(collegeId, context.assignmentId, context.component, context.userId, context.userRole);
+    marksCache = await loadMarksContext(collegeId, context.assignmentId, context.userId, context.userRole);
   } else if (entityType === "attendance") {
     if (!context.sessionId) {
       throw Object.assign(new Error("session_id is required for attendance import"), { status: 400 });
@@ -1412,7 +1482,7 @@ export async function previewCsv(
     if (!context.departmentId) {
       throw Object.assign(new Error("department_id is required for timetable import"), { status: 400 });
     }
-    timetableCache = await loadTimetableContext(collegeId, context.departmentId, context.termId);
+    timetableCache = await loadTimetableContext(collegeId, context.departmentId, context.termId, context.sectionId);
   }
 
   const seenKeys = new Set<string>();
@@ -1420,6 +1490,7 @@ export async function previewCsv(
   const batchSlots: TimetableSlotItem[] = [];
   const previewRows: RowPreview[] = [];
   const allErrors: RowError[] = [];
+  let unchangedRowCount = 0;
   let validRowCount = 0;
   let invalidRowCount = 0;
 
@@ -1432,14 +1503,16 @@ export async function previewCsv(
     } else if (entityType === "faculty") {
       validation = validateFacultyRow(rawRow, rowNumber, effectiveMappings, instCache!, context, seenKeys, seenEmails);
     } else if (entityType === "marks") {
-      validation = validateMarksRow(rawRow, rowNumber, effectiveMappings, marksCache!, context.component!, seenKeys);
+      validation = validateMarksRow(rawRow, rowNumber, effectiveMappings, marksCache!, context.component, seenKeys);
     } else if (entityType === "attendance") {
       validation = validateAttendanceRow(rawRow, rowNumber, effectiveMappings, attendanceCache!, seenKeys);
     } else {
       validation = validateTimetableRow(rawRow, rowNumber, effectiveMappings, timetableCache!, batchSlots, seenKeys);
     }
 
-    if (validation.isValid) {
+    if (validation.isValid && entityType === "marks" && validation.mappedData.entries.length === 0) {
+      unchangedRowCount++;
+    } else if (validation.isValid) {
       validRowCount++;
     } else {
       invalidRowCount++;
@@ -1468,10 +1541,13 @@ export async function previewCsv(
     }
   });
 
+  if (attendanceCache && validRowCount + attendanceCache.existingAttendance.size !== attendanceCache.eligibleStudents.size) {
+    allErrors.push({ rowNumber: 0, error: "Include all unrecorded students before locking attendance." });
+  }
   return {
     headers,
     suggestedMappings: effectiveMappings,
-    canonicalFields: getCanonicalFields(entityType).map((f: any) => ({
+    canonicalFields: getCanonicalFields(entityType, !context.component).map((f: any) => ({
       key: f.key,
       label: f.label,
       required: f.required,
@@ -1480,6 +1556,7 @@ export async function previewCsv(
     totalRows,
     validRowCount,
     invalidRowCount,
+    unchangedRowCount,
     previewRows,
     errors: allErrors,
   };
@@ -1507,10 +1584,10 @@ export async function executeImport(
     instCache = await loadInstitutionalCache(collegeId);
     verifyContextBelongsToCollege(context, instCache);
   } else if (entityType === "marks") {
-    if (!context.assignmentId || !context.component) {
-      throw Object.assign(new Error("assignment_id and component are required for marks import"), { status: 400 });
+    if (!context.assignmentId) {
+      throw Object.assign(new Error("assignment_id is required for marks import"), { status: 400 });
     }
-    marksCache = await loadMarksContext(collegeId, context.assignmentId, context.component, context.userId, context.userRole);
+    marksCache = await loadMarksContext(collegeId, context.assignmentId, context.userId, context.userRole);
   } else if (entityType === "attendance") {
     if (!context.sessionId) {
       throw Object.assign(new Error("session_id is required for attendance import"), { status: 400 });
@@ -1520,7 +1597,7 @@ export async function executeImport(
     if (!context.departmentId) {
       throw Object.assign(new Error("department_id is required for timetable import"), { status: 400 });
     }
-    timetableCache = await loadTimetableContext(collegeId, context.departmentId, context.termId);
+    timetableCache = await loadTimetableContext(collegeId, context.departmentId, context.termId, context.sectionId);
   }
 
   const seenKeys = new Set<string>();
@@ -1539,13 +1616,14 @@ export async function executeImport(
     } else if (entityType === "faculty") {
       validation = validateFacultyRow(rawRow, rowNumber, mappings, instCache!, context, seenKeys, seenEmails);
     } else if (entityType === "marks") {
-      validation = validateMarksRow(rawRow, rowNumber, mappings, marksCache!, context.component!, seenKeys);
+      validation = validateMarksRow(rawRow, rowNumber, mappings, marksCache!, context.component, seenKeys);
     } else if (entityType === "attendance") {
       validation = validateAttendanceRow(rawRow, rowNumber, mappings, attendanceCache!, seenKeys);
     } else {
       validation = validateTimetableRow(rawRow, rowNumber, mappings, timetableCache!, batchSlots, seenKeys);
     }
 
+    if (validation.isValid && entityType === "marks" && validation.mappedData.entries.length === 0) return;
     if (validation.isValid) {
       validRecords.push({ rowNumber, mapped: validation.mappedData, raw: rawRow });
     } else {
@@ -1565,6 +1643,9 @@ export async function executeImport(
     }
   });
 
+  if (attendanceCache && validRecords.length + attendanceCache.existingAttendance.size !== attendanceCache.eligibleStudents.size) {
+    throw Object.assign(new Error("Include all unrecorded students before locking attendance."), { status: 422 });
+  }
   // If strict mode is enabled (skipErrors = false) and errors exist, reject entire batch
   if (context.skipErrors === false && errors.length > 0) {
     throw Object.assign(
@@ -1587,6 +1668,12 @@ export async function executeImport(
   try {
     await client.query("BEGIN");
 
+    if (entityType === "attendance") {
+      const session = await client.query("SELECT is_locked, status FROM lecture_session WHERE id=$1 FOR UPDATE", [context.sessionId]);
+      if (session.rows[0]?.is_locked || session.rows[0]?.status === "cancelled") {
+        throw Object.assign(new Error("Session is locked or cancelled"), { status: 409 });
+      }
+    }
     if (entityType === "timetable") {
       await client.query("SELECT pg_advisory_xact_lock(hashtext('timetable_import_' || $1))", [collegeId]);
     }
@@ -1656,24 +1743,18 @@ export async function executeImport(
         );
         importedCount++;
       } else if (entityType === "marks") {
-        await client.query(
-          `INSERT INTO marks (student_id, subject_assignment_id, component, marks_obtained, entered_by, updated_at)
-           VALUES ($1, $2, $3, $4, $5, now())`,
-          [
-            record.mapped.student_id,
-            context.assignmentId,
-            context.component,
-            record.mapped.marks_obtained,
-            marksCache!.assignment.faculty_id,
-          ],
-        );
+        for (const entry of record.mapped.entries) {
+          await client.query(
+            `INSERT INTO marks (student_id, subject_assignment_id, component, marks_obtained, entered_by)
+             VALUES ($1, $2, $3, $4, $5)`,
+            [record.mapped.student_id, context.assignmentId, entry.component, entry.score, marksCache!.assignment.faculty_id],
+          );
+        }
         importedCount++;
       } else if (entityType === "attendance") {
         await client.query(
           `INSERT INTO attendance (lecture_session_id, student_id, status, marked_at)
-           VALUES ($1, $2, $3, now())
-           ON CONFLICT (lecture_session_id, student_id)
-           DO UPDATE SET status = EXCLUDED.status, marked_at = now()`,
+           VALUES ($1, $2, $3, now())`,
           [
             context.sessionId,
             record.mapped.student_id,
@@ -1745,7 +1826,7 @@ export async function executeImport(
     await client.query("ROLLBACK");
     throw Object.assign(
       new Error(`Database error during bulk import: ${err.message || "Transaction rolled back"}`),
-      { status: 500 },
+      { status: err.status ?? 500 },
     );
   } finally {
     client.release();
@@ -1766,7 +1847,7 @@ export async function executeImport(
   return {
     totalRows,
     importedCount,
-    skippedCount: failedRawRows.length,
+    skippedCount: totalRows - importedCount,
     failedCount: failedRawRows.length,
     errors,
     errorCsv,

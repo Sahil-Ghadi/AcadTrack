@@ -455,7 +455,7 @@ export async function exportSlotsCsv(
             f.full_name AS faculty_name, f.employee_code,
             d.name AS department_name,
             t.academic_year, t.term_type,
-            sec.name AS section_name,
+            sec.id AS section_id, sec.name AS section_name,
             lg.name AS lab_group_name
        FROM timetable_slot ts
        JOIN subject_assignment sa ON sa.id = ts.subject_assignment_id
@@ -494,6 +494,8 @@ export async function exportSlotsCsv(
     "Department",
     "Academic Year",
     "Term Type",
+    "Academic Term",
+    "Section ID",
     "Section",
     "Lab Group",
     "Day",
@@ -512,6 +514,8 @@ export async function exportSlotsCsv(
     r.department_name,
     r.academic_year,
     r.term_type,
+    `${r.academic_year} ${r.term_type}`,
+    r.section_id,
     r.section_name,
     r.lab_group_name ?? "",
     dayNames[r.day_of_week] || String(r.day_of_week),

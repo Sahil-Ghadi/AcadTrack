@@ -7,6 +7,7 @@ import '../../core/widgets/reference_widgets.dart';
 import 'faculty_attendance_sheet_screen.dart';
 import 'faculty_marks_screen.dart';
 import 'faculty_insights_screen.dart';
+import 'faculty_timetable_screen.dart';
 
 class FacultyShell extends StatefulWidget {
   final ApiClient api;
@@ -23,7 +24,12 @@ class _FacultyShellState extends State<FacultyShell> {
   List<FacultyLecture> _lectures = [];
   List<SubjectAssignmentItem> _assignments = [];
   bool _loading = true;
+  bool _hasLoaded = false;
+  int _loadVersion = 0;
   bool _loadingLectures = false;
+  int _lectureRequest = 0;
+  int _statsRevision = 0;
+  DateTime? _loadedDate;
   String? _error;
 
   @override
@@ -35,6 +41,7 @@ class _FacultyShellState extends State<FacultyShell> {
   String _fmtDate(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
 
   Future<void> _loadInitial() async {
+    final version = ++_loadVersion;
     setState(() {
       _loading = true;
       _error = null;
@@ -45,35 +52,50 @@ class _FacultyShellState extends State<FacultyShell> {
         widget.api.listSubjectAssignments(),
         widget.api.getFacultyLectures(date: _fmtDate(_selectedDate)),
       ]);
-      if (!mounted) return;
+      if (!mounted || version != _loadVersion) return;
       setState(() {
+        _hasLoaded = true;
         _term = results[0] as AcademicTerm?;
         _assignments = results[1] as List<SubjectAssignmentItem>;
+        _loadedDate = _selectedDate;
         _lectures = results[2] as List<FacultyLecture>;
       });
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
+      if (!mounted || version != _loadVersion) return;
+      if (_hasLoaded) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      } else {
+        setState(() => _error = e.toString());
+      }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && version == _loadVersion) setState(() => _loading = false);
     }
   }
 
   Future<void> _loadLecturesFor(DateTime date) async {
+    if (_loadingLectures && DateUtils.isSameDay(date, _selectedDate)) return;
+    final request = ++_lectureRequest;
     setState(() {
       _selectedDate = date;
       _loadingLectures = true;
     });
     try {
       final rows = await widget.api.getFacultyLectures(date: _fmtDate(date));
-      if (mounted) setState(() => _lectures = rows);
+      if (mounted && request == _lectureRequest) {
+        setState(() {
+          _lectures = rows;
+          _loadedDate = date;
+        });
+      }
     } catch (e) {
-      if (mounted) {
+      if (mounted && request == _lectureRequest) {
+        setState(() => _selectedDate = _loadedDate ?? date);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(e.toString())),
         );
       }
     } finally {
-      if (mounted) setState(() => _loadingLectures = false);
+      if (mounted && request == _lectureRequest) setState(() => _loadingLectures = false);
     }
   }
 
@@ -91,16 +113,13 @@ class _FacultyShellState extends State<FacultyShell> {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 280),
-      curve: Curves.easeOutCubic,
+    return ColoredBox(
       color: AcadColors.bg(context),
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        extendBody: true,
-        body: _loading
+        body: _loading && !_hasLoaded
             ? const Center(
-                child: CircularProgressIndicator(color: AcadColors.obsidian),
+                child: CircularProgressIndicator(),
               )
             : _error != null
                 ? Center(
@@ -119,20 +138,22 @@ class _FacultyShellState extends State<FacultyShell> {
                       ),
                     ),
                   )
-                : AnimatedTabStack(
+                : DashboardTabs(
                     index: _tabIndex,
-                    children: [
-                      _buildLecturesTab(),
-                      FacultyMarksScreen(
+                    builders: [
+                      _buildLecturesTab,
+                      () => FacultyMarksScreen(
+                        onSaved: () => setState(() => _statsRevision++),
                         api: widget.api,
                         assignments: _assignments,
                       ),
-                      FacultyInsightsScreen(
+                      () => FacultyInsightsScreen(
+                        revision: _statsRevision,
                         api: widget.api,
                         assignments: _assignments,
                         onBack: () => setState(() => _tabIndex = 0),
                       ),
-                      _buildAccountTab(),
+                      _buildAccountTab,
                     ],
                   ),
         bottomNavigationBar: FloatingPillNavBar(
@@ -153,11 +174,12 @@ class _FacultyShellState extends State<FacultyShell> {
     final facultyName = _assignments.isNotEmpty
         ? _assignments.first.facultyName
         : (widget.api.user?.email.split('@').first ?? 'Faculty');
-    final openLectures = _lectures
+    final displayed = DateUtils.isSameDay(_loadedDate, _selectedDate) ? _lectures : const <FacultyLecture>[];
+    final openLectures = displayed
         .where((l) => !l.isLocked && l.status != 'cancelled')
         .toList();
-    final lockedLectures = _lectures.where((l) => l.isLocked).toList();
-    final total = _lectures.length;
+    final lockedLectures = displayed.where((l) => l.isLocked).toList();
+    final total = displayed.length;
     final progress = total == 0 ? 0.0 : lockedLectures.length / total;
 
     final coachMsg = openLectures.isNotEmpty
@@ -168,11 +190,11 @@ class _FacultyShellState extends State<FacultyShell> {
 
     return RefreshIndicator(
       onRefresh: () => _loadLecturesFor(_selectedDate),
-      color: AcadColors.obsidian,
+      color: Theme.of(context).colorScheme.primary,
       child: SafeArea(
         bottom: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 110),
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
           children: [
             GreetingHeader(
               greeting: 'Faculty Workspace,',
@@ -184,17 +206,30 @@ class _FacultyShellState extends State<FacultyShell> {
               onMenuTap: () => _loadLecturesFor(_selectedDate),
             ),
             const SizedBox(height: 16),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.view_week_outlined),
+              label: const Text('My Timetable'),
+              onPressed: () => Navigator.push<void>(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => FacultyTimetableScreen(api: widget.api),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
             DayStripCalendar(
               selectedDate: _selectedDate,
-              onSelectDate: _loadLecturesFor,
+              onSelectDate: (date) {
+                if (!DateUtils.isSameDay(date, _loadedDate) || _loadingLectures) _loadLecturesFor(date);
+              },
             ),
             const SizedBox(height: 16),
             HeroLimeCard(
               overline: "Today's Lectures • ${_fmtDate(_selectedDate)}",
               badgeText: _term?.label ?? 'Active Term',
               badgeIcon: Icons.school_rounded,
-              primaryValue: '${_lectures.length}',
-              primaryUnit: _lectures.length == 1 ? 'session' : 'sessions',
+              primaryValue: _loadingLectures && !DateUtils.isSameDay(_loadedDate, _selectedDate) ? '—' : '$total',
+              primaryUnit: total == 1 ? 'session' : 'sessions',
               secondaryCaption: '${lockedLectures.length} locked & held',
               progress: progress,
               footerStats: [
@@ -269,35 +304,35 @@ class _FacultyShellState extends State<FacultyShell> {
                 ),
                 GestureDetector(
                   onTap: () => _loadLecturesFor(DateTime(2026, 10, 5)),
-                  child: const PillBadge(
+                  child: PillBadge(
                     text: 'Demo: Oct 5',
-                    bgColor: AcadColors.cardSoft,
-                    textColor: AcadColors.inkMuted,
+                    bgColor: AcadColors.cardMuted(context),
+                    textColor: AcadColors.textMuted(context),
                     icon: Icons.bolt_rounded,
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 10),
-            if (_loadingLectures)
+            if (_loadingLectures && !DateUtils.isSameDay(_loadedDate, _selectedDate))
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 32),
                 child: Center(
-                  child: CircularProgressIndicator(color: AcadColors.obsidian),
+                  child: CircularProgressIndicator(),
                 ),
               )
             else if (_lectures.isEmpty)
               Container(
                 padding: const EdgeInsets.all(22),
                 decoration: BoxDecoration(
-                  color: AcadColors.cardLight,
+                  color: AcadColors.card(context),
                   borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: AcadColors.borderLight),
+                  border: Border.all(color: AcadColors.border(context)),
                 ),
                 child: Column(
                   children: [
-                    const Icon(Icons.event_busy_rounded,
-                        size: 32, color: AcadColors.inkSubtle),
+                    Icon(Icons.event_busy_rounded,
+                        size: 32, color: AcadColors.textMuted(context)),
                     const SizedBox(height: 8),
                     Text(
                       'No lectures on ${_fmtDate(_selectedDate)}',
@@ -305,11 +340,11 @@ class _FacultyShellState extends State<FacultyShell> {
                           fontWeight: FontWeight.w700, fontSize: 15),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
+                    Text(
                       'Tap another date in the calendar strip or tap Demo: Oct 5.',
                       textAlign: TextAlign.center,
                       style:
-                          TextStyle(fontSize: 12.5, color: AcadColors.inkMuted),
+                          TextStyle(fontSize: 12.5, color: AcadColors.textMuted(context)),
                     ),
                   ],
                 ),
@@ -338,7 +373,8 @@ class _FacultyShellState extends State<FacultyShell> {
         ),
       ),
     );
-    if (changed == true) {
+    if (mounted && changed == true) {
+      setState(() => _statsRevision++);
       _loadLecturesFor(_selectedDate);
     }
   }
@@ -350,7 +386,7 @@ class _FacultyShellState extends State<FacultyShell> {
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 14, 18, 110),
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
         children: [
           const Text(
             'Faculty Profile',
@@ -395,10 +431,10 @@ class _FacultyShellState extends State<FacultyShell> {
           ),
           const SizedBox(height: 16),
           ListTile(
-            tileColor: AcadColors.cardLight,
+            tileColor: AcadColors.card(context),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(22),
-              side: const BorderSide(color: AcadColors.borderLight),
+              side: BorderSide(color: AcadColors.border(context)),
             ),
             leading: const CircleIconBtn(icon: Icons.dns_outlined),
             title: const Text('Backend API URL',
@@ -412,10 +448,10 @@ class _FacultyShellState extends State<FacultyShell> {
           ),
           const SizedBox(height: 10),
           ListTile(
-            tileColor: AcadColors.cardLight,
+            tileColor: AcadColors.card(context),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(22),
-              side: const BorderSide(color: AcadColors.borderLight),
+              side: BorderSide(color: AcadColors.border(context)),
             ),
             leading: const CircleIconBtn(
               icon: Icons.logout_rounded,
@@ -449,19 +485,19 @@ class _LectureCard extends StatelessWidget {
         isCancelled ? 'Cancelled' : (isLocked ? 'Locked & Held' : 'Open');
     final statusBg = isCancelled
         ? AcadColors.dangerBg
-        : (isLocked ? AcadColors.cardSoft : AcadColors.lime);
+        : (isLocked ? AcadColors.cardMuted(context) : AcadColors.lime);
     final statusFg = isCancelled
         ? AcadColors.dangerText
-        : (isLocked ? AcadColors.inkMuted : AcadColors.obsidian);
+        : (isLocked ? AcadColors.textMuted(context) : AcadColors.obsidian);
 
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: AcadColors.cardLight,
+          color: AcadColors.card(context),
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: AcadColors.borderLight),
+          border: Border.all(color: AcadColors.border(context)),
         ),
         child: Row(
           children: [
@@ -469,7 +505,7 @@ class _LectureCard extends StatelessWidget {
               width: 52,
               padding: const EdgeInsets.symmetric(vertical: 10),
               decoration: BoxDecoration(
-                color: isLocked ? AcadColors.cardSoft : AcadColors.obsidian,
+                color: isLocked ? AcadColors.cardMuted(context) : AcadColors.obsidian,
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Column(
@@ -479,14 +515,14 @@ class _LectureCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
-                      color: isLocked ? AcadColors.inkMuted : AcadColors.lime,
+                      color: isLocked ? AcadColors.textMuted(context) : AcadColors.lime,
                     ),
                   ),
                   Text(
                     lecture.startTime,
                     style: TextStyle(
                       fontSize: 10.5,
-                      color: isLocked ? AcadColors.inkSubtle : Colors.white,
+                      color: isLocked ? AcadColors.textMuted(context) : Colors.white,
                     ),
                   ),
                 ],
@@ -501,7 +537,7 @@ class _LectureCard extends StatelessWidget {
                     children: [
                       PillBadge(
                         text: lecture.subjectCode,
-                        bgColor: AcadColors.cardSoft,
+                        bgColor: AcadColors.cardMuted(context),
                       ),
                       const SizedBox(width: 6),
                       PillBadge(
@@ -527,15 +563,15 @@ class _LectureCard extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     'Sec ${lecture.sectionName}${lecture.labGroupName != null ? ' (${lecture.labGroupName})' : ''} • Room ${lecture.room} • ${lecture.startTime}–${lecture.endTime}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: AcadColors.inkMuted,
+                      color: AcadColors.textMuted(context),
                     ),
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: AcadColors.inkSubtle),
+            Icon(Icons.chevron_right_rounded, color: AcadColors.textMuted(context)),
           ],
         ),
       ),

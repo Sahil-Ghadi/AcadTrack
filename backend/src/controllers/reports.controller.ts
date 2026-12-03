@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import * as reportsService from "../services/reports.service";
+import { getStudentAttendanceStreaks } from "../services/streaks.service";
 import { reportQuerySchema } from "../validators/reports.validator";
 
 function collegeId(req: Request): number {
@@ -16,6 +17,15 @@ export async function getMyReport(req: Request, res: Response) {
   res.json(data);
 }
 
+export async function getMyAttendanceStreaks(req: Request, res: Response) {
+  const data = await getStudentAttendanceStreaks(req.user!.id, collegeId(req));
+  if (!data) {
+    res.status(404).json({ message: "Student record not found" });
+    return;
+  }
+  res.json(data);
+}
+
 // Assignment summary report (with optional below_threshold_only and CSV export)
 export async function getAssignmentReport(req: Request, res: Response) {
   const parsed = reportQuerySchema.safeParse(req.query);
@@ -24,6 +34,8 @@ export async function getAssignmentReport(req: Request, res: Response) {
   const assignmentId = Number(req.params.assignmentId);
   const data = await reportsService.getAssignmentReport(assignmentId, collegeId(req), {
     belowThresholdOnly: parsed.data.below_threshold_only,
+    facultyUserId: req.user!.role === "faculty" ? req.user!.id : undefined,
+    departmentId: req.user!.role === "dept_admin" ? req.user!.departmentId! : undefined,
   });
 
   if (!data) {
@@ -44,6 +56,8 @@ export async function getAssignmentReport(req: Request, res: Response) {
       "IT2",
       "IT3",
       "Assignment",
+      "Best of two IT",
+      "Total internal marks",
     ];
 
     const rows = data.students.map((s) => [
@@ -57,6 +71,8 @@ export async function getAssignmentReport(req: Request, res: Response) {
       s.it2 ?? "",
       s.it3 ?? "",
       s.assignment ?? "",
+      s.best_of_two_it ?? "",
+      s.total_internal_marks ?? "",
     ]);
 
     const csvContent = reportsService.formatCsv(headers, rows);

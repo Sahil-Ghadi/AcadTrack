@@ -34,8 +34,8 @@ export async function listSlots(req: Request, res: Response) {
   const sectionId = req.query.section_id ? Number(req.query.section_id) : undefined;
   const dayOfWeek = req.query.day_of_week ? Number(req.query.day_of_week) : undefined;
 
-  // If faculty role is requesting without specifying faculty_id, we can scope to their own user_id
-  const userId = req.user!.role === "faculty" && !facultyId ? req.user!.id : undefined;
+  // A faculty filter can narrow the authenticated faculty member's own slots.
+  const userId = req.user!.role === "faculty" ? req.user!.id : undefined;
 
   const rows = await timetableService.listSlots(collegeId(req), {
     termId,

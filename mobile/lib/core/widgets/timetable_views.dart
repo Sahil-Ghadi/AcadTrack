@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../models/acadtrack_models.dart';
 import '../theme/app_theme.dart';
 import 'reference_widgets.dart';
@@ -10,6 +11,7 @@ class StructuredTimetableView extends StatefulWidget {
   final List<TimetableSlot> slots;
   final int initialDayOfWeek;
   final bool showSectionBadge;
+  final bool showAcademicContext;
   final ValueChanged<int>? onDeleteSlot;
 
   const StructuredTimetableView({
@@ -17,6 +19,7 @@ class StructuredTimetableView extends StatefulWidget {
     required this.slots,
     this.initialDayOfWeek = 1,
     this.showSectionBadge = false,
+    this.showAcademicContext = false,
     this.onDeleteSlot,
   });
 
@@ -37,7 +40,7 @@ class _StructuredTimetableViewState extends State<StructuredTimetableView> {
     'Wednesday',
     'Thursday',
     'Friday',
-    'Saturday'
+    'Saturday',
   ];
 
   @override
@@ -114,10 +117,9 @@ class _StructuredTimetableViewState extends State<StructuredTimetableView> {
 
   Widget _buildTimeline() {
     final isDark = AcadColors.isDark(context);
-    final daySlots = widget.slots
-        .where((s) => s.dayOfWeek == _selectedDay)
-        .toList()
-      ..sort((a, b) => a.periodNo.compareTo(b.periodNo));
+    final daySlots =
+        widget.slots.where((s) => s.dayOfWeek == _selectedDay).toList()
+          ..sort((a, b) => a.periodNo.compareTo(b.periodNo));
 
     return Column(
       key: const ValueKey('timeline'),
@@ -167,10 +169,10 @@ class _StructuredTimetableViewState extends State<StructuredTimetableView> {
                           shape: BoxShape.circle,
                           color: hasSlots
                               ? (active
-                                  ? (isDark
-                                      ? AcadColors.obsidian
-                                      : AcadColors.lime)
-                                  : AcadColors.dotLime)
+                                    ? (isDark
+                                          ? AcadColors.obsidian
+                                          : AcadColors.lime)
+                                    : AcadColors.dotLime)
                               : Colors.transparent,
                         ),
                       ),
@@ -194,15 +196,19 @@ class _StructuredTimetableViewState extends State<StructuredTimetableView> {
             ),
             child: Column(
               children: [
-                const Icon(Icons.event_available_rounded,
-                    size: 28, color: AcadColors.inkSubtle),
+                const Icon(
+                  Icons.event_available_rounded,
+                  size: 28,
+                  color: AcadColors.inkSubtle,
+                ),
                 const SizedBox(height: 8),
                 Text(
                   'No classes on ${_dayFull[_selectedDay]}',
                   style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14.5,
-                      color: AcadColors.textPrimary(context)),
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14.5,
+                    color: AcadColors.textPrimary(context),
+                  ),
                 ),
               ],
             ),
@@ -213,9 +219,7 @@ class _StructuredTimetableViewState extends State<StructuredTimetableView> {
               final slot = daySlots[i];
               final isLab = slot.subjectType == 'lab';
               final isLast = i == daySlots.length - 1;
-              return FadeSlideIn(
-                delayMs: i * 45,
-                child: IntrinsicHeight(
+              return IntrinsicHeight(
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -278,102 +282,127 @@ class _StructuredTimetableViewState extends State<StructuredTimetableView> {
                       const SizedBox(width: 12),
                       // Structured Class Block
                       Expanded(
-                        child: Container(
-                          margin: const EdgeInsets.only(bottom: 12),
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Material(
                             color: AcadColors.card(context),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: isLab
-                                  ? AcadColors.dotBlue.withValues(alpha: 0.35)
-                                  : AcadColors.border(context),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(20),
+                              side: BorderSide(
+                                color: isLab
+                                    ? AcadColors.dotBlue.withValues(alpha: 0.35)
+                                    : AcadColors.border(context),
+                              ),
                             ),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  PillBadge(
-                                    text: 'P${slot.periodNo}',
-                                    bgColor: isDark
-                                        ? AcadColors.lime
-                                        : AcadColors.obsidian,
-                                    textColor: isDark
-                                        ? AcadColors.obsidian
-                                        : AcadColors.lime,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  PillBadge(
-                                    text: slot.subjectCode,
-                                    bgColor: isLab
-                                        ? const Color(0xFFE8F0FE)
-                                        : AcadColors.limeSoft,
-                                    textColor: AcadColors.obsidian,
-                                  ),
-                                  if (widget.showSectionBadge) ...[
-                                    const SizedBox(width: 6),
-                                    PillBadge(
-                                      text: 'Sec ${slot.sectionName}',
-                                      bgColor: AcadColors.cardMuted(context),
-                                      textColor: AcadColors.textPrimary(context),
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                              onTap: widget.showAcademicContext
+                                  ? () => _showTimetableDetails(context, [
+                                      slot,
+                                    ], showAcademicContext: true)
+                                  : null,
+                              child: Padding(
+                                padding: const EdgeInsets.all(14),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Wrap(
+                                      spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center,
+                                      children: [
+                                        PillBadge(
+                                          text: 'P${slot.periodNo}',
+                                          bgColor: isDark
+                                              ? AcadColors.lime
+                                              : AcadColors.obsidian,
+                                          textColor: isDark
+                                              ? AcadColors.obsidian
+                                              : AcadColors.lime,
+                                        ),
+                                        PillBadge(
+                                          text: slot.subjectCode,
+                                          bgColor: isLab
+                                              ? const Color(0xFFE8F0FE)
+                                              : AcadColors.limeSoft,
+                                          textColor: AcadColors.obsidian,
+                                        ),
+                                        if (widget.showSectionBadge &&
+                                            !widget.showAcademicContext) ...[
+                                          PillBadge(
+                                            text: 'Sec ${slot.sectionName}',
+                                            bgColor: AcadColors.cardMuted(
+                                              context,
+                                            ),
+                                            textColor: AcadColors.textPrimary(
+                                              context,
+                                            ),
+                                          ),
+                                        ],
+                                        if (slot.labGroupName != null &&
+                                            !widget.showAcademicContext) ...[
+                                          PillBadge(
+                                            text: slot.labGroupName!,
+                                            bgColor: AcadColors.cardMuted(
+                                              context,
+                                            ),
+                                            textColor: AcadColors.textPrimary(
+                                              context,
+                                            ),
+                                          ),
+                                        ],
+                                        if (widget.onDeleteSlot != null)
+                                          GestureDetector(
+                                            onTap: () =>
+                                                widget.onDeleteSlot!(slot.id),
+                                            child: const Icon(
+                                              Icons.delete_outline_rounded,
+                                              size: 18,
+                                              color: AcadColors.dangerText,
+                                            ),
+                                          )
+                                        else if (!widget.showAcademicContext)
+                                          Text(
+                                            slot.room,
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                              color: AcadColors.textMuted(
+                                                context,
+                                              ),
+                                            ),
+                                          ),
+                                      ],
                                     ),
-                                  ],
-                                  if (slot.labGroupName != null) ...[
-                                    const SizedBox(width: 6),
-                                    PillBadge(
-                                      text: slot.labGroupName!,
-                                      bgColor: AcadColors.cardMuted(context),
-                                      textColor: AcadColors.textPrimary(context),
-                                    ),
-                                  ],
-                                  const Spacer(),
-                                  if (widget.onDeleteSlot != null)
-                                    GestureDetector(
-                                      onTap: () =>
-                                          widget.onDeleteSlot!(slot.id),
-                                      child: const Icon(
-                                        Icons.delete_outline_rounded,
-                                        size: 18,
-                                        color: AcadColors.dangerText,
-                                      ),
-                                    )
-                                  else
+                                    const SizedBox(height: 8),
                                     Text(
-                                      slot.room,
+                                      slot.subjectName,
+                                      style: TextStyle(
+                                        fontSize: 14.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: AcadColors.textPrimary(context),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      widget.showAcademicContext
+                                          ? [
+                                              ..._academicContext(slot),
+                                              'Room ${slot.room}',
+                                            ].join(' • ')
+                                          : '${slot.facultyName} • Room ${slot.room}',
                                       style: TextStyle(
                                         fontSize: 12,
-                                        fontWeight: FontWeight.w700,
                                         color: AcadColors.textMuted(context),
                                       ),
                                     ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                slot.subjectName,
-                                style: TextStyle(
-                                  fontSize: 14.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: AcadColors.textPrimary(context),
+                                  ],
                                 ),
                               ),
-                              const SizedBox(height: 3),
-                              Text(
-                                '${slot.facultyName} • Room ${slot.room}',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: AcadColors.textMuted(context),
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
                         ),
                       ),
                     ],
                   ),
-                ),
               );
             }),
           ),
@@ -381,14 +410,22 @@ class _StructuredTimetableViewState extends State<StructuredTimetableView> {
     );
   }
 
-  Widget _buildWeekGrid() =>
-      _WeekGrid(key: const ValueKey('grid'), slots: widget.slots);
+  Widget _buildWeekGrid() => _WeekGrid(
+    key: const ValueKey('grid'),
+    slots: widget.slots,
+    showAcademicContext: widget.showAcademicContext,
+  );
 }
 
 class _WeekGrid extends StatelessWidget {
-  const _WeekGrid({super.key, required this.slots});
+  const _WeekGrid({
+    super.key,
+    required this.slots,
+    required this.showAcademicContext,
+  });
 
   final List<TimetableSlot> slots;
+  final bool showAcademicContext;
 
   static const _headingStyle = TextStyle(
     color: AcadColors.lime,
@@ -561,6 +598,7 @@ class _WeekGrid extends StatelessWidget {
               ),
               Expanded(
                 child: SingleChildScrollView(
+                  key: const PageStorageKey('week-grid-scroll'),
                   scrollDirection: Axis.horizontal,
                   child: SizedBox(
                     width: width,
@@ -733,7 +771,11 @@ class _WeekGrid extends StatelessWidget {
       borderRadius: shape,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => _showDetails(context, sessions),
+        onTap: () => _showTimetableDetails(
+          context,
+          sessions,
+          showAcademicContext: showAcademicContext,
+        ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
           child: Column(
@@ -774,42 +816,57 @@ class _WeekGrid extends StatelessWidget {
       ),
     );
   }
+}
 
-  void _showDetails(BuildContext context, List<TimetableSlot> sessions) {
-    final first = sessions.first;
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: AcadColors.card(context),
-      builder: (context) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text(
-              '${first.dayName} · ${first.startTime}–${first.endTime}',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            for (final slot in sessions)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text('${slot.subjectCode} · ${slot.subjectName}'),
-                subtitle: Text(
-                  [
-                    slot.facultyName,
-                    'Room ${slot.room}',
+List<String> _academicContext(TimetableSlot slot) => [
+  if (slot.programName.isNotEmpty) slot.programName,
+  if (slot.cohortYearLabel.isNotEmpty) slot.cohortYearLabel,
+  'Section ${slot.sectionName}',
+  if (slot.labGroupName != null) 'Lab group ${slot.labGroupName}',
+];
+
+void _showTimetableDetails(
+  BuildContext context,
+  List<TimetableSlot> sessions, {
+  required bool showAcademicContext,
+}) {
+  final first = sessions.first;
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: AcadColors.card(context),
+    builder: (context) => SafeArea(
+      child: ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text(
+            '${first.dayName} · ${first.startTime}–${first.endTime}',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          for (final slot in sessions)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text('${slot.subjectCode} · ${slot.subjectName}'),
+              subtitle: Text(
+                [
+                  slot.facultyName,
+                  'Room ${slot.room}',
+                  if (showAcademicContext)
+                    ..._academicContext(slot)
+                  else ...[
                     'Section ${slot.sectionName}',
                     if (slot.labGroupName != null)
                       'Lab group ${slot.labGroupName}',
-                  ].join(' · '),
-                ),
+                  ],
+                ].join(' · '),
               ),
-          ],
-        ),
+            ),
+        ],
       ),
-    );
-  }
+    ),
+  );
 }
 
 class _GridDay {

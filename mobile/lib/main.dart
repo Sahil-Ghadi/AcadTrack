@@ -26,6 +26,8 @@ class _AcadTrackAppState extends State<AcadTrackApp> {
   late final ApiClient _api;
   late final AcadThemeController _themeCtrl;
   late bool _showSplash;
+  late final ThemeData _lightTheme = AcadTheme.lightTheme();
+  late final ThemeData _darkTheme = AcadTheme.darkTheme();
 
   @override
   void initState() {
@@ -55,8 +57,8 @@ class _AcadTrackAppState extends State<AcadTrackApp> {
           return MaterialApp(
             title: 'AcadTrack',
             debugShowCheckedModeBanner: false,
-            theme: AcadTheme.lightTheme(),
-            darkTheme: AcadTheme.darkTheme(),
+            theme: _lightTheme,
+            darkTheme: _darkTheme,
             themeMode: _themeCtrl.themeMode,
             home: AnimatedSwitcher(
               duration: const Duration(milliseconds: 420),

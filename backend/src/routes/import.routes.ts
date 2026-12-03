@@ -1,4 +1,6 @@
 import { Router } from "express";
+import { getCanonicalFields } from "../utils/csv/header-mapper";
+import { serializeToCsv } from "../utils/csv/csv-serializer";
 import multer from "multer";
 import { authenticate, authorize } from "../middleware/auth.middleware";
 import * as ic from "../controllers/import.controller";
@@ -29,6 +31,14 @@ router.post(
   upload.single("file"),
   ic.executeImport,
 );
+
+for (const entity of ["student", "faculty"] as const) {
+  router.get(`/template/${entity}`, authorize("college_admin"), (_req, res) => {
+    res.attachment(`${entity}_template.csv`).type("text/csv").send(
+      serializeToCsv(getCanonicalFields(entity).map((field) => field.key), []),
+    );
+  });
+}
 
 // Download CSV templates
 router.get(

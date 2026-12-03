@@ -176,6 +176,10 @@ class StudentSubjectReport {
   final bool isElective;
   final double maxItMarks;
   final double maxAssignmentMarks;
+  final double? maxFinalExamMarks;
+  final double? _internalMaximum;
+  double get maxInternalMarks => _internalMaximum ?? (subjectType == 'lab' ? 15 : maxItMarks + maxAssignmentMarks);
+  final bool internalSchemePending;
   final String facultyName;
   final int totalLectures;
   final int presentCount;
@@ -186,6 +190,8 @@ class StudentSubjectReport {
   final double? it2;
   final double? it3;
   final double? assignment;
+  final double? bestOfTwoIt;
+  final double? totalInternalMarks;
 
   const StudentSubjectReport({
     required this.subjectAssignmentId,
@@ -196,6 +202,9 @@ class StudentSubjectReport {
     required this.isElective,
     required this.maxItMarks,
     required this.maxAssignmentMarks,
+    double? maxInternalMarks,
+    this.internalSchemePending = false,
+    this.maxFinalExamMarks,
     required this.facultyName,
     required this.totalLectures,
     required this.presentCount,
@@ -206,7 +215,9 @@ class StudentSubjectReport {
     this.it2,
     this.it3,
     this.assignment,
-  });
+    this.bestOfTwoIt,
+    this.totalInternalMarks,
+  }) : _internalMaximum = maxInternalMarks;
 
   factory StudentSubjectReport.fromJson(Map<String, dynamic> json) {
     final total = parseInt(json['total_lectures']);
@@ -224,7 +235,10 @@ class StudentSubjectReport {
       subjectType: (json['subject_type'] ?? 'theory').toString(),
       isElective: parseBool(json['is_elective']),
       maxItMarks: parseDouble(json['max_it_marks'], 20),
+      maxInternalMarks: parseNullableDouble(json['max_internal_marks']),
+      internalSchemePending: parseBool(json['internal_scheme_pending']),
       maxAssignmentMarks: parseDouble(json['max_assignment_marks'], 10),
+      maxFinalExamMarks: parseNullableDouble(json['max_final_exam_marks']),
       facultyName: (json['faculty_name'] ?? '').toString(),
       totalLectures: total,
       presentCount: present,
@@ -237,16 +251,12 @@ class StudentSubjectReport {
       it2: parseNullableDouble(json['it2']),
       it3: parseNullableDouble(json['it3']),
       assignment: parseNullableDouble(json['assignment']),
+      bestOfTwoIt: parseNullableDouble(json['best_of_two_it']),
+      totalInternalMarks: parseNullableDouble(json['total_internal_marks']),
     );
   }
 
   int get missedLectures => (totalLectures - presentCount).clamp(0, 9999);
-
-  double? get averageItScore {
-    final vals = [it1, it2, it3].whereType<double>().toList();
-    if (vals.isEmpty) return null;
-    return vals.reduce((a, b) => a + b) / vals.length;
-  }
 }
 
 class StudentReport {
@@ -282,6 +292,18 @@ class StudentReport {
     return (totalPresent * 100.0) / totalLectures;
   }
 
+  double? get internalMarksPct {
+    var earned = 0.0;
+    var possible = 0.0;
+    for (final subject in subjects) {
+      final score = subject.totalInternalMarks;
+      if (score == null) continue;
+      earned += score;
+      possible += subject.maxInternalMarks;
+    }
+    return possible > 0 ? earned * 100 / possible : null;
+  }
+
   double get threshold =>
       subjects.isNotEmpty ? subjects.first.attendanceThreshold : 75.0;
 
@@ -310,6 +332,11 @@ class TimetableSlot {
   final String? labGroupName;
   final String facultyName;
   final String departmentName;
+  final String programName;
+  final String programLevel;
+  final String academicYear;
+  final int batchStartYear;
+  final int batchEndYear;
 
   const TimetableSlot({
     required this.id,
@@ -329,6 +356,11 @@ class TimetableSlot {
     this.labGroupName,
     required this.facultyName,
     required this.departmentName,
+    this.programName = '',
+    this.programLevel = '',
+    this.academicYear = '',
+    this.batchStartYear = 0,
+    this.batchEndYear = 0,
   });
 
   factory TimetableSlot.fromJson(Map<String, dynamic> json) {
@@ -350,7 +382,27 @@ class TimetableSlot {
       labGroupName: json['lab_group_name']?.toString(),
       facultyName: (json['faculty_name'] ?? '').toString(),
       departmentName: (json['department_name'] ?? '').toString(),
+      programName: (json['program_name'] ?? '').toString(),
+      programLevel: (json['program_level'] ?? '').toString(),
+      academicYear: (json['academic_year'] ?? '').toString(),
+      batchStartYear: parseInt(json['start_year']),
+      batchEndYear: parseInt(json['end_year']),
     );
+  }
+
+  String get cohortYearLabel {
+    if (batchStartYear == 0) return '';
+    final termYear = RegExp(r'^\d{4}').stringMatch(academicYear);
+    final year = (int.tryParse(termYear ?? '') ?? 0) - batchStartYear + 1;
+    if (year < 1 || year > batchEndYear - batchStartYear) {
+      return '$batchStartYear–$batchEndYear cohort';
+    }
+    const undergraduateYears = ['FE', 'SE', 'TE', 'BE'];
+    if (programLevel == 'B.E.' && year <= undergraduateYears.length) {
+      return undergraduateYears[year - 1];
+    }
+    if (programLevel == 'M.E.') return 'ME-$year';
+    return 'Year $year';
   }
 
   String get dayName {
@@ -470,6 +522,10 @@ class SubjectAssignmentItem {
   final bool isElective;
   final double maxItMarks;
   final double maxAssignmentMarks;
+  final double? maxFinalExamMarks;
+  final double? _internalMaximum;
+  double get maxInternalMarks => _internalMaximum ?? (subjectType == 'lab' ? 15 : maxItMarks + maxAssignmentMarks);
+  final bool internalSchemePending;
   final String facultyName;
   final String sectionName;
   final String? labGroupName;
@@ -490,13 +546,16 @@ class SubjectAssignmentItem {
     required this.isElective,
     required this.maxItMarks,
     required this.maxAssignmentMarks,
+    double? maxInternalMarks,
+    this.internalSchemePending = false,
+    this.maxFinalExamMarks,
     required this.facultyName,
     required this.sectionName,
     this.labGroupName,
     required this.academicYear,
     required this.termType,
     required this.departmentName,
-  });
+  }) : _internalMaximum = maxInternalMarks;
 
   factory SubjectAssignmentItem.fromJson(Map<String, dynamic> json) {
     return SubjectAssignmentItem(
@@ -511,7 +570,10 @@ class SubjectAssignmentItem {
       subjectType: (json['subject_type'] ?? 'theory').toString(),
       isElective: parseBool(json['is_elective']),
       maxItMarks: parseDouble(json['max_it_marks'], 20),
+      maxInternalMarks: parseNullableDouble(json['max_internal_marks']),
+      internalSchemePending: parseBool(json['internal_scheme_pending']),
       maxAssignmentMarks: parseDouble(json['max_assignment_marks'], 10),
+      maxFinalExamMarks: parseNullableDouble(json['max_final_exam_marks']),
       facultyName: (json['faculty_name'] ?? '').toString(),
       sectionName: (json['section_name'] ?? '').toString(),
       labGroupName: json['lab_group_name']?.toString(),
@@ -533,6 +595,8 @@ class AssignmentMarksStudent {
   final double? it2;
   final double? it3;
   final double? assignment;
+  final double? bestOfTwoIt;
+  final double? totalInternalMarks;
 
   const AssignmentMarksStudent({
     required this.studentId,
@@ -542,6 +606,8 @@ class AssignmentMarksStudent {
     this.it2,
     this.it3,
     this.assignment,
+    this.bestOfTwoIt,
+    this.totalInternalMarks,
   });
 
   factory AssignmentMarksStudent.fromJson(Map<String, dynamic> json) {
@@ -553,6 +619,8 @@ class AssignmentMarksStudent {
       it2: parseNullableDouble(json['it2']),
       it3: parseNullableDouble(json['it3']),
       assignment: parseNullableDouble(json['assignment']),
+      bestOfTwoIt: parseNullableDouble(json['best_of_two_it']),
+      totalInternalMarks: parseNullableDouble(json['total_internal_marks']),
     );
   }
 }
@@ -570,8 +638,13 @@ class ClassStats {
   final double? it2Avg;
   final double? it3Avg;
   final double? assignmentAvg;
+  final double? bestOfTwoAvg;
+  final double? internalAvg;
   final double maxItMarks;
   final double maxAssignmentMarks;
+  final double? _internalMaximum;
+  double get maxInternalMarks => _internalMaximum ?? maxItMarks + maxAssignmentMarks;
+  final bool internalSchemePending;
 
   const ClassStats({
     required this.totalStudents,
@@ -586,9 +659,13 @@ class ClassStats {
     this.it2Avg,
     this.it3Avg,
     this.assignmentAvg,
+    this.bestOfTwoAvg,
+    this.internalAvg,
     required this.maxItMarks,
     required this.maxAssignmentMarks,
-  });
+    double? maxInternalMarks,
+    this.internalSchemePending = false,
+  }) : _internalMaximum = maxInternalMarks;
 
   factory ClassStats.fromJson(Map<String, dynamic> json) {
     final dist = Map<String, dynamic>.from(json['distribution'] as Map? ?? {});
@@ -607,7 +684,11 @@ class ClassStats {
       it2Avg: parseNullableDouble(marks['it2']),
       it3Avg: parseNullableDouble(marks['it3']),
       assignmentAvg: parseNullableDouble(marks['assignment']),
+      bestOfTwoAvg: parseNullableDouble(marks['best_of_two_it']),
+      internalAvg: parseNullableDouble(marks['total_internal_marks']),
       maxItMarks: parseDouble(assign['max_it_marks'], 20),
+      maxInternalMarks: parseNullableDouble(assign['max_internal_marks']),
+      internalSchemePending: parseBool(assign['internal_scheme_pending']),
       maxAssignmentMarks: parseDouble(assign['max_assignment_marks'], 10),
     );
   }
@@ -844,6 +925,7 @@ class SubjectItem {
   final bool isElective;
   final double maxItMarks;
   final double maxAssignmentMarks;
+  final double? maxFinalExamMarks;
 
   const SubjectItem({
     required this.id,
@@ -855,6 +937,7 @@ class SubjectItem {
     required this.isElective,
     required this.maxItMarks,
     required this.maxAssignmentMarks,
+    this.maxFinalExamMarks,
   });
 
   factory SubjectItem.fromJson(Map<String, dynamic> json) {
@@ -868,6 +951,7 @@ class SubjectItem {
       isElective: parseBool(json['is_elective']),
       maxItMarks: parseDouble(json['max_it_marks'], 20),
       maxAssignmentMarks: parseDouble(json['max_assignment_marks'], 10),
+      maxFinalExamMarks: parseNullableDouble(json['max_final_exam_marks']),
     );
   }
 }

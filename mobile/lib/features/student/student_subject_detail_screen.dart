@@ -41,8 +41,8 @@ class _StudentSubjectDetailScreenState
 
     String fmtMark(double? val, double max) {
       if (val == null) return '—';
-      final str = val % 1 == 0 ? val.toInt().toString() : val.toStringAsFixed(1);
-      return '$str/${max.toInt()}';
+      final str = val % 1 == 0 ? val.toInt().toString() : val.toStringAsFixed(2);
+      return '$str/${max.toStringAsFixed(max % 1 == 0 ? 0 : 2)}';
     }
 
     return Scaffold(
@@ -87,10 +87,10 @@ class _StudentSubjectDetailScreenState
                   const SizedBox(height: 4),
                   Text(
                     '${s.subjectCode} • ${s.facultyName}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w400,
-                      color: AcadColors.inkMuted,
+                      color: AcadColors.textMuted(context),
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -103,7 +103,7 @@ class _StudentSubjectDetailScreenState
                         simPct.toStringAsFixed(0),
                         style: AcadTheme.displayNum(context, size: 52),
                       ),
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.only(bottom: 7, left: 4),
                         child: Text(
                           '% ATTENDED',
@@ -111,7 +111,7 @@ class _StudentSubjectDetailScreenState
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 0.5,
-                            color: AcadColors.inkMuted,
+                            color: AcadColors.textMuted(context),
                           ),
                         ),
                       ),
@@ -160,9 +160,9 @@ class _StudentSubjectDetailScreenState
                     padding: const EdgeInsets.symmetric(
                         horizontal: 12, vertical: 16),
                     decoration: BoxDecoration(
-                      color: AcadColors.cardLight,
+                      color: AcadColors.card(context),
                       borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: AcadColors.borderLight),
+                      border: Border.all(color: AcadColors.border(context)),
                     ),
                     child: Row(
                       children: [
@@ -189,6 +189,13 @@ class _StudentSubjectDetailScreenState
                       ],
                     ),
                   ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Best two IT ${fmtMark(s.bestOfTwoIt, s.maxItMarks)}'
+                    '${s.internalSchemePending ? ' · Internal pending /15 (awaiting approved lab rule)' : ' · Internal ${fmtMark(s.totalInternalMarks, s.maxInternalMarks)}'}'
+                    '${s.maxFinalExamMarks == null ? '' : ' · Final exam max ${s.maxFinalExamMarks}'}',
+                    style: TextStyle(color: AcadColors.textPrimary(context)),
+                  ),
                   const SizedBox(height: 20),
 
                   // Underline Tabs ("Marks" | "Schedule" | "Clearance")
@@ -213,7 +220,7 @@ class _StudentSubjectDetailScreenState
                       ),
                     ],
                   ),
-                  const Divider(height: 1, color: AcadColors.borderLight),
+                  Divider(height: 1, color: AcadColors.border(context)),
                   const SizedBox(height: 14),
 
                   AnimatedSwitcher(
@@ -254,11 +261,11 @@ class _StudentSubjectDetailScreenState
                             ),
                           ] else if (_detailTab == 1) ...[
                             if (subjectSlots.isEmpty)
-                              const Padding(
+                              Padding(
                                 padding: EdgeInsets.symmetric(vertical: 16),
                                 child: Text(
                                   'No recurring slots linked to this assignment.',
-                                  style: TextStyle(color: AcadColors.inkMuted),
+                                  style: TextStyle(color: AcadColors.textMuted(context)),
                                 ),
                               )
                             else
@@ -317,7 +324,7 @@ class _StudentSubjectDetailScreenState
   void _openSimulatorSheet(StudentSubjectReport s) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: AcadColors.cardLight,
+      backgroundColor: AcadColors.card(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -433,21 +440,21 @@ class _MetaChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: AcadColors.cardLight,
+        color: AcadColors.card(context),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: AcadColors.borderLight),
+        border: Border.all(color: AcadColors.border(context)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 15, color: AcadColors.inkPrimary),
+          Icon(icon, size: 15, color: AcadColors.textPrimary(context)),
           const SizedBox(width: 6),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
-              color: AcadColors.inkPrimary,
+              color: AcadColors.textPrimary(context),
             ),
           ),
         ],
@@ -487,10 +494,10 @@ class _DotStatCol extends StatelessWidget {
                   value,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w700,
-                    color: AcadColors.inkPrimary,
+                    color: AcadColors.textPrimary(context),
                   ),
                 ),
               ),
@@ -499,9 +506,9 @@ class _DotStatCol extends StatelessWidget {
           const SizedBox(height: 3),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11.5,
-              color: AcadColors.inkMuted,
+              color: AcadColors.textMuted(context),
             ),
           ),
         ],
@@ -534,7 +541,7 @@ class _UnderlineTab extends StatelessWidget {
               style: TextStyle(
                 fontSize: 14.5,
                 fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                color: active ? AcadColors.inkPrimary : AcadColors.inkMuted,
+                color: active ? AcadColors.textPrimary(context) : AcadColors.textMuted(context),
               ),
             ),
           ),
@@ -542,7 +549,7 @@ class _UnderlineTab extends StatelessWidget {
             height: 2.5,
             width: 54,
             decoration: BoxDecoration(
-              color: active ? AcadColors.obsidian : Colors.transparent,
+              color: active ? Theme.of(context).colorScheme.primary : Colors.transparent,
               borderRadius: BorderRadius.circular(999),
             ),
           ),
@@ -567,8 +574,8 @@ class _BulletRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 13),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AcadColors.borderLight)),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: AcadColors.border(context))),
       ),
       child: Row(
         children: [
@@ -589,10 +596,10 @@ class _BulletRow extends StatelessWidget {
           ),
           Text(
             trailing,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13.5,
               fontWeight: FontWeight.w500,
-              color: AcadColors.inkMuted,
+              color: AcadColors.textMuted(context),
             ),
           ),
         ],

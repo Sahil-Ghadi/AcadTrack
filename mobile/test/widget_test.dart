@@ -6,10 +6,15 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:acadtrack_mobile/core/services/api_client.dart';
 import 'package:acadtrack_mobile/main.dart';
+import 'package:acadtrack_mobile/core/widgets/reference_widgets.dart';
 
-http.Client _createMockAcadTrackClient() {
+http.Client _createMockAcadTrackClient({List<String>? requests}) {
   return MockClient((request) async {
     final path = request.url.path;
+    requests?.add(path);
+    if (path == '/api/institution/settings') {
+      return http.Response('{"attendance_threshold":75}', 200);
+    }
 
     if (path == '/health') {
       return http.Response(
@@ -340,7 +345,7 @@ void main() {
 
     // Scroll to Enrolled Subjects and open Subject Detail screen
     await tester.scrollUntilVisible(
-      find.text('Database Management Systems'),
+      find.text('Database Management Systems').hitTestable(),
       200,
       scrollable: find.byType(Scrollable).first,
     );
@@ -365,10 +370,39 @@ void main() {
     expect(find.byIcon(Icons.light_mode_rounded), findsWidgets);
   });
 
+  for (final (role, title) in [('dept_admin', 'HOD Workspace,'), ('college_admin', 'Institution Portal,')]) {
+    testWidgets('$role keeps the dashboard visible across theme and tab changes', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'acadtrack_dark_mode': true,
+        'acadtrack_token': 'test',
+        'acadtrack_user': jsonEncode({'id': 1, 'role': role, 'collegeId': 1, 'departmentId': 1}),
+      });
+      final requests = <String>[];
+      final api = ApiClient(httpClient: _createMockAcadTrackClient(requests: requests));
+      await api.init();
+      await tester.pumpWidget(AcadTrackApp(apiClient: api, skipSplash: true));
+      await tester.pumpAndSettle();
+      expect(find.text(title), findsOneWidget);
+      final count = requests.length;
+      final nav = find.byType(FloatingPillNavBar);
+      for (final index in [1, 2, 3, 0]) {
+        final items = tester.widget<FloatingPillNavBar>(nav).tabs;
+        await tester.tap(find.descendant(of: nav, matching: find.byIcon(items[index].icon)));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.byIcon(Icons.light_mode_rounded).first);
+      await tester.pumpAndSettle();
+      expect(find.text(title), findsOneWidget);
+      expect(requests.length, count);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('Faculty login opens lectures and attendance sheet',
       (WidgetTester tester) async {
+    final requests = <String>[];
     final api = ApiClient(
-      httpClient: _createMockAcadTrackClient(),
+      httpClient: _createMockAcadTrackClient(requests: requests),
       initialBaseUrl: 'http://localhost:5000',
     );
     await api.init();
@@ -383,12 +417,23 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Dr. Meera Kulkarni'), findsWidgets);
+    expect(requests.where((p) => p.startsWith('/api/marks/') || p.endsWith('/stats')), isEmpty);
     await tester.scrollUntilVisible(
-      find.text('Database Management Systems'),
+      find.text('Database Management Systems').hitTestable(),
       200,
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Database Management Systems'), findsWidgets);
+    final pos = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+    final offset = pos.pixels;
+    final nav = find.byType(FloatingPillNavBar);
+    for (final index in [1, 0, 1, 0]) {
+      final icon = tester.widget<FloatingPillNavBar>(nav).tabs[index].icon;
+      await tester.tap(find.descendant(of: nav, matching: find.byIcon(icon)));
+      await tester.pumpAndSettle();
+    }
+    expect(pos.pixels, offset);
+    expect(requests.where((p) => p.startsWith('/api/marks/')).length, 1);
     await tester.tap(find.text('Database Management Systems').first);
     await tester.pumpAndSettle();
 
