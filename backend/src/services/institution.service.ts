@@ -1,4 +1,5 @@
 import pool from "../config/db";
+import { academicWrite, setAcademicActor } from "./academic-writes";
 
 // ======================== DEPARTMENTS ========================
 
@@ -385,15 +386,131 @@ export async function getSettings(collegeId: number) {
   return rows[0] || null;
 }
 
-export async function upsertSettings(collegeId: number, data: { attendance_threshold: number }) {
+export async function upsertSettings(
+  collegeId: number,
+  data: { attendance_threshold: number },
+  userId?: number,
+) {
+  return academicWrite(async (client) => {
+    if (userId) await setAcademicActor(client, userId);
+    const { rows } = await client.query(
+      `INSERT INTO settings (college_id, attendance_threshold)
+       VALUES ($1, $2)
+       ON CONFLICT (college_id)
+       DO UPDATE SET attendance_threshold = EXCLUDED.attendance_threshold
+       RETURNING id, college_id, attendance_threshold`,
+      [collegeId, data.attendance_threshold],
+    );
+    return rows[0];
+  });
+}
+
+// ======================== TIME-TRAVEL AUDIT LOG ========================
+
+export async function listAuditLogs(
+  collegeId: number,
+  filters: {
+    tableName?: string;
+    action?: string;
+    actorUserId?: number;
+    txid?: number;
+    from?: string;
+    to?: string;
+    limit?: number;
+  },
+) {
+  const limit = Math.min(Math.max(filters.limit ?? 100, 1), 500);
   const { rows } = await pool.query(
-    `INSERT INTO settings (college_id, attendance_threshold)
-     VALUES ($1, $2)
-     ON CONFLICT (college_id)
-     DO UPDATE SET attendance_threshold = EXCLUDED.attendance_threshold
-     RETURNING id, college_id, attendance_threshold`,
-    [collegeId, data.attendance_threshold],
+    `SELECT al.id, al.txid, al.table_name, al.record_id, al.action,
+            al.actor_user_id, u.email AS actor_email, u.role AS actor_role,
+            al.old_data, al.new_data, al.changed_at
+       FROM audit_log al
+       LEFT JOIN app_user u ON u.id = al.actor_user_id
+      WHERE (u.college_id = $1 OR al.actor_user_id IS NULL)
+        AND ($2::text IS NULL OR al.table_name = $2)
+        AND ($3::text IS NULL OR al.action = $3)
+        AND ($4::bigint IS NULL OR al.actor_user_id = $4)
+        AND ($5::bigint IS NULL OR al.txid = $5)
+        AND ($6::timestamptz IS NULL OR al.changed_at >= $6)
+        AND ($7::timestamptz IS NULL OR al.changed_at <= $7)
+      ORDER BY al.changed_at DESC, al.id DESC
+      LIMIT $8`,
+    [
+      collegeId,
+      filters.tableName ?? null,
+      filters.action ?? null,
+      filters.actorUserId ?? null,
+      filters.txid ?? null,
+      filters.from ?? null,
+      filters.to ?? null,
+      limit,
+    ],
   );
-  return rows[0];
+  return rows;
+}
+
+// ======================== STUDENT PROGRESSION ========================
+
+export async function previewStudentProgression(
+  collegeId: number,
+  fromSectionId: number,
+  toSectionId: number,
+  targetTermId: number,
+) {
+  const { rows } = await pool.query(
+    `SELECT * FROM fn_preview_student_progression($1, $2, $3, $4)`,
+    [collegeId, fromSectionId, toSectionId, targetTermId],
+  );
+  return {
+    from_section_id: fromSectionId,
+    to_section_id: toSectionId,
+    target_term_id: targetTermId,
+    total_students: rows.length,
+    students: rows,
+  };
+}
+
+export async function applyStudentProgression(
+  collegeId: number,
+  fromSectionId: number,
+  toSectionId: number,
+  targetTermId: number,
+  actorUserId: number,
+) {
+  return academicWrite(async (client) => {
+    await setAcademicActor(client, actorUserId);
+    const { rows } = await client.query(
+      `SELECT * FROM fn_apply_student_progression($1, $2, $3, $4, $5)`,
+      [collegeId, fromSectionId, toSectionId, targetTermId, actorUserId],
+    );
+    return rows[0];
+  });
+}
+
+// ======================== THRESHOLD WHAT-IF SIMULATOR ========================
+
+export async function simulateAttendanceThreshold(
+  collegeId: number,
+  proposedThreshold: number,
+  departmentId?: number,
+) {
+  const [byDept, affected] = await Promise.all([
+    pool.query(`SELECT * FROM fn_simulate_threshold_by_dept($1, $2)`, [
+      collegeId,
+      proposedThreshold,
+    ]),
+    pool.query(`SELECT * FROM fn_simulate_threshold_affected_students($1, $2, $3)`, [
+      collegeId,
+      proposedThreshold,
+      departmentId ?? null,
+    ]),
+  ]);
+
+  return {
+    proposed_threshold: proposedThreshold,
+    departments: byDept.rows,
+    affected_count: affected.rows.length,
+    affected_students: affected.rows,
+  };
 }
 

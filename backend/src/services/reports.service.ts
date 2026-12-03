@@ -327,6 +327,7 @@ export async function getDepartmentAnalytics(collegeId: number, departmentId?: n
             b.start_year,
             b.end_year,
             p.level AS program_level,
+            (SELECT academic_year FROM academic_term WHERE college_id = $1 ORDER BY is_current DESC, start_date DESC LIMIT 1) AS current_academic_year,
             COUNT(DISTINCT s.id)::int AS student_count
        FROM student s
        JOIN app_user u   ON u.id = s.user_id AND u.is_active = true
@@ -349,7 +350,7 @@ export async function getDepartmentAnalytics(collegeId: number, departmentId?: n
     const deptId = yr.department_id;
     if (!yearMap.has(deptId)) yearMap.set(deptId, []);
     yearMap.get(deptId)!.push({
-      year_label: computeYearLabel(yr.start_year, yr.end_year, yr.program_level),
+      year_label: computeYearLabel(yr.start_year, yr.end_year, yr.program_level, yr.current_academic_year),
       count: yr.student_count,
       start_year: yr.start_year,
       end_year: yr.end_year,

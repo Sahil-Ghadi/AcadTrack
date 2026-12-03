@@ -219,6 +219,13 @@ export default function DeptAdminDashboard() {
     }
   }
 
+  const [editingSubject, setEditingSubject] = useState<any | null>(null);
+  const [editSubjectForm, setEditSubjectForm] = useState({
+    max_it_marks: "20",
+    max_assignment_marks: "10",
+    max_final_exam_marks: "",
+  });
+
   // Add Subject
   async function handleAddSubject(e: React.FormEvent) {
     e.preventDefault();
@@ -247,6 +254,31 @@ export default function DeptAdminDashboard() {
       setSubjects(subRes);
     } catch (err: any) {
       setBannerError(err.message || "Failed to add subject");
+    }
+  }
+
+  async function handleUpdateSubject(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingSubject) return;
+    setBannerSuccess(null);
+    setBannerError(null);
+    try {
+      await apiFetch(`/api/academic/subjects/${editingSubject.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          max_it_marks: Number(editSubjectForm.max_it_marks),
+          max_assignment_marks: Number(editSubjectForm.max_assignment_marks),
+          max_final_exam_marks: editSubjectForm.max_final_exam_marks.trim()
+            ? Number(editSubjectForm.max_final_exam_marks)
+            : null,
+        }),
+      });
+      setBannerSuccess(`Updated ${editingSubject.code} maxima!`);
+      setEditingSubject(null);
+      const subRes = await apiFetch<any[]>("/api/academic/subjects");
+      setSubjects(subRes);
+    } catch (err: any) {
+      setBannerError(err.message || "Failed to update subject");
     }
   }
 
@@ -622,7 +654,7 @@ export default function DeptAdminDashboard() {
               const sectionGroups: Array<{ key: string; title: string; subtitle: string; sectionSlots: any[] }> = [];
               if (selectedSectionFilter !== "all") {
                 const sec = sections.find((s) => String(s.id) === selectedSectionFilter);
-                const yrLabel = sec ? computeYearLabel(sec.start_year, sec.end_year, sec.program_level) : "";
+                const yrLabel = sec ? computeYearLabel(sec.start_year, sec.end_year, sec.program_level, currentTerm?.academic_year) : "";
                 sectionGroups.push({
                   key: selectedSectionFilter,
                   title: sec ? `Section ${sec.name}` : "Selected Section",
@@ -646,9 +678,9 @@ export default function DeptAdminDashboard() {
                     const sample = secSlots[0];
                     const secMeta = sections.find((s) => String(s.id) === secId);
                     const yrLabel = sample?.start_year
-                      ? computeYearLabel(sample.start_year, sample.end_year, sample.program_level)
+                      ? computeYearLabel(sample.start_year, sample.end_year, sample.program_level, currentTerm?.academic_year)
                       : secMeta
-                      ? computeYearLabel(secMeta.start_year, secMeta.end_year, secMeta.program_level)
+                      ? computeYearLabel(secMeta.start_year, secMeta.end_year, secMeta.program_level, currentTerm?.academic_year)
                       : "";
                     sectionGroups.push({
                       key: secId,
@@ -905,6 +937,12 @@ export default function DeptAdminDashboard() {
                       <th className="px-4 py-3 text-center font-bold text-[#72796B] uppercase tracking-wider">
                         Max Assign Marks
                       </th>
+                      <th className="px-4 py-3 text-center font-bold text-[#72796B] uppercase tracking-wider">
+                        Max Final Exam
+                      </th>
+                      <th className="px-4 py-3 text-right font-bold text-[#72796B] uppercase tracking-wider">
+                        Action
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E7EAE0]/70 bg-white">
@@ -940,6 +978,28 @@ export default function DeptAdminDashboard() {
                         </td>
                         <td className="px-4 py-3.5 text-center font-mono font-bold text-[#111310]">
                           {sub.max_assignment_marks}
+                        </td>
+                        <td className="px-4 py-3.5 text-center font-mono font-bold text-[#111310]">
+                          {sub.max_final_exam_marks ?? "—"}
+                        </td>
+                        <td className="px-4 py-3.5 text-right">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingSubject(sub);
+                              setEditSubjectForm({
+                                max_it_marks: String(sub.max_it_marks ?? 20),
+                                max_assignment_marks: String(sub.max_assignment_marks ?? 10),
+                                max_final_exam_marks:
+                                  sub.max_final_exam_marks !== null && sub.max_final_exam_marks !== undefined
+                                    ? String(sub.max_final_exam_marks)
+                                    : "",
+                              });
+                            }}
+                            className="px-3 py-1 rounded-lg border border-[#E7EAE0] hover:bg-[#F5F6F1] text-[11px] font-bold text-[#111310]"
+                          >
+                            Edit
+                          </button>
                         </td>
                       </tr>
                     ))}
@@ -1056,7 +1116,7 @@ export default function DeptAdminDashboard() {
                 >
                   <option value="all">All Years &amp; Programs</option>
                   {batches.map((b) => {
-                    const yr = computeYearLabel(b.start_year, b.end_year, b.program_level);
+                    const yr = computeYearLabel(b.start_year, b.end_year, b.program_level, currentTerm?.academic_year);
                     return (
                       <option key={b.id} value={String(b.id)}>
                         {b.program_level || ""} {b.program_name || ""} • {yr} ({b.start_year}–{b.end_year})
@@ -1099,7 +1159,7 @@ export default function DeptAdminDashboard() {
                   All Cohorts
                 </button>
                 {batches.map((b) => {
-                  const yr = computeYearLabel(b.start_year, b.end_year, b.program_level);
+                  const yr = computeYearLabel(b.start_year, b.end_year, b.program_level, currentTerm?.academic_year);
                   const active = selectedBatchFilter === String(b.id);
                   return (
                     <button
@@ -1172,7 +1232,7 @@ export default function DeptAdminDashboard() {
                       {students.map((st) => {
                         const yrLabel =
                           st.current_year_label ||
-                          computeYearLabel(st.start_year, st.end_year, st.program_level);
+                          computeYearLabel(st.start_year, st.end_year, st.program_level, currentTerm?.academic_year);
                         return (
                           <tr key={st.id} className="hover:bg-[#F5F6F1]/70 transition-colors">
                             <td className="px-5 py-3.5 font-mono font-bold text-[#111310]">
@@ -1280,6 +1340,8 @@ export default function DeptAdminDashboard() {
               key={importType}
               entityType={importType}
               departmentId={user?.departmentId || undefined}
+              batches={batches}
+              sections={sections}
               termId={currentTerm?.id}
               templateUrl={
                 importType === "timetable"
@@ -1558,6 +1620,69 @@ export default function DeptAdminDashboard() {
                   className="px-4 py-2 bg-[#111310] hover:bg-[#0E1B13] text-white rounded-xl text-xs font-bold shadow-xs"
                 >
                   Add Subject
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {editingSubject && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E7EAE0]">
+            <h3 className="text-base font-bold text-[#111310] mb-1">
+              Edit {editingSubject.code} Marks Scheme
+            </h3>
+            <p className="text-xs text-[#72796B] mb-4">{editingSubject.name}</p>
+            <form onSubmit={handleUpdateSubject} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">Max IT Marks</label>
+                <input
+                  type="number"
+                  min="1"
+                  required
+                  value={editSubjectForm.max_it_marks}
+                  onChange={(e) => setEditSubjectForm({ ...editSubjectForm, max_it_marks: e.target.value })}
+                  className="w-full px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs text-[#111310]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">Max Assignment Marks</label>
+                <input
+                  type="number"
+                  min="1"
+                  required
+                  value={editSubjectForm.max_assignment_marks}
+                  onChange={(e) => setEditSubjectForm({ ...editSubjectForm, max_assignment_marks: e.target.value })}
+                  className="w-full px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs text-[#111310]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">
+                  Max Final Exam Marks (optional)
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  placeholder="Leave blank if unset"
+                  value={editSubjectForm.max_final_exam_marks}
+                  onChange={(e) => setEditSubjectForm({ ...editSubjectForm, max_final_exam_marks: e.target.value })}
+                  className="w-full px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs text-[#111310]"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingSubject(null)}
+                  className="px-4 py-2 border border-[#E7EAE0] rounded-xl text-xs font-semibold text-[#72796B]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 bg-[#111310] text-white rounded-xl text-xs font-bold"
+                >
+                  Save Changes
                 </button>
               </div>
             </form>

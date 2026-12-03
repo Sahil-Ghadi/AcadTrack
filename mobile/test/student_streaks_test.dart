@@ -2,12 +2,35 @@ import 'dart:convert';
 
 import 'package:acadtrack_mobile/core/services/api_client.dart';
 import 'package:acadtrack_mobile/features/student/student_streaks_screen.dart';
+import 'package:acadtrack_mobile/features/student/streak_emblem.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  testWidgets('The flame settles and respects reduced motion', (tester) async {
+    Future<void> show(int sessions, {bool reduced = false}) async {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(disableAnimations: reduced),
+          child: Center(child: StreakEmblem(sessions: sessions, size: 80)),
+        ),
+      );
+    }
+
+    await show(3);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.binding.hasScheduledFrame, isTrue);
+    await tester.pumpAndSettle();
+    await show(4, reduced: true);
+    await tester.pump();
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    await show(0);
+    await tester.pump();
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
   for (final theme in [ThemeData.light(), ThemeData.dark()]) {
     testWidgets('Streak screen shows private progress in ${theme.brightness}', (
       tester,

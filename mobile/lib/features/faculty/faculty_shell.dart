@@ -183,7 +183,7 @@ class _FacultyShellState extends State<FacultyShell> {
     final progress = total == 0 ? 0.0 : lockedLectures.length / total;
 
     final coachMsg = openLectures.isNotEmpty
-        ? '${openLectures.length} open lecture(s) on ${_fmtDate(_selectedDate)} pending lock. Tap ${openLectures.first.subjectCode} to mark & lock attendance.'
+        ? '${openLectures.length} open lecture(s) on ${_fmtDate(_selectedDate)} pending lock. Tap ${openLectures.first.shortName} to mark & lock attendance.'
         : (_lectures.isEmpty
             ? 'No classes scheduled on ${_fmtDate(_selectedDate)}. Pick a weekday or demo date (e.g. Oct 5, 2026) to mark attendance.'
             : 'All ${_lectures.length} lectures on ${_fmtDate(_selectedDate)} are finalized. Switch to Marks or Insights to review.');
@@ -536,7 +536,7 @@ class _LectureCard extends StatelessWidget {
                   Row(
                     children: [
                       PillBadge(
-                        text: lecture.subjectCode,
+                        text: lecture.shortName,
                         bgColor: AcadColors.cardMuted(context),
                       ),
                       const SizedBox(width: 6),

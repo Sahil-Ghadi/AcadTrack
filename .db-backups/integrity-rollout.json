@@ -1,0 +1,13 @@
+{
+  "dump": "C:\\Users\\Sahil Ghadi\\Desktop\\Projects\\AcadTrack\\.db-backups\\before-integrity-20261203210444990.backup",
+  "clone": "acadtrack_integrity_1796332155584",
+  "before": {
+    "students": "1564",
+    "sessions": "62876",
+    "attendance": "2045331",
+    "marks": "68729"
+  },
+  "prepared": true,
+  "validated": true,
+  "migrationHash": "aa6512c098366b66ba1c0e31e7ec636d2583e4173c39b450a744f25ed05e1581"
+}

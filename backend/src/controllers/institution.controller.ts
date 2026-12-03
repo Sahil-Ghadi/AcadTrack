@@ -175,7 +175,73 @@ export async function getSettings(req: Request, res: Response) {
 export async function updateSettings(req: Request, res: Response) {
   const parsed = updateSettingsSchema.safeParse(req.body);
   if (!parsed.success) throw parsed.error;
-  const row = await institutionService.upsertSettings(collegeId(req), parsed.data);
+  const row = await institutionService.upsertSettings(collegeId(req), parsed.data, req.user?.id);
   res.json(row);
+}
+
+// ======================== AUDIT LOG, PROGRESSION & SIMULATOR ========================
+
+export async function listAuditLogs(req: Request, res: Response) {
+  const q = req.query;
+  const rows = await institutionService.listAuditLogs(collegeId(req), {
+    tableName: typeof q.table_name === "string" ? q.table_name : undefined,
+    action: typeof q.action === "string" ? q.action : undefined,
+    actorUserId: q.actor_user_id ? Number(q.actor_user_id) : undefined,
+    txid: q.txid ? Number(q.txid) : undefined,
+    from: typeof q.from === "string" ? q.from : undefined,
+    to: typeof q.to === "string" ? q.to : undefined,
+    limit: q.limit ? Number(q.limit) : undefined,
+  });
+  res.json(rows);
+}
+
+export async function previewProgression(req: Request, res: Response) {
+  const fromSectionId = Number(req.query.from_section_id);
+  const toSectionId = Number(req.query.to_section_id);
+  const targetTermId = Number(req.query.target_term_id);
+  if (!fromSectionId || !toSectionId || !targetTermId) {
+    res.status(400).json({ message: "from_section_id, to_section_id, and target_term_id are required" });
+    return;
+  }
+  const result = await institutionService.previewStudentProgression(
+    collegeId(req),
+    fromSectionId,
+    toSectionId,
+    targetTermId,
+  );
+  res.json(result);
+}
+
+export async function applyProgression(req: Request, res: Response) {
+  const fromSectionId = Number(req.body?.from_section_id);
+  const toSectionId = Number(req.body?.to_section_id);
+  const targetTermId = Number(req.body?.target_term_id);
+  if (!fromSectionId || !toSectionId || !targetTermId) {
+    res.status(400).json({ message: "from_section_id, to_section_id, and target_term_id are required" });
+    return;
+  }
+  const result = await institutionService.applyStudentProgression(
+    collegeId(req),
+    fromSectionId,
+    toSectionId,
+    targetTermId,
+    req.user!.id,
+  );
+  res.json(result);
+}
+
+export async function simulateThreshold(req: Request, res: Response) {
+  const threshold = Number(req.query.threshold);
+  if (!Number.isFinite(threshold) || threshold < 0 || threshold > 100) {
+    res.status(400).json({ message: "threshold must be between 0 and 100" });
+    return;
+  }
+  const departmentId = req.query.department_id ? Number(req.query.department_id) : undefined;
+  const result = await institutionService.simulateAttendanceThreshold(
+    collegeId(req),
+    threshold,
+    departmentId,
+  );
+  res.json(result);
 }
 

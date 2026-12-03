@@ -19,6 +19,8 @@ import {
   Download,
   Filter,
   RefreshCw,
+  History,
+  ArrowRightLeft,
 } from "lucide-react";
 import CsvImportWizard from "@/components/CsvImportWizard";
 import {
@@ -33,7 +35,9 @@ import {
 } from "recharts";
 
 export default function CollegeAdminDashboard() {
-  const [activeTab, setActiveTab] = useState<"analytics" | "institution" | "terms" | "settings" | "import">("analytics");
+  const [activeTab, setActiveTab] = useState<
+    "analytics" | "institution" | "terms" | "settings" | "progression" | "audit" | "import"
+  >("analytics");
   const [importType, setImportType] = useState<"student" | "faculty">("student");
 
   // Analytics state
@@ -78,9 +82,26 @@ export default function CollegeAdminDashboard() {
     is_current: false,
   });
 
-  // Settings state
+  // Settings & Simulator state
   const [threshold, setThreshold] = useState("75");
   const [savingSettings, setSavingSettings] = useState(false);
+  const [simResult, setSimResult] = useState<any | null>(null);
+  const [simulating, setSimulating] = useState(false);
+
+  // Progression state
+  const [progFromSectionId, setProgFromSectionId] = useState("");
+  const [progToSectionId, setProgToSectionId] = useState("");
+  const [progTermId, setProgTermId] = useState("");
+  const [progPreview, setProgPreview] = useState<any | null>(null);
+  const [loadingProg, setLoadingProg] = useState(false);
+  const [applyingProg, setApplyingProg] = useState(false);
+
+  // Audit log state
+  const [auditLogs, setAuditLogs] = useState<any[]>([]);
+  const [loadingAudit, setLoadingAudit] = useState(false);
+  const [auditTableFilter, setAuditTableFilter] = useState("");
+  const [auditActionFilter, setAuditActionFilter] = useState("");
+  const [auditTxidFilter, setAuditTxidFilter] = useState("");
 
   // Banner
   const [bannerSuccess, setBannerSuccess] = useState<string | null>(null);
@@ -324,6 +345,82 @@ export default function CollegeAdminDashboard() {
     }
   }
 
+  async function handleSimulateThreshold() {
+    setSimulating(true);
+    setBannerError(null);
+    try {
+      const res = await apiFetch<any>(
+        `/api/institution/settings/simulate?threshold=${encodeURIComponent(threshold)}`,
+      );
+      setSimResult(res);
+    } catch (err: any) {
+      setBannerError(err.message || "Failed to simulate threshold impact");
+    } finally {
+      setSimulating(false);
+    }
+  }
+
+  async function handlePreviewProgression(e?: React.FormEvent) {
+    if (e) e.preventDefault();
+    if (!progFromSectionId || !progToSectionId || !progTermId) return;
+    setLoadingProg(true);
+    setBannerError(null);
+    setBannerSuccess(null);
+    try {
+      const res = await apiFetch<any>(
+        `/api/institution/progression/preview?from_section_id=${progFromSectionId}&to_section_id=${progToSectionId}&target_term_id=${progTermId}`,
+      );
+      setProgPreview(res);
+    } catch (err: any) {
+      setBannerError(err.message || "Failed to preview student progression");
+    } finally {
+      setLoadingProg(false);
+    }
+  }
+
+  async function handleApplyProgression() {
+    if (!progFromSectionId || !progToSectionId || !progTermId) return;
+    setApplyingProg(true);
+    setBannerError(null);
+    setBannerSuccess(null);
+    try {
+      const res = await apiFetch<any>("/api/institution/progression/apply", {
+        method: "POST",
+        body: JSON.stringify({
+          from_section_id: Number(progFromSectionId),
+          to_section_id: Number(progToSectionId),
+          target_term_id: Number(progTermId),
+        }),
+      });
+      setBannerSuccess(
+        `Promoted ${res.moved_count} student(s) in one atomic transaction (txid: ${res.txid}).`,
+      );
+      await handlePreviewProgression();
+    } catch (err: any) {
+      setBannerError(err.message || "Failed to apply student progression");
+    } finally {
+      setApplyingProg(false);
+    }
+  }
+
+  async function loadAuditLogs() {
+    setLoadingAudit(true);
+    setBannerError(null);
+    try {
+      const qs = new URLSearchParams();
+      if (auditTableFilter) qs.set("table_name", auditTableFilter);
+      if (auditActionFilter) qs.set("action", auditActionFilter);
+      if (auditTxidFilter.trim()) qs.set("txid", auditTxidFilter.trim());
+      qs.set("limit", "100");
+      const rows = await apiFetch<any[]>(`/api/institution/audit-logs?${qs.toString()}`);
+      setAuditLogs(rows);
+    } catch (err: any) {
+      setBannerError(err.message || "Failed to load audit logs");
+    } finally {
+      setLoadingAudit(false);
+    }
+  }
+
   const currentTerm = terms.find((t) => t.is_current);
   const termDisplay = currentTerm
     ? `AY ${currentTerm.academic_year} • ${currentTerm.term_type === "even" ? "Even" : "Odd"} Semester (Active)`
@@ -367,6 +464,8 @@ export default function CollegeAdminDashboard() {
           setActiveTab(tab as any);
           if (tab === "analytics") {
             loadAll();
+          } else if (tab === "audit") {
+            loadAuditLogs();
           }
         }}
         termText={termDisplay}
@@ -375,7 +474,9 @@ export default function CollegeAdminDashboard() {
           { key: "analytics", label: "College Analytics", icon: BarChart3 },
           { key: "institution", label: "Hierarchy & Structure", icon: Building2 },
           { key: "terms", label: "Academic Terms", icon: Calendar },
-          { key: "settings", label: "Threshold Settings", icon: Settings },
+          { key: "settings", label: "Threshold & Simulator", icon: Settings },
+          { key: "progression", label: "Progression", icon: ArrowRightLeft },
+          { key: "audit", label: "Audit Log", icon: History },
           { key: "import", label: "CSV Data Import", icon: FileSpreadsheet },
         ]}
       />
@@ -1129,15 +1230,95 @@ export default function CollegeAdminDashboard() {
                 </div>
 
                 {/* Real-time Dynamic Impact Preview */}
-                <div className="p-5 rounded-2xl bg-white border border-[#E7EAE0] shadow-2xs space-y-2">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#72796B]">
-                    Real-Time Impact Simulation
-                  </h4>
-                  <p className="text-xs text-[#111310]">
-                    At <strong>{threshold}%</strong> threshold, approximately{" "}
-                    <strong className="text-[#D96F79]">{totalShortage} students</strong> across {departments.length}{" "}
-                    departments will be flagged with exam eligibility shortages.
-                  </p>
+                <div className="p-5 rounded-2xl bg-white border border-[#E7EAE0] shadow-2xs space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-[#72796B]">
+                        What-If Threshold Simulator (Read-Only)
+                      </h4>
+                      <p className="text-xs text-[#72796B] mt-0.5">
+                        Recalculate eligibility across all departments at <strong>{threshold}%</strong> without saving.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleSimulateThreshold}
+                      disabled={simulating}
+                      className="px-4 py-2 bg-[#EDF9B8] hover:bg-[#e1f497] text-[#0E1B13] rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0"
+                    >
+                      {simulating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <TrendingUp className="w-3.5 h-3.5" />}
+                      <span>Simulate {threshold}% Impact</span>
+                    </button>
+                  </div>
+
+                  {simResult && (
+                    <div className="space-y-4 pt-2 border-t border-[#E7EAE0]">
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-xs text-left">
+                          <thead>
+                            <tr className="text-[#72796B] border-b border-[#E7EAE0]">
+                              <th className="py-2 pr-3 font-bold">Department</th>
+                              <th className="py-2 px-3 font-bold">Enrollments</th>
+                              <th className="py-2 px-3 font-bold">Current Eligible</th>
+                              <th className="py-2 px-3 font-bold">Proposed ({simResult.proposed_threshold}%)</th>
+                              <th className="py-2 pl-3 font-bold">Net Change</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {simResult.departments?.map((d: any) => (
+                              <tr key={d.department_id} className="border-b border-[#E7EAE0]/60">
+                                <td className="py-2 pr-3 font-semibold text-[#111310]">
+                                  {d.department_code} — {d.department_name}
+                                </td>
+                                <td className="py-2 px-3 font-mono">{d.total_enrollments}</td>
+                                <td className="py-2 px-3 font-mono">{d.current_eligible_count}</td>
+                                <td className="py-2 px-3 font-mono font-bold">{d.proposed_eligible_count}</td>
+                                <td className={`py-2 pl-3 font-mono font-bold ${Number(d.net_change) < 0 ? "text-[#D96F79]" : "text-emerald-700"}`}>
+                                  {Number(d.net_change) > 0 ? `+${d.net_change}` : d.net_change}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      <div className="text-xs text-[#72796B]">
+                        Affected student-subject enrollments flipping eligibility:{" "}
+                        <strong className="text-[#111310]">{simResult.affected_count}</strong>
+                      </div>
+
+                      {simResult.affected_students?.length > 0 && (
+                        <div className="max-h-56 overflow-y-auto rounded-xl border border-[#E7EAE0]">
+                          <table className="w-full text-[11px] text-left">
+                            <thead className="bg-[#F5F6F1] sticky top-0">
+                              <tr className="text-[#72796B]">
+                                <th className="py-2 px-3 font-bold">Roll No</th>
+                                <th className="py-2 px-3 font-bold">Student</th>
+                                <th className="py-2 px-3 font-bold">Subject</th>
+                                <th className="py-2 px-3 font-bold">Attendance</th>
+                                <th className="py-2 px-3 font-bold">Impact</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {simResult.affected_students.slice(0, 100).map((s: any, i: number) => (
+                                <tr key={`${s.student_id}-${s.subject_code}-${i}`} className="border-t border-[#E7EAE0]/60">
+                                  <td className="py-1.5 px-3 font-mono">{s.roll_no}</td>
+                                  <td className="py-1.5 px-3 font-medium text-[#111310]">{s.full_name}</td>
+                                  <td className="py-1.5 px-3">{s.subject_code}</td>
+                                  <td className="py-1.5 px-3 font-mono">{s.attendance_pct}%</td>
+                                  <td className="py-1.5 px-3">
+                                    <span className={`px-2 py-0.5 rounded-full font-semibold ${s.impact === "becomes_ineligible" ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"}`}>
+                                      {s.impact === "becomes_ineligible" ? "Becomes Ineligible" : "Becomes Eligible"}
+                                    </span>
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex justify-end">
@@ -1151,6 +1332,249 @@ export default function CollegeAdminDashboard() {
                   </button>
                 </div>
               </form>
+            </div>
+          </div>
+        )}
+
+        {/* ================= TAB: STUDENT PROGRESSION ================= */}
+        {activeTab === "progression" && (
+          <div className="space-y-6 animate-acad-tab">
+            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#E7EAE0] shadow-xs">
+              <div className="max-w-2xl mb-6">
+                <span className="px-2.5 py-0.5 rounded-full bg-[#EDF9B8] text-[#0E1B13] font-semibold text-[11px] uppercase tracking-wider inline-block mb-2">
+                  Atomic Cohort Promotion
+                </span>
+                <h2 className="text-xl font-bold text-[#111310]">Student Progression with Preserved History</h2>
+                <p className="text-xs text-[#72796B] mt-1">
+                  Preview a section promotion, verify lab-group mapping, and move students in a single atomic transaction while preserving all past-term attendance and marks.
+                </p>
+              </div>
+
+              <form onSubmit={handlePreviewProgression} className="grid grid-cols-1 sm:grid-cols-4 gap-4 items-end">
+                <div>
+                  <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">From Section</label>
+                  <select
+                    value={progFromSectionId}
+                    onChange={(e) => setProgFromSectionId(e.target.value)}
+                    required
+                    className="w-full px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs bg-white text-[#111310]"
+                  >
+                    <option value="">Select source...</option>
+                    {sections.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.program_name ? `${s.program_name} ` : ""}({s.start_year}-{s.end_year}) — Sec {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">To Section</label>
+                  <select
+                    value={progToSectionId}
+                    onChange={(e) => setProgToSectionId(e.target.value)}
+                    required
+                    className="w-full px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs bg-white text-[#111310]"
+                  >
+                    <option value="">Select target...</option>
+                    {sections.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.program_name ? `${s.program_name} ` : ""}({s.start_year}-{s.end_year}) — Sec {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-[#72796B] uppercase mb-1">Target Term</label>
+                  <select
+                    value={progTermId}
+                    onChange={(e) => setProgTermId(e.target.value)}
+                    required
+                    className="w-full px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs bg-white text-[#111310]"
+                  >
+                    <option value="">Select term...</option>
+                    {terms.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.academic_year} ({t.term_type})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <button
+                  type="submit"
+                  disabled={loadingProg}
+                  className="px-4 py-2.5 bg-[#111310] hover:bg-[#0E1B13] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2"
+                >
+                  {loadingProg ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRightLeft className="w-4 h-4" />}
+                  <span>Preview Promotion</span>
+                </button>
+              </form>
+
+              {progPreview && (
+                <div className="mt-6 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-[#F5F6F1] border border-[#E7EAE0]">
+                    <div className="text-xs text-[#111310]">
+                      Ready to promote <strong>{progPreview.total_students}</strong> student(s).
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleApplyProgression}
+                      disabled={applyingProg || progPreview.total_students === 0}
+                      className="px-5 py-2 bg-[#C9F238] hover:bg-[#bce62d] disabled:opacity-50 text-[#111310] rounded-xl text-xs font-bold flex items-center gap-2"
+                    >
+                      {applyingProg ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+                      <span>Apply Atomic Promotion</span>
+                    </button>
+                  </div>
+
+                  <div className="max-h-80 overflow-y-auto rounded-xl border border-[#E7EAE0]">
+                    <table className="w-full text-xs text-left">
+                      <thead className="bg-[#F5F6F1] sticky top-0 text-[#72796B]">
+                        <tr>
+                          <th className="py-2.5 px-3 font-bold">Roll No</th>
+                          <th className="py-2.5 px-3 font-bold">Student</th>
+                          <th className="py-2.5 px-3 font-bold">Current Lab</th>
+                          <th className="py-2.5 px-3 font-bold">Target Lab</th>
+                          <th className="py-2.5 px-3 font-bold">Target Term Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {progPreview.students?.map((st: any) => (
+                          <tr key={st.student_id} className="border-t border-[#E7EAE0]/60">
+                            <td className="py-2 px-3 font-mono">{st.roll_no}</td>
+                            <td className="py-2 px-3 font-semibold text-[#111310]">{st.full_name}</td>
+                            <td className="py-2 px-3">{st.from_lab_group_name || "—"}</td>
+                            <td className="py-2 px-3">{st.to_lab_group_name || "Unassigned"}</td>
+                            <td className="py-2 px-3">
+                              {st.already_in_target_term ? (
+                                <span className="px-2 py-0.5 rounded-full bg-[#EDF9B8] text-[#0E1B13] font-semibold text-[11px]">
+                                  Recorded
+                                </span>
+                              ) : (
+                                <span className="text-[#72796B]">Pending</span>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ================= TAB: TIME-TRAVEL AUDIT LOG ================= */}
+        {activeTab === "audit" && (
+          <div className="space-y-6 animate-acad-tab">
+            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#E7EAE0] shadow-xs">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                <div>
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#EDF9B8] text-[#0E1B13] font-semibold text-[11px] uppercase tracking-wider inline-block mb-2">
+                    JSONB Forensic Trail
+                  </span>
+                  <h2 className="text-xl font-bold text-[#111310]">Time-Travel Audit Log</h2>
+                  <p className="text-xs text-[#72796B] mt-1">
+                    Every change to marks, attendance, lecture locks, threshold settings, and student progression recorded via PostgreSQL triggers.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={loadAuditLogs}
+                  disabled={loadingAudit}
+                  className="px-4 py-2 bg-[#111310] text-white rounded-xl text-xs font-bold flex items-center gap-2 self-start"
+                >
+                  {loadingAudit ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+                  <span>Refresh Logs</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-5">
+                <select
+                  value={auditTableFilter}
+                  onChange={(e) => setAuditTableFilter(e.target.value)}
+                  className="px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs bg-white text-[#111310]"
+                >
+                  <option value="">All Tables</option>
+                  <option value="marks">marks</option>
+                  <option value="attendance">attendance</option>
+                  <option value="lecture_session">lecture_session</option>
+                  <option value="settings">settings</option>
+                  <option value="student">student</option>
+                  <option value="student_term_membership">student_term_membership</option>
+                </select>
+                <select
+                  value={auditActionFilter}
+                  onChange={(e) => setAuditActionFilter(e.target.value)}
+                  className="px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs bg-white text-[#111310]"
+                >
+                  <option value="">All Actions</option>
+                  <option value="INSERT">INSERT</option>
+                  <option value="UPDATE">UPDATE</option>
+                  <option value="DELETE">DELETE</option>
+                </select>
+                <input
+                  type="text"
+                  value={auditTxidFilter}
+                  onChange={(e) => setAuditTxidFilter(e.target.value)}
+                  placeholder="Filter by txid..."
+                  className="px-3 py-2 border border-[#E7EAE0] rounded-xl text-xs text-[#111310]"
+                />
+                <button
+                  type="button"
+                  onClick={loadAuditLogs}
+                  className="px-4 py-2 bg-[#F5F6F1] hover:bg-[#E7EAE0] border border-[#E7EAE0] rounded-xl text-xs font-bold text-[#111310] flex items-center justify-center gap-1.5"
+                >
+                  <Filter className="w-3.5 h-3.5" />
+                  <span>Apply Filters</span>
+                </button>
+              </div>
+
+              <div className="max-h-[480px] overflow-auto rounded-xl border border-[#E7EAE0]">
+                <table className="w-full text-xs text-left">
+                  <thead className="bg-[#F5F6F1] sticky top-0 text-[#72796B]">
+                    <tr>
+                      <th className="py-2.5 px-3 font-bold">Timestamp</th>
+                      <th className="py-2.5 px-3 font-bold">TXID</th>
+                      <th className="py-2.5 px-3 font-bold">Actor</th>
+                      <th className="py-2.5 px-3 font-bold">Table / ID</th>
+                      <th className="py-2.5 px-3 font-bold">Action</th>
+                      <th className="py-2.5 px-3 font-bold">Old → New (JSONB)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {auditLogs.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="py-8 text-center text-[#72796B]">
+                          No audit log entries match the current filters.
+                        </td>
+                      </tr>
+                    ) : (
+                      auditLogs.map((log) => (
+                        <tr key={log.id} className="border-t border-[#E7EAE0]/60 align-top">
+                          <td className="py-2 px-3 font-mono whitespace-nowrap">
+                            {new Date(log.changed_at).toLocaleString()}
+                          </td>
+                          <td className="py-2 px-3 font-mono">{log.txid}</td>
+                          <td className="py-2 px-3">{log.actor_email || "system"}</td>
+                          <td className="py-2 px-3 font-mono">
+                            {log.table_name} #{log.record_id}
+                          </td>
+                          <td className="py-2 px-3">
+                            <span className="px-2 py-0.5 rounded-full bg-[#F5F6F1] border border-[#E7EAE0] font-semibold text-[11px]">
+                              {log.action}
+                            </span>
+                          </td>
+                          <td className="py-2 px-3 font-mono text-[11px] max-w-md break-all">
+                            {log.old_data && <div className="text-[#D96F79]">- {JSON.stringify(log.old_data)}</div>}
+                            {log.new_data && <div className="text-emerald-700">+ {JSON.stringify(log.new_data)}</div>}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         )}
@@ -1197,6 +1621,8 @@ export default function CollegeAdminDashboard() {
             <CsvImportWizard
               entityType={importType}
               departments={departments}
+              batches={batches}
+              sections={sections}
               onComplete={() => {
                 loadAll();
                 setBannerSuccess(`Successfully imported ${importType} records!`);

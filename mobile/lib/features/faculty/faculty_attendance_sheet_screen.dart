@@ -91,7 +91,7 @@ class _FacultyAttendanceSheetScreenState
             style: TextStyle(fontWeight: FontWeight.w700),
           ),
           content: Text(
-            'Locking ${_session.subjectCode} (${_session.sessionDate}) marks it as Held. Database trigger trg_attendance_guard prevents any future edits.\n\nPresent: $_presentCount • Absent: $_absentCount',
+            'Locking ${_session.shortName} (${_session.sessionDate}) marks it as Held. Database trigger trg_attendance_guard prevents any future edits.\n\nPresent: $_presentCount • Absent: $_absentCount',
           ),
           actions: [
             TextButton(
@@ -223,7 +223,7 @@ class _FacultyAttendanceSheetScreenState
                     if (!_loading && !_submitting && _error == null)
                       CsvAction(api: widget.api, entity: 'attendance', label: 'Attendance CSV',
                         scope: {'session_id': '${_session.id}'}, readOnly: readOnly,
-                        description: '${_session.subjectCode} • Section ${_session.sectionName} • ${_session.sessionDate}',
+                        description: '${_session.shortName} • Section ${_session.sectionName} • ${_session.sessionDate}',
                         refresh: () async { _changed = true; await _loadStudents(); }),
                     const Spacer(),
                     if (!readOnly) ...[
@@ -262,7 +262,7 @@ class _FacultyAttendanceSheetScreenState
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                '${_session.subjectCode} • Section ${_session.sectionName}${_session.labGroupName != null ? ' (${_session.labGroupName})' : ''}',
+                                '${_session.shortName} • Section ${_session.sectionName}${_session.labGroupName != null ? ' (${_session.labGroupName})' : ''}',
                                 style: TextStyle(
                                   fontSize: 15.5,
                                   color: AcadColors.textMuted(context),

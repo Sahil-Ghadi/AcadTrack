@@ -18,6 +18,7 @@ export async function listSlots(
     studentUserId?: number;
     sectionId?: number;
     dayOfWeek?: number;
+    date?: string;
   },
 ) {
   const { rows } = await pool.query(
@@ -40,7 +41,11 @@ export async function listSlots(
        LEFT JOIN lab_group lg     ON lg.id = sa.lab_group_id
        JOIN department d          ON d.id = su.department_id
        JOIN academic_term t       ON t.id = ts.term_id
-      WHERE d.college_id = $1 AND ts.retired_on IS NULL
+      WHERE d.college_id = $1
+        AND (
+          ($9::date IS NULL AND ts.retired_on IS NULL)
+          OR ($9::date IS NOT NULL AND ts.effective_from <= $9::date AND (ts.retired_on IS NULL OR ts.retired_on > $9::date))
+        )
         AND ($2::bigint IS NULL OR ts.term_id = $2)
         AND ($3::bigint IS NULL OR d.id = $3)
         AND ($4::bigint IS NULL OR ts.faculty_id = $4)
@@ -62,6 +67,7 @@ export async function listSlots(
       options?.dayOfWeek ?? null,
       options?.userId ?? null,
       options?.studentUserId ?? null,
+      options?.date ?? null,
     ],
   );
   return rows;
@@ -290,6 +296,7 @@ export async function exportSlotsCsv(
     termId?: number;
     departmentId?: number;
     sectionId?: number;
+    date?: string;
   },
 ): Promise<string> {
   // If departmentId is specified, verify it strictly belongs to this authenticated college
@@ -331,12 +338,16 @@ export async function exportSlotsCsv(
        LEFT JOIN lab_group lg     ON lg.id = sa.lab_group_id
        JOIN department d          ON d.id = su.department_id
        JOIN academic_term t       ON t.id = ts.term_id
-      WHERE d.college_id = $1 AND ts.retired_on IS NULL
+      WHERE d.college_id = $1
+        AND (
+          ($5::date IS NULL AND ts.retired_on IS NULL)
+          OR ($5::date IS NOT NULL AND ts.effective_from <= $5::date AND (ts.retired_on IS NULL OR ts.retired_on > $5::date))
+        )
         AND ($2::bigint IS NULL OR ts.term_id = $2)
         AND ($3::bigint IS NULL OR d.id = $3)
         AND ($4::bigint IS NULL OR sa.section_id = $4)
       ORDER BY ts.day_of_week, ts.period_no, sec.name, lg.name NULLS FIRST`,
-    [collegeId, options?.termId ?? null, options?.departmentId ?? null, options?.sectionId ?? null],
+    [collegeId, options?.termId ?? null, options?.departmentId ?? null, options?.sectionId ?? null, options?.date ?? null],
   );
 
   const dayNames: Record<number, string> = {

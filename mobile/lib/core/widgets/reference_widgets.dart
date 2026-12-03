@@ -795,14 +795,18 @@ class FloatingPillNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = AcadColors.isDark(context);
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
     Widget buildTab(int idx, NavTabItem item) {
       final active = idx == currentIndex;
-      return GestureDetector(
+      return Semantics(
+        button: true, selected: active, label: item.label,
+        onTap: active ? null : () => onSelectTab(idx),
+        excludeSemantics: true,
+        child: GestureDetector(
         onTap: active ? null : () => onSelectTab(idx),
         behavior: HitTestBehavior.opaque,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
+          duration: reducedMotion ? Duration.zero : const Duration(milliseconds: 220),
           curve: Curves.easeOutCubic,
           padding: EdgeInsets.symmetric(
             horizontal: active ? 14 : 8,
@@ -810,7 +814,7 @@ class FloatingPillNavBar extends StatelessWidget {
           ),
           decoration: BoxDecoration(
             color: active
-                ? (isDark ? AcadColors.lime : const Color(0xFF0E1B13))
+                ? AcadColors.lime
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(999),
           ),
@@ -821,10 +825,8 @@ class FloatingPillNavBar extends StatelessWidget {
                 item.icon,
                 size: 21,
                 color: active
-                    ? (isDark ? AcadColors.obsidian : Colors.white)
-                    : (isDark
-                          ? AcadColors.darkTextMuted
-                          : const Color(0xFF2D332D)),
+                    ? AcadColors.obsidian
+                    : AcadColors.darkTextMuted,
               ),
               if (active) ...[
                 const SizedBox(width: 8),
@@ -836,7 +838,7 @@ class FloatingPillNavBar extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
-                      color: isDark ? AcadColors.obsidian : Colors.white,
+                      color: AcadColors.obsidian,
                     ),
                   ),
                 ),
@@ -844,7 +846,7 @@ class FloatingPillNavBar extends StatelessWidget {
             ],
           ),
         ),
-      );
+      ));
     }
 
     return SafeArea(
@@ -853,12 +855,12 @@ class FloatingPillNavBar extends StatelessWidget {
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
         decoration: BoxDecoration(
-          color: isDark ? AcadColors.darkCard : Colors.white,
+          color: AcadColors.navObsidian,
           borderRadius: BorderRadius.circular(40),
           border: Border.all(color: AcadColors.border(context)),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.08),
+              color: Colors.black.withValues(alpha: 0.16),
               blurRadius: 24,
               offset: const Offset(0, 8),
             ),
@@ -884,11 +886,13 @@ class BarChartDatum {
   final String label;
   final double value; // 0 .. max
   final String tooltipText;
+  final String? detailText;
 
   const BarChartDatum({
     required this.label,
     required this.value,
     required this.tooltipText,
+    this.detailText,
   });
 }
 
@@ -897,6 +901,7 @@ class InteractiveDarkBarChart extends StatefulWidget {
   final String subtitle;
   final List<BarChartDatum> data;
   final double maxValue;
+  final double? thresholdValue;
 
   const InteractiveDarkBarChart({
     super.key,
@@ -904,6 +909,7 @@ class InteractiveDarkBarChart extends StatefulWidget {
     required this.subtitle,
     required this.data,
     this.maxValue = 100,
+    this.thresholdValue,
   });
 
   @override
@@ -926,42 +932,59 @@ class _InteractiveDarkBarChartState extends State<InteractiveDarkBarChart> {
   Widget build(BuildContext context) {
     final safeMax = widget.maxValue <= 0 ? 100.0 : widget.maxValue;
     final isDark = AcadColors.isDark(context);
+    final selectedDatum =
+        widget.data.isNotEmpty && _selectedIdx < widget.data.length
+            ? widget.data[_selectedIdx]
+            : null;
+    final thresholdRatio = widget.thresholdValue == null
+        ? null
+        : (widget.thresholdValue! / safeMax).clamp(0.0, 1.0);
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
       decoration: BoxDecoration(
         color: AcadColors.card(context),
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(26),
         border: Border.all(color: AcadColors.border(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            spacing: 8,
-            runSpacing: 4,
+          Row(
             children: [
-              Text(
-                widget.title,
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: AcadColors.textPrimary(context),
+              Expanded(
+                child: Text(
+                  widget.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w700,
+                    color: AcadColors.textPrimary(context),
+                  ),
                 ),
               ),
-              Text(
-                widget.subtitle,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                  color: AcadColors.textMuted(context),
+              const SizedBox(width: 8),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: isDark ? AcadColors.darkCardInner : AcadColors.cardSoft,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  widget.subtitle,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: AcadColors.textMuted(context),
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
           if (widget.data.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 32),
@@ -974,129 +997,209 @@ class _InteractiveDarkBarChartState extends State<InteractiveDarkBarChart> {
             )
           else
             LayoutBuilder(
-              builder: (context, constraints) => SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: SizedBox(
-                  width: math.max(
-                    constraints.maxWidth,
-                    widget.data.length * 64.0,
-                  ),
-                  height: 165,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: List.generate(widget.data.length, (i) {
-                      final d = widget.data[i];
-                      final selected = i == _selectedIdx;
-                      final ratio = (d.value / safeMax).clamp(0.0, 1.0);
-                      return Expanded(
-                        child: GestureDetector(
-                          onTap: () => setState(() => _selectedIdx = i),
-                          behavior: HitTestBehavior.opaque,
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              AnimatedScale(
-                                scale: selected ? 1.0 : 0.7,
-                                duration: const Duration(milliseconds: 200),
-                                curve: Curves.easeOutBack,
-                                child: AnimatedOpacity(
-                                  opacity: selected ? 1.0 : 0.0,
-                                  duration: const Duration(milliseconds: 180),
-                                  child: Container(
-                                    margin: const EdgeInsets.only(bottom: 8),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 3,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: isDark
-                                          ? Colors.white
-                                          : AcadColors.obsidian,
-                                      borderRadius: BorderRadius.circular(999),
-                                    ),
-                                    child: Text(
-                                      d.tooltipText,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: isDark
-                                            ? AcadColors.obsidian
-                                            : Colors.white,
-                                      ),
-                                    ),
-                                  ),
-                                ),
+              builder: (context, constraints) {
+                final minSlotWidth = widget.data.length <= 5 ? 64.0 : 74.0;
+                final totalWidth = math.max(
+                  constraints.maxWidth,
+                  widget.data.length * minSlotWidth,
+                );
+                return SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: SizedBox(
+                    width: totalWidth,
+                    height: 184,
+                    child: Stack(
+                      children: [
+                        if (thresholdRatio != null)
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 26 + (120 * thresholdRatio),
+                            child: IgnorePointer(
+                              child: Container(
+                                height: 1,
+                                color: (isDark
+                                        ? AcadColors.lime
+                                        : AcadColors.inkSubtle)
+                                    .withValues(alpha: 0.35),
                               ),
-                              Expanded(
-                                child: Align(
-                                  alignment: Alignment.bottomCenter,
-                                  child: TweenAnimationBuilder<double>(
-                                    tween: Tween<double>(
-                                      begin: ratio,
-                                      end: ratio,
-                                    ),
-                                    duration: Duration(
-                                      milliseconds: 450 + i * 55,
-                                    ),
-                                    curve: Curves.easeOutCubic,
-                                    builder: (context, animRatio, child) =>
-                                        FractionallySizedBox(
-                                          heightFactor: animRatio,
-                                          child: child,
-                                        ),
-                                    child: AnimatedContainer(
-                                      duration: const Duration(
-                                        milliseconds: 240,
-                                      ),
-                                      width: 24,
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(12),
-                                        gradient: selected
-                                            ? const LinearGradient(
-                                                begin: Alignment.topCenter,
-                                                end: Alignment.bottomCenter,
-                                                colors: [
-                                                  AcadColors.limeBright,
-                                                  AcadColors.limeDeep,
-                                                ],
-                                              )
-                                            : null,
-                                        color: selected
-                                            ? null
-                                            : (isDark
-                                                  ? const Color(0xFF33382E)
-                                                  : const Color(0xFFE6EAD9)),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              Text(
-                                d.label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: selected
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                                  color: selected
-                                      ? AcadColors.textPrimary(context)
-                                      : AcadColors.textMuted(context),
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: List.generate(widget.data.length, (i) {
+                            final d = widget.data[i];
+                            final selected = i == _selectedIdx;
+                            final ratio = (d.value / safeMax).clamp(0.0, 1.0);
+                            return Expanded(
+                              child: GestureDetector(
+                                onTap: () => setState(() => _selectedIdx = i),
+                                behavior: HitTestBehavior.opaque,
+                                child: Padding(
+                                  padding:
+                                      const EdgeInsets.symmetric(horizontal: 4),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.end,
+                                    children: [
+                                      SizedBox(
+                                        height: 26,
+                                        child: Center(
+                                          child: AnimatedOpacity(
+                                            opacity: selected ? 1.0 : 0.0,
+                                            duration: const Duration(
+                                                milliseconds: 160),
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 8,
+                                                vertical: 3,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: isDark
+                                                    ? AcadColors.lime
+                                                    : AcadColors.obsidian,
+                                                borderRadius:
+                                                    BorderRadius.circular(999),
+                                              ),
+                                              child: FittedBox(
+                                                fit: BoxFit.scaleDown,
+                                                child: Text(
+                                                  d.tooltipText,
+                                                  maxLines: 1,
+                                                  style: TextStyle(
+                                                    fontSize: 10.5,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: isDark
+                                                        ? AcadColors.obsidian
+                                                        : Colors.white,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      SizedBox(
+                                        height: 120,
+                                        width: 28,
+                                        child: Stack(
+                                          alignment: Alignment.bottomCenter,
+                                          children: [
+                                            Container(
+                                              width: 28,
+                                              height: 120,
+                                              decoration: BoxDecoration(
+                                                color: isDark
+                                                    ? const Color(0xFF21261D)
+                                                    : const Color(0xFFF0F2E8),
+                                                borderRadius:
+                                                    BorderRadius.circular(14),
+                                              ),
+                                            ),
+                                            if (ratio > 0)
+                                              TweenAnimationBuilder<double>(
+                                                tween: Tween<double>(
+                                                  begin: ratio,
+                                                  end: ratio,
+                                                ),
+                                                duration: Duration(
+                                                  milliseconds: 420 + i * 45,
+                                                ),
+                                                curve: Curves.easeOutCubic,
+                                                builder: (context, animRatio,
+                                                        child) =>
+                                                    FractionallySizedBox(
+                                                  heightFactor:
+                                                      animRatio.clamp(0.08, 1.0),
+                                                  child: child,
+                                                ),
+                                                child: AnimatedContainer(
+                                                  duration: const Duration(
+                                                    milliseconds: 220,
+                                                  ),
+                                                  width: 28,
+                                                  decoration: BoxDecoration(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            14),
+                                                    gradient: selected
+                                                        ? const LinearGradient(
+                                                            begin: Alignment
+                                                                .topCenter,
+                                                            end: Alignment
+                                                                .bottomCenter,
+                                                            colors: [
+                                                              AcadColors
+                                                                  .limeBright,
+                                                              AcadColors
+                                                                  .limeDeep,
+                                                            ],
+                                                          )
+                                                        : null,
+                                                    color: selected
+                                                        ? null
+                                                        : (isDark
+                                                            ? const Color(
+                                                                0xFF3E4537)
+                                                            : const Color(
+                                                                0xFFD8DFC6)),
+                                                  ),
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(height: 10),
+                                      Text(
+                                        d.label,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: selected
+                                              ? FontWeight.w700
+                                              : FontWeight.w500,
+                                          color: selected
+                                              ? AcadColors.textPrimary(context)
+                                              : AcadColors.textMuted(context),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            );
+                          }),
                         ),
-                      );
-                    }),
+                      ],
+                    ),
                   ),
+                );
+              },
+            ),
+          if (selectedDatum?.detailText != null) ...[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              decoration: BoxDecoration(
+                color: isDark ? AcadColors.darkCardInner : AcadColors.cardSoft,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Text(
+                selectedDatum!.detailText!,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AcadColors.textPrimary(context),
                 ),
               ),
             ),
+          ],
         ],
       ),
     );

@@ -34,7 +34,10 @@ import {
 } from "recharts";
 
 export default function FacultyDashboard() {
-  const [activeTab, setActiveTab] = useState<"lectures" | "marks" | "stats">("lectures");
+  const [activeTab, setActiveTab] = useState<"lectures" | "marks" | "stats" | "timetable">("lectures");
+  const [timetableSlots, setTimetableSlots] = useState<any[]>([]);
+  const [loadingTimetable, setLoadingTimetable] = useState(false);
+  const [cancellingSession, setCancellingSession] = useState(false);
 
   // --- Tab 1: Lectures & Attendance State ---
   const [selectedDate, setSelectedDate] = useState(() => {
@@ -116,8 +119,39 @@ export default function FacultyDashboard() {
   useEffect(() => {
     if (activeTab === "lectures") {
       loadLectures();
+    } else if (activeTab === "timetable") {
+      fetchFacultyTimetable();
     }
   }, [selectedDate, activeTab]);
+
+  async function fetchFacultyTimetable() {
+    setLoadingTimetable(true);
+    try {
+      const slots = await apiFetch<any[]>("/api/timetable/slots");
+      setTimetableSlots(slots || []);
+    } catch {
+      setTimetableSlots([]);
+    } finally {
+      setLoadingTimetable(false);
+    }
+  }
+
+  async function handleCancelSession() {
+    if (!selectedSession || selectedSession.is_locked || selectedSession.status === "cancelled") return;
+    setCancellingSession(true);
+    setActionError(null);
+    setActionSuccess(null);
+    try {
+      await apiFetch(`/api/timetable/sessions/${selectedSession.id}/cancel`, { method: "PATCH" });
+      setActionSuccess("Lecture session cancelled.");
+      await loadLectures();
+      setSelectedSession((prev: any) => (prev ? { ...prev, status: "cancelled" } : prev));
+    } catch (err: any) {
+      setActionError(err.message || "Failed to cancel lecture session");
+    } finally {
+      setCancellingSession(false);
+    }
+  }
 
   useEffect(() => {
     if (selectedAssignId) {
@@ -446,6 +480,7 @@ export default function FacultyDashboard() {
           { key: "lectures", label: "Lectures & Attendance", icon: Calendar },
           { key: "marks", label: "Internal Marks Entry", icon: Award },
           { key: "stats", label: "Class Statistics & Reports", icon: BarChart3 },
+          { key: "timetable", label: "Weekly Timetable", icon: Clock },
         ]}
       />
 
@@ -745,6 +780,15 @@ export default function FacultyDashboard() {
                         >
                           <Upload className="w-3.5 h-3.5 text-[#111310]" />
                           Import Attendance CSV
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleCancelSession}
+                          disabled={cancellingSession || selectedSession.is_locked || selectedSession.status === "cancelled"}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-50 border border-red-200 text-red-700 hover:bg-red-100 text-xs font-bold transition disabled:opacity-50"
+                        >
+                          {cancellingSession ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <XCircle className="w-3.5 h-3.5" />}
+                          {selectedSession.status === "cancelled" ? "Cancelled" : "Cancel Lecture"}
                         </button>
                       </div>
                     </div>
@@ -1229,6 +1273,56 @@ export default function FacultyDashboard() {
                   )}
                 </div>
               </>
+            )}
+          </div>
+        )}
+
+        {/* ================= TAB 4: WEEKLY TIMETABLE ================= */}
+        {activeTab === "timetable" && (
+          <div className="bg-white rounded-2xl border border-[#E7EAE0] p-6 sm:p-8 animate-acad-tab">
+            <h2 className="text-xl font-bold text-[#111310] mb-1">My Weekly Teaching Timetable</h2>
+            <p className="text-xs text-[#72796B] mb-6">Scheduled theory lectures and laboratory sessions across the active term.</p>
+            {loadingTimetable ? (
+              <div className="py-12 text-center text-xs text-[#72796B]">
+                <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2" />
+                Loading timetable...
+              </div>
+            ) : timetableSlots.length === 0 ? (
+              <p className="text-xs text-[#72796B]">No timetable slots assigned.</p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {[1, 2, 3, 4, 5, 6].map((day) => {
+                  const dayNames = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+                  const daySlots = timetableSlots
+                    .filter((s) => Number(s.day_of_week) === day)
+                    .sort((a, b) => Number(a.period_no) - Number(b.period_no));
+                  return (
+                    <div key={day} className="p-4 rounded-2xl bg-[#F5F6F1] border border-[#E7EAE0] space-y-2.5">
+                      <div className="text-xs font-bold uppercase tracking-wider text-[#111310]">
+                        {dayNames[day]}
+                      </div>
+                      {daySlots.length === 0 ? (
+                        <div className="text-xs text-[#72796B]">No classes</div>
+                      ) : (
+                        daySlots.map((slot) => (
+                          <div key={slot.id} className="p-3 rounded-xl bg-white border border-[#E7EAE0] text-xs">
+                            <div className="flex items-center justify-between font-bold text-[#111310]">
+                              <span>{slot.subject_code}</span>
+                              <span className="font-mono text-[11px] text-[#72796B]">
+                                {String(slot.start_time).slice(0, 5)}–{String(slot.end_time).slice(0, 5)}
+                              </span>
+                            </div>
+                            <div className="text-[#72796B] mt-0.5">{slot.subject_name}</div>
+                            <div className="text-[11px] text-[#72796B] mt-1">
+                              Sec {slot.section_name}{slot.lab_group_name ? ` (${slot.lab_group_name})` : ""} • Room {slot.room}
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             )}
           </div>
         )}

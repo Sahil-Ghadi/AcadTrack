@@ -95,48 +95,67 @@ class _FacultyInsightsScreenState extends State<FacultyInsightsScreen> {
                   label: '<50%',
                   value: s.under50.toDouble(),
                   tooltipText: '${s.under50} std',
+                  detailText: 'Critical (<50%): ${s.under50} of ${s.totalStudents} students',
                 ),
                 BarChartDatum(
                   label: '50-75',
                   value: s.fiftyTo75.toDouble(),
                   tooltipText: '${s.fiftyTo75} std',
+                  detailText: 'Shortage (50–75%): ${s.fiftyTo75} of ${s.totalStudents} students',
                 ),
                 BarChartDatum(
                   label: '75-85',
                   value: s.seventyFiveTo85.toDouble(),
                   tooltipText: '${s.seventyFiveTo85} std',
+                  detailText: 'Cleared (75–85%): ${s.seventyFiveTo85} of ${s.totalStudents} students',
                 ),
                 BarChartDatum(
                   label: '85%+',
                   value: s.above85.toDouble(),
                   tooltipText: '${s.above85} std',
+                  detailText: 'High Standing (85%+): ${s.above85} of ${s.totalStudents} students',
                 ),
               ]
             : [
                 BarChartDatum(
                   label: 'IT1',
-                  value: s.it1Avg ?? 0,
-                  tooltipText: s.it1Avg?.toStringAsFixed(1) ?? 'N/A',
+                  value: s.it1Avg == null ? 0 : (s.it1Avg! / s.maxItMarks * 100),
+                  tooltipText: s.it1Avg != null
+                      ? '${s.it1Avg!.toStringAsFixed(1)}/${s.maxItMarks.toInt()}'
+                      : 'N/A',
+                  detailText: 'IT1 Class Avg: ${s.it1Avg != null ? '${s.it1Avg!.toStringAsFixed(1)} / ${s.maxItMarks.toInt()}' : 'Not entered'}',
                 ),
                 BarChartDatum(
                   label: 'IT2',
-                  value: s.it2Avg ?? 0,
-                  tooltipText: s.it2Avg?.toStringAsFixed(1) ?? 'N/A',
+                  value: s.it2Avg == null ? 0 : (s.it2Avg! / s.maxItMarks * 100),
+                  tooltipText: s.it2Avg != null
+                      ? '${s.it2Avg!.toStringAsFixed(1)}/${s.maxItMarks.toInt()}'
+                      : 'N/A',
+                  detailText: 'IT2 Class Avg: ${s.it2Avg != null ? '${s.it2Avg!.toStringAsFixed(1)} / ${s.maxItMarks.toInt()}' : 'Not entered'}',
                 ),
                 BarChartDatum(
                   label: 'IT3',
-                  value: s.it3Avg ?? 0,
-                  tooltipText: s.it3Avg?.toStringAsFixed(1) ?? 'N/A',
+                  value: s.it3Avg == null ? 0 : (s.it3Avg! / s.maxItMarks * 100),
+                  tooltipText: s.it3Avg != null
+                      ? '${s.it3Avg!.toStringAsFixed(1)}/${s.maxItMarks.toInt()}'
+                      : 'N/A',
+                  detailText: 'IT3 Class Avg: ${s.it3Avg != null ? '${s.it3Avg!.toStringAsFixed(1)} / ${s.maxItMarks.toInt()}' : 'Not entered'}',
                 ),
                 BarChartDatum(
                   label: 'Best 2',
-                  value: s.bestOfTwoAvg ?? 0,
-                  tooltipText: s.bestOfTwoAvg?.toStringAsFixed(1) ?? 'Pending',
+                  value: s.bestOfTwoAvg == null ? 0 : (s.bestOfTwoAvg! / s.maxItMarks * 100),
+                  tooltipText: s.bestOfTwoAvg != null
+                      ? '${s.bestOfTwoAvg!.toStringAsFixed(1)}/${s.maxItMarks.toInt()}'
+                      : 'Pending',
+                  detailText: 'Best-of-2 IT Avg: ${s.bestOfTwoAvg != null ? '${s.bestOfTwoAvg!.toStringAsFixed(1)} / ${s.maxItMarks.toInt()}' : 'Pending'}',
                 ),
                 BarChartDatum(
                   label: 'Asgn',
-                  value: s.assignmentAvg ?? 0,
-                  tooltipText: s.assignmentAvg?.toStringAsFixed(1) ?? 'N/A',
+                  value: s.assignmentAvg == null ? 0 : (s.assignmentAvg! / s.maxAssignmentMarks * 100),
+                  tooltipText: s.assignmentAvg != null
+                      ? '${s.assignmentAvg!.toStringAsFixed(1)}/${s.maxAssignmentMarks.toInt()}'
+                      : 'N/A',
+                  detailText: 'Assignment Class Avg: ${s.assignmentAvg != null ? '${s.assignmentAvg!.toStringAsFixed(1)} / ${s.maxAssignmentMarks.toInt()}' : 'Not entered'}',
                 ),
               ]);
 
@@ -318,14 +337,18 @@ class _FacultyInsightsScreenState extends State<FacultyInsightsScreen> {
                     style: AcadTheme.displayNum(context, size: 46),
                   ),
                   const SizedBox(width: 8),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 7),
-                    child: Text(
-                      '${s.eligibleCount}/${s.totalStudents} eligible'
-                      '${s.pendingCount > 0 ? ' · ${s.pendingCount} pending' : ''}',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: AcadColors.textMuted(context),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 7),
+                      child: Text(
+                        '${s.eligibleCount}/${s.totalStudents} eligible'
+                        '${s.pendingCount > 0 ? ' · ${s.pendingCount} pending' : ''}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: AcadColors.textMuted(context),
+                        ),
                       ),
                     ),
                   ),
@@ -335,11 +358,11 @@ class _FacultyInsightsScreenState extends State<FacultyInsightsScreen> {
               InteractiveDarkBarChart(
                 title: _chartMode == 0
                     ? 'Attendance Brackets'
-                    : 'Component Averages',
+                    : 'Component Averages (%)',
                 subtitle: '${s.totalStudents} students',
                 maxValue: _chartMode == 0
                     ? (s.totalStudents > 0 ? s.totalStudents.toDouble() : 10)
-                    : s.maxItMarks,
+                    : 100.0,
                 data: chartData,
               ),
               const SizedBox(height: 14),

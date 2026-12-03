@@ -8,35 +8,35 @@ class AcadColors {
   AcadColors._();
 
   // Light Mode Surfaces
-  static const Color canvasLight = Color(0xFFF5F6F1);
+  static const Color canvasLight = Color(0xFFF5F3FA);
   static const Color cardLight = Color(0xFFFFFFFF);
-  static const Color cardSoft = Color(0xFFF0F2EA);
-  static const Color borderLight = Color(0xFFE7EAE0);
+  static const Color cardSoft = Color(0xFFEFEAF6);
+  static const Color borderLight = Color(0xFFE0DAE9);
 
   // Obsidian / Dark Surfaces
-  static const Color obsidian = Color(0xFF111310);
-  static const Color navObsidian = Color(0xFF141712);
-  static const Color darkCanvas = Color(0xFF0D0F0B);
-  static const Color darkGlowTop = Color(0xFF283315);
-  static const Color darkCard = Color(0xFF181B15);
-  static const Color darkCardInner = Color(0xFF23281E);
-  static const Color darkBorder = Color(0xFF2A3023);
+  static const Color obsidian = Color(0xFF201B2A);
+  static const Color navObsidian = Color(0xFF211D2A);
+  static const Color darkCanvas = Color(0xFF121018);
+  static const Color darkGlowTop = Color(0xFF342843);
+  static const Color darkCard = Color(0xFF211D2A);
+  static const Color darkCardInner = Color(0xFF302A3A);
+  static const Color darkBorder = Color(0xFF403749);
 
   // Electric Lime Brand Accents
   static const Color lime = Color(0xFFC9F238);
   static const Color limeBright = Color(0xFFD6FB54);
-  static const Color limeSoft = Color(0xFFEDF9B8);
-  static const Color limeHeroStart = Color(0xFFF6FBE3);
-  static const Color limeHeroMid = Color(0xFFEBFAAD);
-  static const Color limeHeroEnd = Color(0xFFCEF342);
+  static const Color limeSoft = Color(0xFFE4EDC6);
+  static const Color limeHeroStart = Color(0xFFF6F9E9);
+  static const Color limeHeroMid = Color(0xFFE6F5B2);
+  static const Color limeHeroEnd = Color(0xFFC9F238);
   static const Color limeDeep = Color(0xFF88B814);
 
   // Typography
-  static const Color inkPrimary = Color(0xFF111310);
-  static const Color inkMuted = Color(0xFF646D5D);
-  static const Color inkSubtle = Color(0xFF9CA394);
-  static const Color darkTextPrimary = Color(0xFFF7F9F2);
-  static const Color darkTextMuted = Color(0xFFACB4A3);
+  static const Color inkPrimary = Color(0xFF201B2A);
+  static const Color inkMuted = Color(0xFF605969);
+  static const Color inkSubtle = Color(0xFF81788D);
+  static const Color darkTextPrimary = Color(0xFFF9F6FC);
+  static const Color darkTextMuted = Color(0xFFBEB5C9);
 
   // Semantic Accents
   static const Color dotLime = Color(0xFF9ED420);
@@ -274,6 +274,7 @@ class _AcadPageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
     final curved = animation.drive(CurveTween(curve: Curves.easeOutCubic));
     return FadeTransition(
       opacity: curved,

@@ -24,6 +24,7 @@ import {
   AlertCircle,
   X,
   ExternalLink,
+  Flame,
 } from "lucide-react";
 
 interface StudentReport {
@@ -66,7 +67,9 @@ export default function StudentDashboard() {
   const [data, setData] = useState<StudentReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<"overview" | "marks" | "attendance">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "marks" | "attendance" | "streaks" | "timetable">("overview");
+  const [streaks, setStreaks] = useState<any | null>(null);
+  const [timetableSlots, setTimetableSlots] = useState<any[]>([]);
   const [courseFilter, setCourseFilter] = useState<"all" | "theory" | "lab" | "shortage">("all");
   const [showCondonationModal, setShowCondonationModal] = useState(false);
   const [storedUser, setStoredUser] = useState<User | null>(null);
@@ -93,8 +96,14 @@ export default function StudentDashboard() {
     setLoading(true);
     setError(null);
     try {
-      const res = await apiFetch<StudentReport>("/api/reports/my-report");
+      const [res, streaksRes, slotsRes] = await Promise.all([
+        apiFetch<StudentReport>("/api/reports/my-report"),
+        apiFetch<any>("/api/reports/my-streaks").catch(() => null),
+        apiFetch<any[]>("/api/timetable/slots").catch(() => []),
+      ]);
       setData(res);
+      setStreaks(streaksRes);
+      setTimetableSlots(slotsRes || []);
     } catch (err: any) {
       setError(err.message || "Failed to load student academic record");
     } finally {
@@ -232,6 +241,8 @@ export default function StudentDashboard() {
           { key: "overview", label: "Overview & Progress", icon: GraduationCap },
           { key: "marks", label: "Internal Marks", icon: Award },
           { key: "attendance", label: "Attendance & Clearance", icon: Clock },
+          { key: "streaks", label: "Attendance Streaks", icon: Flame },
+          { key: "timetable", label: "Weekly Timetable", icon: Calendar },
         ]}
       />
 
@@ -248,6 +259,10 @@ export default function StudentDashboard() {
                 ? "Academic Progress & Enrolled Courses"
                 : activeTab === "marks"
                 ? "Continuous Internal Evaluation (CIE)"
+                : activeTab === "streaks"
+                ? "Attendance Streaks & Milestones"
+                : activeTab === "timetable"
+                ? "Weekly Class & Lab Schedule"
                 : "Attendance Breakdown & Statutory Standing"}
             </span>
             <span>/</span>
@@ -1104,6 +1119,123 @@ export default function StudentDashboard() {
                 </p>
               </div>
             </div>
+          </div>
+        )}
+
+        {/* ================= TAB 4: ATTENDANCE STREAKS ================= */}
+        {activeTab === "streaks" && (
+          <div className="space-y-6 animate-acad-tab">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="bg-[#111310] text-white rounded-2xl p-6 border border-[#2A3023]">
+                <div className="text-xs text-[#8D9484] font-semibold uppercase">Current Lecture Streak</div>
+                <div className="text-3xl font-extrabold text-[#C9F238] mt-1">
+                  {streaks?.current_lecture_streak ?? 0} lectures
+                </div>
+              </div>
+              <div className="bg-white rounded-2xl p-6 border border-[#E7EAE0]">
+                <div className="text-xs text-[#72796B] font-semibold uppercase">Longest Lecture Streak</div>
+                <div className="text-3xl font-extrabold text-[#111310] mt-1">
+                  {streaks?.longest_lecture_streak ?? 0} lectures
+                </div>
+              </div>
+              <div className="bg-white rounded-2xl p-6 border border-[#E7EAE0]">
+                <div className="text-xs text-[#72796B] font-semibold uppercase">Daily Teaching Streak</div>
+                <div className="text-3xl font-extrabold text-[#111310] mt-1">
+                  {streaks?.current_daily_streak ?? 0} days
+                </div>
+              </div>
+            </div>
+
+            {streaks?.achievements?.length > 0 && (
+              <div className="bg-white rounded-2xl p-6 border border-[#E7EAE0]">
+                <h3 className="text-sm font-bold text-[#111310] mb-3">Streak Milestones</h3>
+                <div className="flex flex-wrap gap-2">
+                  {streaks.achievements.map((a: any) => (
+                    <span
+                      key={a.sessions}
+                      className={`px-3 py-1.5 rounded-full text-xs font-bold border ${
+                        a.earned
+                          ? "bg-[#C9F238] text-[#111310] border-[#111310]"
+                          : "bg-[#F5F6F1] text-[#72796B] border-[#E7EAE0]"
+                      }`}
+                    >
+                      {a.sessions} Sessions {a.earned ? "✓" : ""}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="bg-white rounded-2xl p-6 border border-[#E7EAE0]">
+              <h3 className="text-sm font-bold text-[#111310] mb-4">Subject-Wise Streaks</h3>
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs text-left">
+                  <thead className="text-[#72796B] border-b border-[#E7EAE0]">
+                    <tr>
+                      <th className="py-2 pr-3 font-bold">Subject</th>
+                      <th className="py-2 px-3 font-bold">Current Streak</th>
+                      <th className="py-2 pl-3 font-bold">Longest Streak</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(streaks?.subjects || []).map((s: any) => (
+                      <tr key={s.subject_id} className="border-b border-[#E7EAE0]/60">
+                        <td className="py-2.5 pr-3 font-semibold text-[#111310]">
+                          <span className="font-mono bg-[#EDF9B8] px-2 py-0.5 rounded mr-2">{s.subject_code}</span>
+                          {s.subject_name}
+                        </td>
+                        <td className="py-2.5 px-3 font-mono font-bold">{s.current_streak}</td>
+                        <td className="py-2.5 pl-3 font-mono">{s.longest_streak}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ================= TAB 5: WEEKLY TIMETABLE ================= */}
+        {activeTab === "timetable" && (
+          <div className="bg-white rounded-2xl p-6 border border-[#E7EAE0] animate-acad-tab">
+            <h3 className="text-base font-bold text-[#111310] mb-4">Weekly Class &amp; Lab Schedule</h3>
+            {timetableSlots.length === 0 ? (
+              <p className="text-xs text-[#72796B]">No timetable slots found for your section.</p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {[1, 2, 3, 4, 5, 6].map((day) => {
+                  const dayNames = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+                  const daySlots = timetableSlots
+                    .filter((s) => Number(s.day_of_week) === day)
+                    .sort((a, b) => Number(a.period_no) - Number(b.period_no));
+                  return (
+                    <div key={day} className="p-4 rounded-2xl bg-[#F5F6F1] border border-[#E7EAE0] space-y-2.5">
+                      <div className="text-xs font-bold uppercase tracking-wider text-[#111310]">
+                        {dayNames[day]}
+                      </div>
+                      {daySlots.length === 0 ? (
+                        <div className="text-xs text-[#72796B]">No classes</div>
+                      ) : (
+                        daySlots.map((slot) => (
+                          <div key={slot.id} className="p-3 rounded-xl bg-white border border-[#E7EAE0] text-xs">
+                            <div className="flex items-center justify-between font-bold text-[#111310]">
+                              <span>{slot.subject_code}</span>
+                              <span className="font-mono text-[11px] text-[#72796B]">
+                                {String(slot.start_time).slice(0, 5)}–{String(slot.end_time).slice(0, 5)}
+                              </span>
+                            </div>
+                            <div className="text-[#72796B] mt-0.5">{slot.subject_name}</div>
+                            <div className="text-[11px] text-[#72796B] mt-1">
+                              Room {slot.room} • {slot.faculty_name}
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
       </main>

@@ -1,3 +1,5 @@
+import 'streak_emblem.dart';
+
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -34,11 +36,7 @@ class StudentStreakCard extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           child: Row(
             children: [
-              const CircleAvatar(
-                backgroundColor: AcadColors.lime,
-                foregroundColor: AcadColors.obsidian,
-                child: Icon(Icons.local_fire_department_rounded),
-              ),
+              StreakEmblem(sessions: data?.current ?? 0, size: 58),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -54,7 +52,7 @@ class StudentStreakCard extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       data != null
-                          ? '${data.current} current  ·  ${data.longest} personal best'
+                          ? '${data.current} in a row  ·  ${data.longest} personal best'
                           : loading
                           ? 'Loading streak…'
                           : 'View streaks and achievements',
@@ -152,6 +150,7 @@ class _StudentStreaksScreenState extends State<StudentStreaksScreen> {
                 const SizedBox(height: 12),
                 _StreakPanel(
                   title: 'This week',
+                  icon: Icons.calendar_view_week_rounded,
                   children: [
                     Row(
                       children: [
@@ -171,6 +170,7 @@ class _StudentStreaksScreenState extends State<StudentStreaksScreen> {
                 const SizedBox(height: 12),
                 _StreakPanel(
                   title: 'Milestones',
+                  icon: Icons.emoji_events_outlined,
                   children: [
                     Wrap(
                       spacing: 8,
@@ -182,17 +182,47 @@ class _StudentStreaksScreenState extends State<StudentStreaksScreen> {
                                 '${achievement.sessions} sessions, '
                                 '${achievement.earned ? 'earned' : 'locked'}',
                             excludeSemantics: true,
-                            child: PillBadge(
-                              text: '${achievement.sessions}',
-                              icon: achievement.earned
-                                  ? Icons.emoji_events_rounded
-                                  : Icons.lock_outline_rounded,
-                              bgColor: achievement.earned
-                                  ? AcadColors.lime
-                                  : AcadColors.cardMuted(context),
-                              textColor: achievement.earned
-                                  ? AcadColors.obsidian
-                                  : AcadColors.textPrimary(context),
+                            child: Container(
+                              constraints: const BoxConstraints(minWidth: 48),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: achievement.earned
+                                    ? const Color(0xFFFFDF99)
+                                    : AcadColors.cardMuted(context),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: achievement.earned
+                                      ? const Color(0xFFEAB658)
+                                      : AcadColors.border(context),
+                                ),
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    achievement.earned
+                                        ? Icons.workspace_premium_rounded
+                                        : Icons.lock_outline_rounded,
+                                    size: 20,
+                                    color: achievement.earned
+                                        ? const Color(0xFF744615)
+                                        : AcadColors.textMuted(context),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    '${achievement.sessions}',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      color: achievement.earned
+                                          ? AcadColors.obsidian
+                                          : AcadColors.textPrimary(context),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                       ],
@@ -233,45 +263,89 @@ class _StreakSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _StreakPanel(
-      title: 'Your attendance streak',
-      icon: Icons.local_fire_department_rounded,
-      children: [
-        Text(
-          '${data.current}',
-          style: const TextStyle(
-            fontSize: 36,
-            fontWeight: FontWeight.w800,
-            height: 1,
-          ),
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(26),
+        gradient: const LinearGradient(
+          colors: [Color(0xFF352D43), Color(0xFF1B1824)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
         ),
-        const SizedBox(height: 4),
-        const Text('Consecutive attended sessions'),
-        const SizedBox(height: 12),
-        _stat(
-          context,
-          Icons.emoji_events_outlined,
-          '${data.longest} personal best',
+      ),
+      child: DefaultTextStyle.merge(
+        style: const TextStyle(color: Colors.white),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Attendance streak',
+                        style: TextStyle(
+                          color: Color(0xFFE2D8EC),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          '${data.current}',
+                          style: const TextStyle(
+                            fontSize: 60,
+                            height: 1,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -3,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        data.current == 1
+                            ? 'session in a row'
+                            : 'sessions in a row',
+                      ),
+                    ],
+                  ),
+                ),
+                StreakEmblem(sessions: data.current, size: 96),
+              ],
+            ),
+            const Divider(height: 28, color: Color(0xFF56495E)),
+            Wrap(
+              spacing: 16,
+              runSpacing: 8,
+              children: [
+                _stat(
+                  Icons.emoji_events_outlined,
+                  '${data.longest} personal best',
+                ),
+                _stat(
+                  Icons.calendar_today_outlined,
+                  '${data.daily} full teaching ${data.daily == 1 ? 'day' : 'days'} in a row',
+                ),
+              ],
+            ),
+            if (data.finalizedSessions == 0) ...[
+              const SizedBox(height: 12),
+              const Text('Your streak starts when attendance is finalized.'),
+            ],
+          ],
         ),
-        const SizedBox(height: 6),
-        _stat(
-          context,
-          Icons.calendar_today_outlined,
-          '${data.daily} full teaching ${data.daily == 1 ? 'day' : 'days'} in a row',
-        ),
-        if (data.finalizedSessions == 0) ...[
-          const SizedBox(height: 12),
-          const Text('Your streak starts when attendance is finalized.'),
-        ],
-      ],
+      ),
     );
   }
 
-  Widget _stat(BuildContext context, IconData icon, String label) => Row(
+  Widget _stat(IconData icon, String label) => Row(
+    mainAxisSize: MainAxisSize.min,
     children: [
-      Icon(icon, color: AcadColors.textMuted(context), size: 16),
-      const SizedBox(width: 8),
-      Expanded(child: Text(label)),
+      Icon(icon, color: const Color(0xFFFFBE62), size: 16),
+      const SizedBox(width: 6),
+      Flexible(child: Text(label)),
     ],
   );
 }

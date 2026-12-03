@@ -1,3 +1,33 @@
+String subjectShortName(String name, {String? fallbackCode}) {
+  final cleaned = name
+      .replaceAll(RegExp(r'\([^)]*\)'), ' ')
+      .replaceAll(RegExp(r'[^A-Za-z0-9\s]'), ' ')
+      .trim();
+  if (cleaned.isEmpty) return fallbackCode ?? '';
+
+  final rawWords = cleaned.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+  var isLab = false;
+  if (rawWords.length > 1 &&
+      (rawWords.last.toLowerCase() == 'lab' ||
+          rawWords.last.toLowerCase() == 'laboratory')) {
+    isLab = true;
+    rawWords.removeLast();
+  }
+
+  const stopWords = {'and', 'of', 'in', 'for', 'the', 'to', 'with', 'on', 'a', 'an'};
+  final words = rawWords.where((w) => !stopWords.contains(w.toLowerCase())).toList();
+  final source = words.isNotEmpty ? words : rawWords;
+
+  String abbr;
+  if (source.length == 1) {
+    final w = source.first.toUpperCase();
+    abbr = w.length <= 6 ? w : w.substring(0, 4);
+  } else {
+    abbr = source.map((w) => w[0].toUpperCase()).join();
+  }
+  return isLab ? '$abbr Lab' : abbr;
+}
+
 int parseInt(dynamic v, [int fallback = 0]) {
   if (v == null) return fallback;
   if (v is int) return v;
@@ -223,6 +253,8 @@ class StudentSubjectReport {
     this.totalInternalMarks,
   }) : _internalMaximum = maxInternalMarks;
 
+  String get shortName => subjectShortName(subjectName, fallbackCode: subjectCode);
+
   factory StudentSubjectReport.fromJson(Map<String, dynamic> json) {
     final total = parseInt(json['total_lectures']);
     final present = parseInt(json['present_count']);
@@ -368,6 +400,8 @@ class TimetableSlot {
     this.batchEndYear = 0,
   });
 
+  String get shortName => subjectShortName(subjectName, fallbackCode: subjectCode);
+
   factory TimetableSlot.fromJson(Map<String, dynamic> json) {
     return TimetableSlot(
       id: parseInt(json['id']),
@@ -461,6 +495,8 @@ class FacultyLecture {
     required this.attendanceCount,
     required this.presentCount,
   });
+
+  String get shortName => subjectShortName(subjectName, fallbackCode: subjectCode);
 
   factory FacultyLecture.fromJson(Map<String, dynamic> json) {
     return FacultyLecture(
@@ -588,8 +624,10 @@ class SubjectAssignmentItem {
     );
   }
 
+  String get shortName => subjectShortName(subjectName, fallbackCode: subjectCode);
+
   String get shortTag =>
-      '$subjectCode • Sec $sectionName${labGroupName != null ? ' ($labGroupName)' : ''}';
+      '$shortName • Sec $sectionName${labGroupName != null ? ' ($labGroupName)' : ''}';
 }
 
 class AssignmentMarksStudent {

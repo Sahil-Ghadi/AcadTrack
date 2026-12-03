@@ -232,7 +232,18 @@ export function validateStudentRow(
   // 4. Admission Year
   let admissionYear = 0;
   if (!mapped.admission_year) {
-    errors.push("Admission year is required");
+    const contextBatch = context.batchId
+      ? cache.batches.find((b) => b.id === context.batchId)
+      : context.sectionId
+      ? cache.batches.find(
+          (b) => b.id === cache.sections.find((s) => s.id === context.sectionId)?.batch_id,
+        )
+      : undefined;
+    if (contextBatch) {
+      admissionYear = contextBatch.start_year;
+    } else {
+      errors.push("Admission year is required");
+    }
   } else {
     const parsedYear = Number(mapped.admission_year);
     if (!Number.isInteger(parsedYear) || parsedYear < 2000 || parsedYear > 2100) {
@@ -1568,6 +1579,7 @@ export async function executeImport(
     let timetableCache: TimetableCache | null = null;
 
     if (entityType === "student" || entityType === "faculty") {
+      if (context.userId) await setAcademicActor(client, context.userId);
       instCache = await loadInstitutionalCache(collegeId);
       verifyContextBelongsToCollege(context, instCache);
     } else if (entityType === "marks") {
@@ -1683,9 +1695,10 @@ export async function executeImport(
           [collegeId, departmentId, student.email, passwordHash],
         );
 
-        await client.query(
+        const insertedStudent = await client.query(
           `INSERT INTO student (user_id, section_id, lab_group_id, roll_no, full_name, admission_year)
-           VALUES ($1, $2, $3, $4, $5, $6)`,
+           VALUES ($1, $2, $3, $4, $5, $6)
+           RETURNING id`,
           [
             userRes.rows[0].id,
             student.section_id,
@@ -1694,6 +1707,15 @@ export async function executeImport(
             student.full_name,
             student.admission_year,
           ],
+        );
+
+        await client.query(
+          `INSERT INTO student_term_membership (student_id, term_id, section_id, lab_group_id)
+           SELECT $1, id, $2, $3
+             FROM academic_term
+            WHERE college_id = $4 AND is_current = true
+           ON CONFLICT (student_id, term_id) DO NOTHING`,
+          [insertedStudent.rows[0].id, student.section_id, student.lab_group_id ?? null, collegeId],
         );
         importedCount++;
       } else if (entityType === "faculty") {

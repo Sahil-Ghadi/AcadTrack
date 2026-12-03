@@ -35,17 +35,36 @@ class _StudentInsightsScreenState extends State<StudentInsightsScreen> {
         final avgIt = s.totalInternalMarks ?? 0;
         final pct = (avgIt / s.maxInternalMarks) * 100;
         return BarChartDatum(
-          label: s.subjectCode.replaceFirst('CO', ''),
+          label: s.shortName,
           value: pct,
           tooltipText: s.totalInternalMarks != null
               ? '${s.totalInternalMarks!.toStringAsFixed(1)}/${s.maxInternalMarks.toInt()}'
               : 'Pending',
+          detailText:
+              '${s.subjectName} · Internal ${s.totalInternalMarks != null ? '${s.totalInternalMarks!.toStringAsFixed(1)} / ${s.maxInternalMarks.toInt()}' : 'Pending'}',
+        );
+      }
+      if (_mode == 2) {
+        final statusText = s.attendancePending
+            ? 'Pending'
+            : (s.isEligible ? 'Eligible' : 'Shortage');
+        return BarChartDatum(
+          label: s.shortName,
+          value: s.attendancePct,
+          tooltipText: s.attendancePending
+              ? 'Pending'
+              : '${s.attendancePct.toStringAsFixed(0)}%',
+          detailText:
+              '${s.subjectName} · $statusText (${s.presentCount}/${s.totalLectures} lectures vs ${r.threshold.toInt()}% min)',
         );
       }
       return BarChartDatum(
-        label: s.subjectCode.replaceFirst('CO', ''),
+        label: s.shortName,
         value: s.attendancePct,
-        tooltipText: s.attendancePending ? 'Pending' : '${s.attendancePct.toStringAsFixed(0)}%',
+        tooltipText:
+            s.attendancePending ? 'Pending' : '${s.attendancePct.toStringAsFixed(0)}%',
+        detailText:
+            '${s.subjectName} · ${s.presentCount}/${s.totalLectures} lectures (${s.attendancePending ? 'Pending' : '${s.attendancePct.toStringAsFixed(1)}%'})',
       );
     }).toList();
 
@@ -161,18 +180,30 @@ class _StudentInsightsScreenState extends State<StudentInsightsScreen> {
                 Text(
                   _mode == 1
                       ? (internalPct == null ? '—' : '${internalPct.toStringAsFixed(1)}%')
-                      : r.attendancePending ? '—' : '${r.overallAttendancePct.toStringAsFixed(1)}%',
+                      : _mode == 2
+                      ? '${r.eligibleSubjectsCount}/${r.subjects.length}'
+                      : r.attendancePending
+                      ? '—'
+                      : '${r.overallAttendancePct.toStringAsFixed(1)}%',
                   style: AcadTheme.displayNum(context, size: 46),
                 ),
                 const SizedBox(width: 8),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 7),
-                  child: Text(
-                    _mode == 1 ? 'internal avg' : 'overall',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                      color: AcadColors.textMuted(context),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 7),
+                    child: Text(
+                      _mode == 1
+                          ? 'internal avg'
+                          : _mode == 2
+                          ? 'subjects cleared (${clearancePct.toStringAsFixed(0)}%)'
+                          : 'overall',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
+                        color: AcadColors.textMuted(context),
+                      ),
                     ),
                   ),
                 ),
@@ -198,16 +229,18 @@ class _StudentInsightsScreenState extends State<StudentInsightsScreen> {
                       color: isDark ? AcadColors.lime : AcadColors.limeDeep,
                     ),
                     const SizedBox(width: 6),
-                    Text(
-                      r.pendingSubjectsCount > 0
-                          ? '${r.pendingSubjectsCount} subject(s) awaiting verification'
-                          : r.shortageSubjectsCount == 0
-                          ? 'On pace for exam clearance (${r.threshold.toInt()}% min)'
-                          : '${r.shortageSubjectsCount} subject(s) need attendance recovery',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AcadColors.textPrimary(context),
+                    Flexible(
+                      child: Text(
+                        r.pendingSubjectsCount > 0
+                            ? '${r.pendingSubjectsCount} subject(s) awaiting verification'
+                            : r.shortageSubjectsCount == 0
+                            ? 'On pace for exam clearance (${r.threshold.toInt()}% min)'
+                            : '${r.shortageSubjectsCount} subject(s) need attendance recovery',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AcadColors.textPrimary(context),
+                        ),
                       ),
                     ),
                   ],
@@ -217,9 +250,17 @@ class _StudentInsightsScreenState extends State<StudentInsightsScreen> {
             const SizedBox(height: 18),
 
             InteractiveDarkBarChart(
-              title: _mode == 1 ? 'Subject Internals' : 'Subject Attendance',
-              subtitle:
-                  (_mode == 1 ? internalPct == null : r.attendancePending) ? 'Pending' : 'Avg ${(_mode == 1 ? internalPct! : r.overallAttendancePct).toStringAsFixed(0)}%',
+              title: _mode == 1
+                  ? 'Subject Internals'
+                  : _mode == 2
+                  ? 'Clearance vs ${r.threshold.toInt()}% Min'
+                  : 'Subject Attendance',
+              subtitle: _mode == 1
+                  ? (internalPct == null ? 'Pending' : 'Avg ${internalPct.toStringAsFixed(0)}%')
+                  : _mode == 2
+                  ? '${r.eligibleSubjectsCount}/${r.subjects.length} Eligible'
+                  : (r.attendancePending ? 'Pending' : 'Avg ${r.overallAttendancePct.toStringAsFixed(0)}%'),
+              thresholdValue: _mode == 1 ? null : r.threshold,
               data: chartData,
             ),
             const SizedBox(height: 14),
@@ -278,6 +319,90 @@ class _StudentInsightsScreenState extends State<StudentInsightsScreen> {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AcadColors.card(context),
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: AcadColors.border(context)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _mode == 1 ? 'Subject Marks Summary' : 'Subject Standing',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: AcadColors.textPrimary(context),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  ...r.subjects.map((s) {
+                    final rightValue = _mode == 1
+                        ? (s.totalInternalMarks != null
+                            ? '${s.totalInternalMarks!.toStringAsFixed(1)}/${s.maxInternalMarks.toInt()}'
+                            : 'Pending')
+                        : (s.attendancePending
+                            ? 'Pending'
+                            : '${s.attendancePct.toStringAsFixed(1)}%');
+                    final statusColor = _mode == 1
+                        ? AcadColors.dotTeal
+                        : (s.attendancePending
+                            ? AcadColors.textMuted(context)
+                            : (s.isEligible ? AcadColors.dotTeal : AcadColors.dotRed));
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? AcadColors.darkCardInner
+                                  : AcadColors.cardSoft,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              s.shortName,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: AcadColors.textPrimary(context),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              s.subjectName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w500,
+                                color: AcadColors.textMuted(context),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            rightValue,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: statusColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+                ],
+              ),
             ),
           ],
         ),

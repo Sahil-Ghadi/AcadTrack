@@ -168,7 +168,7 @@ class _StudentShellState extends State<StudentShell> {
 
     final shortage = r.subjects.where((s) => !s.attendancePending && !s.isEligible).toList();
     final coachMsg = shortage.isNotEmpty
-        ? '${shortage.first.subjectCode} is at ${shortage.first.attendancePct.toStringAsFixed(1)}%. Attend the next sessions to recover above ${r.threshold.toInt()}%.'
+        ? '${shortage.first.shortName} is at ${shortage.first.attendancePct.toStringAsFixed(1)}%. Attend the next sessions to recover above ${r.threshold.toInt()}%.'
         : r.pendingSubjectsCount > 0
         ? '${r.pendingSubjectsCount} subject(s) have pending attendance verification.'
         : 'All ${r.subjects.length} subjects meet the ${r.threshold.toInt()}% university threshold. Tap to inspect subject breakdown.';
@@ -191,6 +191,20 @@ class _StudentShellState extends State<StudentShell> {
               onMenuTap: () { if (!_loading) _loadData(); },
             ),
             const SizedBox(height: 16),
+            StudentStreakCard(
+              streaks: _streaks,
+              loading: _loadingStreaks,
+              onTap: () async {
+                await Navigator.push<void>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => StudentStreaksScreen(api: widget.api),
+                  ),
+                );
+                if (mounted) _loadStreaks();
+              },
+            ),
+            const SizedBox(height: 14),
             DayStripCalendar(
               selectedDate: _selectedDate,
               onSelectDate: (d) => setState(() => _selectedDate = d),
@@ -220,20 +234,6 @@ class _StudentShellState extends State<StudentShell> {
                         '${r.eligibleSubjectsCount}/${r.subjects.length} subj'),
               ],
               onTap: () => setState(() => _tabIndex = 2),
-            ),
-            const SizedBox(height: 14),
-            StudentStreakCard(
-              streaks: _streaks,
-              loading: _loadingStreaks,
-              onTap: () async {
-                await Navigator.push<void>(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => StudentStreaksScreen(api: widget.api),
-                  ),
-                );
-                if (mounted) _loadStreaks();
-              },
             ),
             const SizedBox(height: 14),
             Row(
@@ -343,7 +343,7 @@ class _StudentShellState extends State<StudentShell> {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               PillBadge(
-                                text: slot.subjectCode,
+                                text: slot.shortName,
                                 bgColor: AcadColors.cardMuted(context),
                               ),
                               Text(
@@ -575,7 +575,7 @@ class _SubjectCard extends StatelessWidget {
             Row(
               children: [
                 PillBadge(
-                  text: subject.subjectCode,
+                  text: subject.shortName,
                   bgColor: AcadColors.cardMuted(context),
                   textColor: AcadColors.textPrimary(context),
                 ),

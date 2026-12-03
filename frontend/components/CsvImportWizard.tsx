@@ -63,6 +63,24 @@ interface CsvImportWizardProps {
   entityType: EntityType;
   departmentId?: number;
   departments?: Array<{ id: number; name: string; code: string }>;
+  batches?: Array<{
+    id: number;
+    department_id?: number;
+    program_name?: string;
+    program_level?: string;
+    start_year: number;
+    end_year: number;
+  }>;
+  sections?: Array<{
+    id: number;
+    batch_id: number;
+    department_id?: number;
+    name: string;
+    program_name?: string;
+    program_level?: string;
+    start_year?: number;
+    end_year?: number;
+  }>;
   assignmentId?: number;
   component?: "IT1" | "IT2" | "IT3" | "ASSIGNMENT";
   sessionId?: number;
@@ -77,6 +95,8 @@ export default function CsvImportWizard({
   entityType,
   departmentId: fixedDeptId,
   departments = [],
+  batches = [],
+  sections = [],
   assignmentId,
   component,
   sessionId,
@@ -92,6 +112,8 @@ export default function CsvImportWizard({
   const [selectedDeptId, setSelectedDeptId] = useState<string>(
     fixedDeptId ? String(fixedDeptId) : departments[0] ? String(departments[0].id) : "",
   );
+  const [selectedBatchId, setSelectedBatchId] = useState<string>("");
+  const [selectedSectionId, setSelectedSectionId] = useState<string>("");
 
   // Preview & Mapping states
   const [loading, setLoading] = useState(false);
@@ -175,6 +197,12 @@ export default function CsvImportWizard({
     if (activeDeptId) {
       formData.append("department_id", String(activeDeptId));
     }
+    if (entityType === "student" && selectedBatchId) {
+      formData.append("batch_id", selectedBatchId);
+    }
+    if (entityType === "student" && selectedSectionId) {
+      formData.append("section_id", selectedSectionId);
+    }
     if (assignmentId) formData.append("assignment_id", String(assignmentId));
     if (component) formData.append("component", component);
     if (sessionId) formData.append("session_id", String(sessionId));
@@ -224,6 +252,12 @@ export default function CsvImportWizard({
     if (activeDeptId) {
       formData.append("department_id", String(activeDeptId));
     }
+    if (entityType === "student" && selectedBatchId) {
+      formData.append("batch_id", selectedBatchId);
+    }
+    if (entityType === "student" && selectedSectionId) {
+      formData.append("section_id", selectedSectionId);
+    }
     if (assignmentId) formData.append("assignment_id", String(assignmentId));
     if (component) formData.append("component", component);
     if (sessionId) formData.append("session_id", String(sessionId));
@@ -259,6 +293,12 @@ export default function CsvImportWizard({
     const activeDeptId = fixedDeptId || (selectedDeptId ? Number(selectedDeptId) : undefined);
     if (activeDeptId) {
       formData.append("department_id", String(activeDeptId));
+    }
+    if (entityType === "student" && selectedBatchId) {
+      formData.append("batch_id", selectedBatchId);
+    }
+    if (entityType === "student" && selectedSectionId) {
+      formData.append("section_id", selectedSectionId);
     }
     if (assignmentId) formData.append("assignment_id", String(assignmentId));
     if (component) formData.append("component", component);
@@ -406,7 +446,11 @@ export default function CsvImportWizard({
               </label>
               <select
                 value={selectedDeptId}
-                onChange={(e) => setSelectedDeptId(e.target.value)}
+                onChange={(e) => {
+                  setSelectedDeptId(e.target.value);
+                  setSelectedBatchId("");
+                  setSelectedSectionId("");
+                }}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-800 bg-white"
               >
                 {departments.map((d) => (
@@ -420,6 +464,63 @@ export default function CsvImportWizard({
               </p>
             </div>
           )}
+
+          {entityType === "student" && (batches.length > 0 || sections.length > 0) && (() => {
+            const activeDeptNum = fixedDeptId || (selectedDeptId ? Number(selectedDeptId) : undefined);
+            const filteredBatches = activeDeptNum
+              ? batches.filter((b) => !b.department_id || Number(b.department_id) === activeDeptNum)
+              : batches;
+            const filteredSections = sections.filter((s) => {
+              if (activeDeptNum && s.department_id && Number(s.department_id) !== activeDeptNum) return false;
+              if (selectedBatchId && Number(s.batch_id) !== Number(selectedBatchId)) return false;
+              return true;
+            });
+            return (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+                {filteredBatches.length > 0 && (
+                  <div>
+                    <label className="block text-xs font-bold text-gray-700 uppercase mb-1">
+                      Target Batch (Optional)
+                    </label>
+                    <select
+                      value={selectedBatchId}
+                      onChange={(e) => {
+                        setSelectedBatchId(e.target.value);
+                        setSelectedSectionId("");
+                      }}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-800 bg-white"
+                    >
+                      <option value="">Auto-detect from CSV</option>
+                      {filteredBatches.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.program_level ? `${b.program_level} ` : ""}{b.program_name ? `${b.program_name} ` : ""}({b.start_year}-{b.end_year})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                {filteredSections.length > 0 && (
+                  <div>
+                    <label className="block text-xs font-bold text-gray-700 uppercase mb-1">
+                      Target Section (Optional)
+                    </label>
+                    <select
+                      value={selectedSectionId}
+                      onChange={(e) => setSelectedSectionId(e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-800 bg-white"
+                    >
+                      <option value="">Use Section column in CSV</option>
+                      {filteredSections.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          Sec {s.name}{s.start_year ? ` (${s.start_year}-${s.end_year})` : ""}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           {/* Drag and Drop Zone */}
           <div

@@ -986,7 +986,7 @@ class _DeptAdminShellState extends State<DeptAdminShell> {
                       Row(
                         children: [
                           PillBadge(
-                              text: a.subjectCode, bgColor: AcadColors.limeSoft),
+                              text: a.shortName, bgColor: AcadColors.limeSoft),
                           const SizedBox(width: 6),
                           PillBadge(
                             text:

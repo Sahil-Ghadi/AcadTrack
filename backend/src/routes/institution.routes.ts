@@ -42,6 +42,14 @@ router.patch("/academic-terms/:id", authorize("college_admin"), ic.updateAcademi
 // --- Settings (college_admin only) ---
 router.get("/settings", authorize("college_admin"), ic.getSettings);
 router.put("/settings", authorize("college_admin"), ic.updateSettings);
+router.get("/settings/simulate", authorize("college_admin", "dept_admin"), ic.simulateThreshold);
+
+// --- Time-Travel Audit Log ---
+router.get("/audit-logs", authorize("college_admin", "dept_admin"), ic.listAuditLogs);
+
+// --- Student Progression ---
+router.get("/progression/preview", authorize("college_admin", "dept_admin"), ic.previewProgression);
+router.post("/progression/apply", authorize("college_admin"), ic.applyProgression);
 
 export default router;
 

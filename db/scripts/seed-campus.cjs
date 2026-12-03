@@ -149,21 +149,22 @@ async function main() {
         const year=2026-age;
         const [b]=await rows('select id from batch where program_id=$1 and start_year=$2',[program,year]);
         const batch=b?.id ?? await one('batch',{program_id:program,start_year:year,end_year:year+duration});
-        for(const sectionName of (!pg && age===0?['A','B']:!pg && code==='CO' && age===2?['C']:['A'])){
+        for(const sectionName of (!pg && age===0?['A','B']:['A'])){
           const section=await one('section',{batch_id:batch,name:sectionName});
-          const groups=await add('lab_group',['section_id','name'],['A','B','C','D'].map(x=>[section,sectionName+x]));
+          const batchLabels = sectionName === 'A' ? ['A','B'] : ['C','D'];
+          const groups=await add('lab_group',['section_id','name'],batchLabels.map(x=>[section,x]));
           const idx=sections.length;
           sections.push({id:section,idx,program,duration,year,dept,code,lab,groups});
           for(let n=1;n<=46;n++){
             const roll=String(year).slice(-2)+(pg?'M':'B')+'-'+code+'-'+sectionName+String(n).padStart(3,'0');
-            people.push({dept,role:'student',email:email(roll),pass:'Acad@'+roll,section,group:groups[(n-1)%4],
+            people.push({dept,role:'student',email:email(roll),pass:'Acad@'+roll,section,group:groups[(n-1)%groups.length],
               year,roll,name:name(idx*46+n-1),late:age===0 && n===46});
           }
         }
       }
     }
   }
-  if(sections.length!==34) throw Error('Unexpected cohort count');
+  if(sections.length!==33) throw Error('Unexpected cohort count');
   console.log('Creating individual bcrypt password hashes');
   for(let i=0;i<people.length;i+=32){
     const chunk=people.slice(i,i+32);

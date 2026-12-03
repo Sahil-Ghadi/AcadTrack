@@ -86,7 +86,7 @@ class _StudentSubjectDetailScreenState
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${s.subjectCode} • ${s.facultyName}',
+                    '${s.shortName} • ${s.facultyName}',
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w400,

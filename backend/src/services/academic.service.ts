@@ -22,7 +22,8 @@ export async function listStudents(
             u.email, u.is_active,
             b.id AS batch_id, b.start_year, b.end_year,
             p.id AS program_id, p.name AS program_name, p.level AS program_level,
-            d.id AS department_id, d.name AS department_name
+            d.id AS department_id, d.name AS department_name,
+            (SELECT academic_year FROM academic_term WHERE college_id = $1 ORDER BY is_current DESC, start_date DESC LIMIT 1) AS current_academic_year
        FROM student s
        JOIN app_user u        ON u.id = s.user_id
        JOIN section sec       ON sec.id = s.section_id
@@ -48,7 +49,7 @@ export async function listStudents(
   // Enrich each row with a computed current_year_label
   return rows.map((r: any) => ({
     ...r,
-    current_year_label: computeYearLabel(r.start_year, r.end_year, r.program_level),
+    current_year_label: computeYearLabel(r.start_year, r.end_year, r.program_level, r.current_academic_year),
   }));
 }
 

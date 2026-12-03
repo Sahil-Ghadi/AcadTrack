@@ -319,7 +319,7 @@ class _StructuredTimetableViewState extends State<StructuredTimetableView> {
                                               : AcadColors.lime,
                                         ),
                                         PillBadge(
-                                          text: slot.subjectCode,
+                                          text: slot.shortName,
                                           bgColor: isLab
                                               ? const Color(0xFFE8F0FE)
                                               : AcadColors.limeSoft,
@@ -783,7 +783,7 @@ class _WeekGrid extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                slot.subjectCode,
+                slot.shortName,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -848,7 +848,7 @@ void _showTimetableDetails(
           for (final slot in sessions)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              title: Text('${slot.subjectCode} · ${slot.subjectName}'),
+              title: Text('${slot.shortName} · ${slot.subjectName}'),
               subtitle: Text(
                 [
                   slot.facultyName,
